@@ -159,6 +159,13 @@ public class FilterService extends NotificationListenerService implements Store.
         int level;
         try { level = classify(sbn); } catch (Exception e) { level = IGNORE; }
         if (level == IGNORE) return;
+        // 0.28 (Evolutiva 025): di notte vale «Di notte ti raggiungono» (Quando dormi): nessuno → anche i preferiti aspettano;
+        // tutti → le notifiche restano dove le mette Android. I preferiti (di base) come di giorno.
+        if (level != DROP && Goals.on(this, Goals.SLEEP) && Night.active(this)) {
+            String reach = Night.reach(this);
+            if (Night.REACH_ALL.equals(reach)) return;
+            if (Night.REACH_NONE.equals(reach) && level == PASS) level = Store.WAITING;
+        }
         if (level == PASS) {
             if (live) Beta.add(this, Registro.NOTIF_PASS);
             lastPass.put(sbn.getPackageName(), System.currentTimeMillis());

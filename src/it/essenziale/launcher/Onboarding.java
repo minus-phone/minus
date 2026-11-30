@@ -115,7 +115,7 @@ public final class Onboarding {
         }
         // Non disturbare: serve a Meno interruzioni e, di notte, a chi non lascia passare tutti
         if (!policy(c) && (notif || (sleep && !Night.REACH_ALL.equals(Night.reach(c))))) out.add(new String[]{"silenzio", "Accesso a Non disturbare", notif ? Goals.NOTIF : Goals.SLEEP});
-        if (doom && wasSeen(c, "doom_saltato") && !U.prefs(c).contains(U.K_PAUSE)) out.add(new String[]{"doomapps", "App che rapiscono", Goals.DOOM});
+        if (doom && wasSeen(c, "doom_saltato") && !U.prefs(c).contains(U.K_PAUSE)) out.add(new String[]{"doomapps", "App da inibire", Goals.DOOM});
         if ((doom && !U.pausedPkgs(c).isEmpty()) || (sleep && !Night.nightApps(c).isEmpty()))
             if (!Pill.usageGranted(c)) out.add(new String[]{"utilizzo", "Accesso ai dati di utilizzo", doom ? Goals.DOOM : Goals.SLEEP});
         if (doom && U.prefs(c).getBoolean(Pill.K_ON, false) && !Pill.canDraw(c)) out.add(new String[]{"sopra", "Mostra sopra altre app", Goals.DOOM});

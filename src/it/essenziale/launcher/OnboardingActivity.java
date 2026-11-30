@@ -1250,7 +1250,7 @@ public class OnboardingActivity extends PageActivity {
     /** Avanti: si salvano le app e i livelli, poi «sopra le altre app» (se la pillola è accesa), poi i dati di utilizzo. */
     private void doomNext() {
         Set<String> now = elDoom.chosen();
-        Changes.record(this, "App che rapiscono scelte nella configurazione guidata", new String[]{U.K_PAUSE, Scope.K_LEVEL, Pill.K_ON, Sblocco.K_ON});
+        Changes.record(this, "App inibite scelte nella configurazione guidata", new String[]{U.K_PAUSE, Scope.K_LEVEL, Pill.K_ON, Sblocco.K_ON});
         Set<String> was = new java.util.HashSet<String>(U.pausedPkgs(this));
         for (String pkg : was) if (!now.contains(pkg) && !getPackageName().equals(pkg)) Scope.setLevel(this, pkg, Scopo.NONE);
         for (String pkg : now) Scope.setLevel(this, pkg, levelOf(pkg));
