@@ -54,6 +54,7 @@ public class NrtTest {
         notificationsDifferential();
         evolutiva018();
         evolutiva021();
+        evolutiva026();
         evolutiva023024();
         notificationsNew();
         notificationsV04();
@@ -1365,6 +1366,32 @@ public class NrtTest {
     }
 
     // ---- Evolutiva 021: «Preferiti» ----
+    // ---- Evolutiva 026: Impostazioni in Generali e I tuoi obiettivi ----
+    static void evolutiva026() {
+        sec("Evolutiva 026 · Impostazioni: Generali e I tuoi obiettivi");
+        check("Da completare: con 0 elementi la riga non c'è", !Impost.todoVisible(0), null);
+        check("Da completare: con 1 o più elementi la riga c'è", Impost.todoVisible(1) && Impost.todoVisible(5), null);
+        eq("Da completare: titolo con il numero", Impost.todoTitle(2), "Da completare · 2");
+        eq("Da completare: i primi due elementi", Impost.todoSub(Arrays.asList("Dati di utilizzo", "App a portata", "Accesso ai contatti")), "Dati di utilizzo, App a portata");
+        eq("Da completare: un solo elemento", Impost.todoSub(Arrays.asList("App a portata")), "App a portata");
+        eq("Da completare: nessun elemento, testo vuoto", Impost.todoSub(new ArrayList<String>()), "");
+        eq("Meno interruzioni acceso", Impost.notifSub(true, 13), "Acceso · 13 preferiti");
+        eq("Meno interruzioni, un preferito", Impost.notifSub(true, 1), "Acceso · 1 preferito");
+        eq("Meno interruzioni spento", Impost.notifSub(false, 13), "Spento");
+        eq("Meno doomscrolling acceso", Impost.doomSub(true, 3), "Acceso · pausa su 3 app");
+        eq("Meno doomscrolling spento", Impost.doomSub(false, 3), "Spento");
+        eq("Sonno acceso", Impost.sleepSub(true, "22:30"), "Acceso · dalle 22:30");
+        eq("Sonno spento", Impost.sleepSub(false, "22:30"), "Spento");
+        eq("Aspetto: chiaro, normale, blocco acceso", Impost.aspettoSub("Chiaro", false, true), "Tema chiaro · testo normale · schermata di blocco −minus");
+        eq("Aspetto: scuro, grande, blocco spento", Impost.aspettoSub("Scuro", true, false), "Tema scuro · testo grande");
+        eq("App preferite: N app", Impost.portataSub(8), "8 app");
+        eq("Blocco acceso: sottotitolo", Impost.lockSub(true), "Ora, impegni, sveglia, attività in corso");
+        eq("Blocco spento: sottotitolo", Impost.lockSub(false), "Resta la schermata di blocco di Android");
+        check("Alternativa: in doomscrolling se acceso, mai nel sonno", Impost.alternativeInDoom(true) && !Impost.alternativeInSleep(true, true), null);
+        check("Alternativa: doomscrolling spento e sonno acceso, nel sonno", Impost.alternativeInSleep(false, true), null);
+        check("Alternativa: entrambi spenti, non si vede", !Impost.alternativeInDoom(false) && !Impost.alternativeInSleep(false, false), null);
+    }
+
     static void evolutiva021() {
         sec("Evolutiva 021 · un nome solo: Preferiti");
         eq("Campo vuoto: Recenti 2, Preferiti 4, A portata 8 (0.27)", Cerca.VUOTA_RECENTI + "/" + Cerca.VUOTA_SEMPRE + "/" + Cerca.VUOTA_PORTATA, "2/4/8");

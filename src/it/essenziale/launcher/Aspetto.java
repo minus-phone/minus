@@ -67,6 +67,37 @@ final class Aspetto {
             public void run() { set(a, "Testo grande", U.K_TEXT_BIG, null, true, track, refresh); }
         }), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         into.addView(s2, U.full());
+        // 0.28 (Evolutiva 026): SCHERMATA DI BLOCCO, solo nelle Impostazioni (l'onboarding non la mostra)
+        if (track && refresh != null) lock(a, into, refresh);
+    }
+
+    /**
+     * 0.28 (Evolutiva 026): la riga «Schermata di blocco −minus» con l'interruttore U.K_LOCK (era «Impegni e task nella
+     * schermata di blocco» in La tua home). Label in grassetto solo se acceso; con «Annulla».
+     */
+    private static void lock(final Activity a, LinearLayout into, final Runnable refresh) {
+        into.addView(U.label(a, "Schermata di blocco"));
+        final boolean on = U.prefs(a).getBoolean(U.K_LOCK, true);
+        LinearLayout r = U.row(a);
+        r.setMinimumHeight(U.dp(a, 64));
+        r.setPadding(0, U.dp(a, 8), 0, U.dp(a, 8));
+        LinearLayout tx = U.col(a);
+        tx.addView(U.text(a, "Schermata di blocco −minus", 16, U.INK, on));
+        tx.addView(U.text(a, Impost.lockSub(on), 13, U.MUTED, false));
+        r.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        r.addView(U.toggle(a, on, "settings:lock"), new LinearLayout.LayoutParams(U.dp(a, 44), U.dp(a, 26)));
+        r.setContentDescription("Schermata di blocco −minus, interruttore, " + (on ? "acceso" : "spento"));
+        PressB.row(r);
+        r.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                Motion.scatto(v);
+                Changes.track(a, on ? "Schermata di blocco −minus: spenta" : "Schermata di blocco −minus: accesa", new String[]{U.K_LOCK},
+                        new Runnable() { public void run() { U.prefs(a).edit().putBoolean(U.K_LOCK, !on).commit(); } },
+                        refresh);
+            }
+        });
+        into.addView(r, U.full());
+        into.addView(U.divider(a));
     }
 
     private static void set(final Activity a, String desc, final String key, final String str, final Boolean bool, boolean track, final Runnable refresh) {
