@@ -704,7 +704,7 @@ public class NrtTest {
         eq("«permessi» porta a Da completare", Cerca.settings("permessi", 3).get(0)[2], "area:6");
         eq("E011: «giornata» porta a La tua home", Cerca.settings("giornata", 3).get(0)[2], "area:0");
         String ses = null; for (String[] e : Cerca.SETTINGS) if ("session".equals(e[2])) ses = e[0];
-        eq("E012: la voce si chiama Tempo nelle app che rapiscono", ses, "Tempo nelle app che rapiscono");
+        eq("E012: la voce si chiama Tempo nelle app inibite (0.28)", ses, "Tempo nelle app inibite");
         check("Ma una corrispondenza migliore vince sulla preferenza", Cerca.rank("Mamma", "mam", false) > Cerca.rank("Tommaso", "mam", true) || Cerca.rank("Tommaso", "mam", true) == 0, null);
         eq("Impostazioni: «pausa» trova la pausa", Cerca.settings("pausa", 3).get(0)[0], "Pausa prima di aprire");
         eq("Impostazioni: «gruppi» trova i gruppi", Cerca.settings("grup", 3).get(0)[0], "Gruppi");

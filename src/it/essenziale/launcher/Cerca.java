@@ -83,7 +83,7 @@ public final class Cerca {
 
     /** Pagine di Impostazioni cercabili: titolo | parole chiave | destinazione. */
     public static final String[][] SETTINGS = {
-            {"Meno interruzioni", "notifiche interruzioni filtro per te altro avvisi chi conta silenzio preferiti preferito", "area:2"},
+            {"Meno interruzioni", "notifiche interruzioni filtro per te altro avvisi chi conta silenzio", "area:2"},
             {"Contatti e gruppi", "persone gruppi conversazioni chat contatti chi passa sempre chi conta whatsapp telegram stella preferiti preferito", "people"},
             {"Gruppi", "gruppi silenzio whatsapp telegram", "groups"},
             {"Servizi", "banca spid io otp codici accesso pagamenti poste identità digitale sms", "servizi"},
