@@ -335,23 +335,23 @@ public class SettingsActivity extends PageActivity {
 
     private void doom() {
         if (!Goals.on(this, Goals.DOOM)) {
-            intro(Goals.DOOM, "Una pausa prima di Instagram, TikTok e le altre app che scegli. Il tempo nelle app che rapiscono in home e, se vuoi, sopra di loro. E una domanda quando lo sblocchi senza motivo.",
+            intro(Goals.DOOM, "Una pausa prima di Instagram, TikTok e le altre app che scegli. Il tempo nelle app inibite in home e, se vuoi, sopra di loro. E una domanda quando lo sblocchi senza motivo.",
                     "Tre schermate, circa un minuto.");
             return;
         }
         goalHeader(Goals.DOOM, "Spegnendolo, le app si aprono senza pausa e non ti chiede più niente allo sblocco; le scelte restano");
         // 0.18 (Evolutiva 010): PRIMA DI APRIRE e QUANDO LO SBLOCCHI
         body.addView(U.label(this, "Prima di aprire"));
-        nav("App che rapiscono", U.pausedPkgs(this).size() + " app · " + Scope.scopePkgs(this).size() + " con pausa e scopo", selector(Scegli.DOOM), "›");
+        nav("App inibite", U.pausedPkgs(this).size() + " app · " + Scope.scopePkgs(this).size() + " con pausa e scopo", selector(Scegli.DOOM), "›");
         pauseLength();
         body.addView(U.label(this, "Quando lo sblocchi"));
         // 0.18 (Evolutiva 012): conta solo il tempo nelle app frenate; senza accesso ai dati di utilizzo non conta
         if (Session.on(this) && !Pill.usageGranted(this))
-            row("Tempo nelle app che rapiscono", "Serve l'accesso ai dati di utilizzo per sapere quale app hai davanti", "Concedi ›", new Runnable() { public void run() { Pill.openUsageSettings(SettingsActivity.this); } });
-        else nav("Tempo nelle app che rapiscono", Session.on(this) ? "Avvisami dopo " + Session.threshold(this) + " min · si ferma nelle altre app" : "Spento", to(SessionActivity.class), "›");
+            row("Tempo nelle app inibite", "Serve l'accesso ai dati di utilizzo per sapere quale app hai davanti", "Concedi ›", new Runnable() { public void run() { Pill.openUsageSettings(SettingsActivity.this); } });
+        else nav("Tempo nelle app inibite", Session.on(this) ? "Avvisami dopo " + Session.threshold(this) + " min · si ferma nelle altre app" : "Spento", to(SessionActivity.class), "›");
         final boolean pill = U.prefs(this).getBoolean(Pill.K_ON, false);
         final boolean draw = Pill.canDraw(this);
-        toggle("Anche sopra le app che rapiscono", pill && !draw ? "Manca il permesso «Mostra sopra altre app» · tocca per darlo" : !Pill.usageGranted(this) ? "Spenta finché manca l'accesso ai dati di utilizzo" : "La pillola «18 min» dentro Instagram, solo oltre la soglia", pill, new Runnable() {
+        toggle("Anche sopra le app inibite", pill && !draw ? "Manca il permesso «Mostra sopra altre app» · tocca per darlo" : !Pill.usageGranted(this) ? "Spenta finché manca l'accesso ai dati di utilizzo" : "La pillola «18 min» dentro Instagram, solo oltre la soglia", pill, new Runnable() {
             public void run() {
                 if (pill && !draw) { Pill.openOverlaySettings(SettingsActivity.this); return; }
                 Changes.track(SettingsActivity.this, pill ? "Pillola del tempo spenta" : "Pillola del tempo accesa", new String[]{Pill.K_ON},

@@ -69,7 +69,7 @@ public class CheckActivity extends BaseActivity {
 
         if (none) {
             Intent goals = new Intent(this, SettingsActivity.class).putExtra("back", "Controllo");
-            TextView g = navRow("Vedi gli obiettivi", "Meno notifiche, meno doomscrolling, meno interferenze sul sonno");
+            TextView g = navRow("Vedi gli obiettivi", "Meno interruzioni, meno doomscrolling, meno interferenze sul sonno");
             final Intent gi = goals;
             g.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { startActivity(gi); } });
             box.addView(g, gap(12));

@@ -22,7 +22,7 @@ public final class Controlli {
 
     public static final int COUNT = 3, SHOW_DAYS = 7;
     /** I nomi degli obiettivi, come in Goals.NAMES (qui senza Android, per i test). */
-    public static final String[] GOALS = {"Meno notifiche", "Meno doomscrolling", "Meno interferenze sul sonno"};
+    public static final String[] GOALS = {"Meno interruzioni", "Meno doomscrolling", "Meno interferenze sul sonno"};
     /** I conteggi servono fino al terzo controllo (3 mesi) e alla sua settimana in home. */
     public static final int KEEP_DAYS = 100;
 

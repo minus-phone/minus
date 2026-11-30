@@ -466,7 +466,7 @@ public class FilterService extends NotificationListenerService implements Store.
         try {
             long start = Session.start(this);
             if (start <= 0) return;
-            int min = Math.max(0, Pill.brakedMinutes(this)); // 0.18 (E012): tempo nelle app che rapiscono
+            int min = Math.max(0, Pill.brakedMinutes(this)); // 0.18 (E012): tempo nelle app inibite
             Intent home = new Intent(this, MainActivity.class);
             home.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             PendingIntent homePi = PendingIntent.getActivity(this, 21, home, PendingIntent.FLAG_UPDATE_CURRENT);
@@ -474,7 +474,7 @@ public class FilterService extends NotificationListenerService implements Store.
             PendingIntent gonePi = PendingIntent.getBroadcast(this, 23, new Intent(ACT_SESSION_GONE).setPackage(getPackageName()), PendingIntent.FLAG_UPDATE_CURRENT);
             Notification.Builder b = new Notification.Builder(this)
                     .setSmallIcon(Icon.createWithResource("android", android.R.drawable.ic_lock_idle_alarm))
-                    .setContentTitle(alert ? min + " min nelle app che rapiscono" : "Tempo nelle app che rapiscono")
+                    .setContentTitle(alert ? min + " min nelle app inibite" : "Tempo nelle app inibite")
                     .setContentText(alert ? "Dall'ultimo sblocco. Si ferma nelle altre app." : "Si azzera quando spegni lo schermo.")
                     .setShowWhen(false)
                     .setOnlyAlertOnce(!alert)

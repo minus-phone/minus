@@ -382,7 +382,7 @@ final class Scegli {
             case PEOPLE: return "Preferiti · Contatti";
             case SERVICES: return "Servizi";
             case GROUPS: return "Preferiti · Gruppi";
-            case DOOM: return "App che rapiscono";
+            case DOOM: return "App inibite";
             case NIGHT: return "App frenate di notte";
             default: return "Notifiche delle app";
         }
@@ -604,7 +604,7 @@ final class Scegli {
         void set(Activity a, Item it, boolean onNow) { U.setGroupRule(a, it.label, onNow ? "sempre" : "silenzio"); }
     }
 
-    // App che rapiscono: casella = in pausa; chip = Pausa o Scopo
+    // App inibite: casella = in pausa; chip = Pausa o Scopo
 
     private static final class DoomSource extends Source {
         String allTitle() { return "Tutte le app"; }
