@@ -16,6 +16,10 @@ final class Night {
             K_WAKE = "night_wake_min", K_SLEEP = "night_sleep_min", K_LEAD = "night_lead_min", K_MORNING = "night_morning", K_EVENING = "night_evening";
     /** 0.20 (Evolutiva 016): i numeri della settimana prima, per il conto alla rovescia del rapporto (-1 = non c'è). */
     static final String K_UNLOCKS_PREV = "night_unlocks_prev", K_ALTS_PREV = "night_alts_prev", K_OPENS_PREV = "night_opens_prev", K_OPEN_MIN_PREV = "night_open_min_prev";
+    /** 0.28 (Evolutiva 025): chi ti raggiunge di notte, scelto in «Quando dormi»: preferiti (di base), nessuno, tutti. */
+    static final String K_REACH = "night_reach";
+    static final String REACH_FAV = "preferiti", REACH_NONE = "nessuno", REACH_ALL = "tutti";
+    static String reach(Context c) { return p(c).getString(K_REACH, REACH_FAV); }
     static final String DEF_ALT = "Resto al buio e ascolto il respiro";
     static final long WEEK = 7L * 24 * 3600000L;
 
