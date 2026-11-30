@@ -95,6 +95,7 @@ public class WeekActivity extends PageActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        CalSync.onOpen(this); // 0.28: calendari condivisi sincronizzati
         U.watchCalendar(this, observer, true);
         if (busyRows == 0) hiddenDone.clear(); // tornando in Settimana, i task fatti stanno di nuovo tra i completati
         render();

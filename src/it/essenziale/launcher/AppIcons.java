@@ -66,6 +66,8 @@ final class AppIcons {
 
     /** L'icona colorata con il colore del testo, o null se l'app non ha ancora mandato notifiche. */
     static Drawable drawable(Context c, String pkg, int color, int sizeDp) {
+        // 0.28: per le chiamate sempre la cornetta (ic_telefono), mai l'icona salvata dell'app telefono (su alcuni telefoni è una videocamera)
+        if (isTel(pkg)) return cornetta(c, color, sizeDp);
         if (!has(c, pkg)) return null;
         try {
             Bitmap b = BitmapFactory.decodeFile(file(c, pkg).getAbsolutePath());
@@ -78,12 +80,33 @@ final class AppIcons {
         } catch (Throwable e) { return null; }
     }
 
+    /** 0.28: segnaposto del canale chiamata, al posto del pacchetto dell'app telefono. */
+    static final String TEL = "TEL";
+
+    /** 0.28: vero per il canale chiamata e per qualunque app telefono di sistema. */
+    static boolean isTel(String pkg) {
+        if (pkg == null) return false;
+        if (TEL.equals(pkg)) return true;
+        for (String d : Rules.DIALERS) if (d.equals(pkg)) return true;
+        return false;
+    }
+
+    /** 0.28: la cornetta della direzione A, nel colore dato; null se la risorsa non c'è. */
+    private static Drawable cornetta(Context c, int color, int sizeDp) {
+        try {
+            int id = c.getResources().getIdentifier("ic_telefono", "drawable", c.getPackageName());
+            if (id == 0) return null;
+            Drawable d = c.getResources().getDrawable(id, null).mutate();
+            d.setColorFilter(color, PorterDuff.Mode.SRC_IN);
+            int s = U.dp(c, sizeDp);
+            d.setBounds(0, 0, s, s);
+            return d;
+        } catch (Throwable e) { return null; }
+    }
+
     /** Icona per un codice di chat: WA, TG, SMS, TEL. */
     static String pkgOfCode(Context c, String code) {
-        if ("TEL".equals(code)) {
-            for (String p : Rules.DIALERS) if (has(c, p)) return p;
-            return Rules.DIALERS[0];
-        }
+        if ("TEL".equals(code)) return TEL; // 0.28: la cornetta, non l'icona salvata dell'app telefono
         if ("WA".equals(code) || "TG".equals(code) || "SMS".equals(code)) { String p = U.chatPkg(c, code); if (p != null) return p; }
         return SearchActivity.pkgOf(code);
     }

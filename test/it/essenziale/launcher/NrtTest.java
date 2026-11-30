@@ -1348,6 +1348,20 @@ public class NrtTest {
         eq("Altro senza app: niente", Calendari.typeLabel("com.x", null), "");
         eq("Due righe: nome e tipo", Calendari.twoLines("Famiglia", "Google Calendar"), "Famiglia\nGoogle Calendar");
         eq("Due righe: senza tipo, solo il nome", Calendari.twoLines("Famiglia", ""), "Famiglia");
+        sec("0.28 · calendari condivisi: mostrati, visti, 2 minuti");
+        java.util.Set<Long> sc = Calendari.parseIds("1,2"), vi = Calendari.parseIds("1,2,3"), pr = Calendari.parseIds("1,2,3,4");
+        eq("Un id mai visto entra tra i mostrati", Calendari.mostrati(sc, vi, pr), Calendari.parseIds("1,2,4"));
+        eq("Un calendario nascosto a mano (visto, non scelto) resta nascosto", Calendari.mostrati(Calendari.parseIds("1"), vi, Calendari.parseIds("1,2,3")), Calendari.parseIds("1"));
+        eq("Senza elenco dei visti nulla si aggiunge", Calendari.mostrati(sc, null, pr), Calendari.parseIds("1,2"));
+        eq("Nessun nuovo: la scelta non cambia", Calendari.mostrati(sc, pr, pr), sc);
+        eq("I visti crescono con i presenti", Calendari.vistiDopo(vi, pr), pr);
+        eq("Ids: voci non numeriche scartate", Calendari.parseIds("5, x,6,"), Calendari.parseIds("5,6"));
+        eq("Ids: stringa vuota, insieme vuoto", Calendari.parseIds(""), new java.util.HashSet<Long>());
+        eq("Ids: round trip", Calendari.joinIds(Calendari.parseIds("3,1,2")), "3,1,2");
+        check("Mai chiesta: dovuta", Calendari.syncDovuta(0, 1000), null);
+        check("Dopo 119 s: non dovuta", !Calendari.syncDovuta(1000, 1000 + 119000), null);
+        check("Dopo 120 s: dovuta", Calendari.syncDovuta(1000, 1000 + 120000), null);
+        check("Orologio tornato indietro: dovuta", Calendari.syncDovuta(5000000, 1000), null);
     }
 
     // ---- Evolutiva 021: «Preferiti» ----
