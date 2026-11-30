@@ -390,6 +390,11 @@ final class Scegli {
 
     static String low(String s) { return s == null ? "" : s.trim().toLowerCase(Locale.ITALY); }
 
+    // 0.28 (Evolutiva 025): le persone anche fuori dal selettore: la combobox dei Contatti del primo avvio usa gli stessi dati e lo stesso salvataggio
+    static List<Item> peopleAll(Activity a) { return new PeopleSource().all(a); }
+    static Set<String> peopleOn(Activity a) { return new PeopleSource().loadOn(a); }
+    static void peopleSet(Activity a, Item it, boolean on) { new PeopleSource().set(a, it, on); }
+
     // ---------- I dati di ogni tipo ----------
 
     private static Source source(int kind) {

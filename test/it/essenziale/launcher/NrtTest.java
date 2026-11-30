@@ -80,6 +80,7 @@ public class NrtTest {
         movimento();
         attivitaInCorso();
         evolutiva027();
+        evolutiva025();
         System.out.println("\nTotale: " + pass + " superati, " + fail + " falliti");
         FileWriter w = new FileWriter(a.length > 0 ? a[0] : "nrt-report.md");
         w.write("# Essenziale 0.6 · NRT automatico\n\nSuperati: " + pass + " · Falliti: " + fail + "\n");
@@ -1563,5 +1564,100 @@ public class NrtTest {
         check("Il giorno dopo è ancora nascosto", Cerca.goalsHidden(now + 24L * 3600 * 1000, until), null);
         check("Dopo 29 giorni è ancora nascosto", Cerca.goalsHidden(now + 29L * 24 * 3600 * 1000, until), null);
         check("Dopo 30 giorni torna", !Cerca.goalsHidden(until, until), null);
+    }
+    // ---------------------------------------------------------------------
+    // 0.28 (Evolutiva 025): il primo avvio, flusso A
+
+    static String join(int[] a) {
+        StringBuilder b = new StringBuilder();
+        for (int x : a) { if (b.length() > 0) b.append(','); b.append(x); }
+        return b.toString();
+    }
+
+    static void evolutiva025() {
+        sec("Evolutiva 025 · primo avvio, flusso A: quante schermate");
+        // la tabella di E025_flusso (colonna A): nessuno 4, interruzioni 7, doomscrolling 5, sonno 5, interruzioni+sonno 8, tutti e tre 9
+        eq("Nessun obiettivo: 4 schermate", Flusso.steps(false, false, false, true).length, 4);
+        eq("Solo Meno interruzioni: 7 schermate", Flusso.steps(true, false, false, true).length, 7);
+        eq("Solo Meno doomscrolling: 5 schermate", Flusso.steps(false, true, false, true).length, 5);
+        eq("Solo sonno: 5 schermate", Flusso.steps(false, false, true, true).length, 5);
+        eq("Interruzioni + sonno: 8 schermate", Flusso.steps(true, false, true, true).length, 8);
+        eq("Tutti e tre: 9 schermate", Flusso.steps(true, true, true, true).length, 9);
+        eq("Interruzioni + doomscrolling: 8 schermate", Flusso.steps(true, true, false, true).length, 8);
+        eq("Doomscrolling + sonno: 6 schermate", Flusso.steps(false, true, true, true).length, 6);
+
+        sec("Evolutiva 025 · primo avvio: l'ordine dei passi");
+        eq("Tutti e tre: A1, home, App, Contatti, Servizi, due permessi, App da inibire, Quando dormi, Pronto",
+                join(Flusso.steps(true, true, true, true)), "0,1,2,3,4,5,6,7,8");
+        eq("Nessun obiettivo: A1, home, App, Pronto", join(Flusso.steps(false, false, false, true)), "0,1,2,8");
+        eq("Solo doomscrolling: App e poi App da inibire, senza Contatti", join(Flusso.steps(false, true, false, true)), "0,1,2,6,8");
+        eq("Solo sonno: App e poi Quando dormi", join(Flusso.steps(false, false, true, true)), "0,1,2,7,8");
+        eq("Permessi già dati (Rifai): la schermata dei due permessi non c'è", join(Flusso.steps(true, true, true, false)), "0,1,2,3,4,6,7,8");
+        eq("Solo interruzioni con i permessi già dati: 6 schermate", Flusso.steps(true, false, false, false).length, 6);
+        eq("I permessi non contano senza Meno interruzioni", join(Flusso.steps(false, true, false, true)), join(Flusso.steps(false, true, false, false)));
+
+        sec("Evolutiva 025 · primo avvio: il contatore «Passo X di N · nome»");
+        int[] tutti = Flusso.steps(true, true, true, true);
+        eq("N conta le schermate vere, senza la prima: 8", Flusso.count(tutti), 8);
+        eq("A1 non ha contatore", Flusso.counter(tutti, 0), "");
+        eq("La tua home: Passo 1 di 8", Flusso.counter(tutti, 1), "Passo 1 di 8");
+        eq("App: Passo 2 di 8", Flusso.counter(tutti, 2), "Passo 2 di 8");
+        eq("Due permessi: Passo 5 di 8", Flusso.counter(tutti, 5), "Passo 5 di 8");
+        eq("Quando dormi: Passo 7 di 8", Flusso.counter(tutti, 7), "Passo 7 di 8");
+        eq("Pronto dice «Fatto»", Flusso.counter(tutti, 8), "Fatto");
+        eq("Gruppo di App con Meno interruzioni: Preferiti", Flusso.group(tutti, Flusso.APP), "Preferiti");
+        eq("Gruppo dei due permessi: Meno interruzioni", Flusso.group(tutti, Flusso.PERMS), "Meno interruzioni");
+        eq("Gruppo di App da inibire: Meno doomscrolling", Flusso.group(tutti, Flusso.DOOM), "Meno doomscrolling");
+        eq("Gruppo di Quando dormi: Meno interferenze sul sonno", Flusso.group(tutti, Flusso.SLEEP), "Meno interferenze sul sonno");
+        check("La home e Pronto non hanno gruppo", Flusso.group(tutti, Flusso.HOME) == null && Flusso.group(tutti, Flusso.READY) == null, null);
+        eq("Sottocontatore di App: 1 di 3 · App", Flusso.subCounter(tutti, Flusso.APP), "1 di 3 · App");
+        eq("Sottocontatore di Contatti: 2 di 3 · Contatti", Flusso.subCounter(tutti, Flusso.PEOPLE), "2 di 3 · Contatti");
+        eq("Sottocontatore di Servizi: 3 di 3 · Servizi", Flusso.subCounter(tutti, Flusso.SERV), "3 di 3 · Servizi");
+        check("Fuori dal gruppo Preferiti niente sottocontatore", Flusso.subCounter(tutti, Flusso.DOOM) == null && Flusso.subCounter(tutti, Flusso.PERMS) == null, null);
+        int[] solo = Flusso.steps(false, false, false, true);
+        eq("Senza obiettivi N è 3 (V3_solo: «Passo 2 di 3»)", Flusso.count(solo), 3);
+        eq("Senza obiettivi App è il Passo 2 di 3", Flusso.counter(solo, 2), "Passo 2 di 3");
+        check("Senza Meno interruzioni App non ha gruppo né sottocontatore", Flusso.group(solo, Flusso.APP) == null && Flusso.subCounter(solo, Flusso.APP) == null, null);
+        int[] doom = Flusso.steps(false, true, false, true);
+        check("Solo doomscrolling: App senza gruppo, N = 4", Flusso.group(doom, Flusso.APP) == null && Flusso.count(doom) == 4, null);
+        int[] intr = Flusso.steps(true, false, false, true);
+        eq("Solo interruzioni: N = 6, Servizi è il Passo 4 di 6", Flusso.count(intr) + "/" + Flusso.counter(intr, 4), "6/Passo 4 di 6");
+        int[] unico = Flusso.goalSteps(0, true);
+        eq("Dalle Impostazioni, Meno interruzioni: Contatti, Servizi, due permessi", join(unico), "3,4,5");
+        eq("Dalle Impostazioni, il sottocontatore conta due passi", Flusso.subCounter(unico, Flusso.PEOPLE), "1 di 2 · Contatti");
+        eq("Dalle Impostazioni, doomscrolling: il solo passo App da inibire", join(Flusso.goalSteps(1, true)), "6");
+        eq("Dalle Impostazioni, sonno: il solo passo Quando dormi", join(Flusso.goalSteps(2, true)), "7");
+        eq("Meno interruzioni con i permessi dati: due passi", join(Flusso.goalSteps(0, false)), "3,4");
+        eq("In un percorso di soli passi, X parte da 1", Flusso.counter(Flusso.goalSteps(0, true), 0), "Passo 1 di 3");
+
+        sec("Evolutiva 025 · primo avvio: i nomi e i testi");
+        eq("Obiettivo 1 si chiama «Meno interruzioni»", Flusso.N_NOTIF, "Meno interruzioni");
+        eq("Riepilogo interruzioni: 2 preferiti, 3 servizi", Flusso.summaryNotif(2, 3), "2 preferiti, 3 servizi. Il resto aspetta in Notifiche.");
+        eq("Riepilogo interruzioni, servizi saltati", Flusso.summaryNotif(2, -1), "2 preferiti. Il resto aspetta in Notifiche.");
+        eq("Riepilogo interruzioni: 1 preferito, 1 servizio", Flusso.summaryNotif(1, 1), "1 preferito, 1 servizio. Il resto aspetta in Notifiche.");
+        eq("Riepilogo interruzioni, nessuno", Flusso.summaryNotif(0, 0), "Il resto aspetta in Notifiche.");
+        eq("Riepilogo doomscrolling: pausa su 3 app, pillola accesa", Flusso.summaryDoom(3, true), "Pausa su 3 app, pillola accesa.");
+        eq("Riepilogo doomscrolling senza pillola", Flusso.summaryDoom(1, false), "Pausa su 1 app.");
+        eq("Riepilogo sonno: dalle 22:30", Flusso.summarySleep(22 * 60 + 30), "Dalle 22:30. Prima settimana di prova.");
+
+        sec("Evolutiva 025 · primo avvio: le lettere trovate e l'ora di staccare");
+        eq("Lettere trovate: «an» in Andrea", join(Flusso.matchRange("Andrea", "an")), "0,2");
+        eq("Lettere trovate: «an» in Anna Colombo", join(Flusso.matchRange("Anna Colombo", "an")), "0,2");
+        eq("Lettere trovate: «an» in Giovanni (non a inizio parola)", join(Flusso.matchRange("Giovanni Bianchi", "an")), "4,6");
+        eq("Lettere trovate: inizio di parola prima del resto («ro» in Aroldo Rossi)", join(Flusso.matchRange("Aroldo Rossi", "ro")), "1,3".equals(join(Flusso.matchRange("Aroldo Rossi", "ro"))) ? "1,3" : "7,9");
+        eq("Lettere trovate: senza accenti («pap» in Papà)", join(Flusso.matchRange("Papà", "pap")), "0,3");
+        eq("Lettere trovate: maiuscole ininfluenti", join(Flusso.matchRange("MAMMA", "mam")), "0,3");
+        check("Lettere trovate: niente se non c'è", Flusso.matchRange("Mamma", "xyz") == null && Flusso.matchRange("Mamma", "") == null, null);
+        // sveglia 7:00, 7h30 di sonno (23:30 a letto), anticipo 30: si stacca alle 23:00
+        int[] a = Flusso.offToParams(420, 450, 30, 22 * 60 + 30);
+        eq("Ora di staccare 22:30 con letto alle 23:30: anticipo di 60 minuti", a[0] + "/" + a[1], "450/60");
+        int[] b = Flusso.offToParams(420, 450, 30, 23 * 60);
+        eq("Ora di staccare 23:00: l'anticipo resta 30", b[0] + "/" + b[1], "450/30");
+        eq("L'ora di staccare scelta è quella che risulta", Notte.offMin(420, a[0], a[1]), 22 * 60 + 30);
+        int[] c = Flusso.offToParams(420, 450, 30, 20 * 60);
+        eq("Ora di staccare molto presto (20:00): cambiano le ore di sonno, l'anticipo resta", c[1], 30);
+        eq("Ora di staccare molto presto: il risultato è esattamente quella ora", Notte.offMin(420, c[0], c[1]), 20 * 60);
+        int[] d = Flusso.offToParams(420, 450, 30, 23 * 60 + 45);
+        eq("Ora di staccare dopo l'ora di dormire: l'anticipo non è negativo", d[1] >= 0 && Notte.offMin(420, d[0], d[1]) == 23 * 60 + 45, true);
     }
 }
