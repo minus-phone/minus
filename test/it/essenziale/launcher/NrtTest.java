@@ -78,6 +78,7 @@ public class NrtTest {
         telefono();
         movimento();
         attivitaInCorso();
+        evolutiva027();
         System.out.println("\nTotale: " + pass + " superati, " + fail + " falliti");
         FileWriter w = new FileWriter(a.length > 0 ? a[0] : "nrt-report.md");
         w.write("# Essenziale 0.6 · NRT automatico\n\nSuperati: " + pass + " · Falliti: " + fail + "\n");
@@ -1425,5 +1426,101 @@ public class NrtTest {
         eq("Catena: guida più volte di fila, sempre guida finché non si salta", GuidaPerm.chain(false, true, true, false), GuidaPerm.GUIDE);
         eq("Catena: guida saltata, si passa oltre", GuidaPerm.chain(false, true, true, true), GuidaPerm.NEXT);
         eq("Catena: permesso non bloccabile (Non disturbare), si passa oltre", GuidaPerm.chain(false, true, false, false), GuidaPerm.NEXT);
+    }
+
+    // ---------------------------------------------------------------------
+    // Evolutiva 027 · ricerca compatta: ordine per scelta, ultime ricerche, promemoria obiettivi
+
+    static List<Cerca.Cand> cands027(Cerca.Cand... c) { return new ArrayList<Cerca.Cand>(Arrays.asList(c)); }
+
+    static String keys027(List<Cerca.Cand> l) {
+        StringBuilder b = new StringBuilder();
+        for (Cerca.Cand c : l) { if (b.length() > 0) b.append(","); b.append(c.key); }
+        return b.toString();
+    }
+
+    static void evolutiva027() {
+        sec("Evolutiva 027 · ordine: prima le scelte (più recente prima), poi A–Z");
+        Map<String, Long> ch = new HashMap<String, Long>();
+        List<Cerca.Cand> apps = cands027(new Cerca.Cand("a:marketplace", Cerca.APP, "Marketplace", 30), new Cerca.Cand("a:mail", Cerca.APP, "Mail", 30),
+                new Cerca.Cand("a:maps", Cerca.APP, "Maps", 30), new Cerca.Cand("a:gmail", Cerca.APP, "Gmail", 10));
+        eq("Senza scelte: solo alfabetico (anche se il punteggio è più basso)", keys027(Cerca.chosenFirst(apps, ch)), "a:gmail,a:mail,a:maps,a:marketplace");
+        ch.put("a:maps", 100L);
+        eq("«Maps» scelta di recente viene prima di «Mail»", keys027(Cerca.chosenFirst(apps, ch)), "a:maps,a:gmail,a:mail,a:marketplace");
+        ch.put("a:mail", 200L);
+        eq("Due scelte: la più recente prima", keys027(Cerca.chosenFirst(apps, ch)), "a:mail,a:maps,a:gmail,a:marketplace");
+        List<Cerca.Cand> pers = cands027(new Cerca.Cand("p:marco rossi", Cerca.PERSONA, "Marco Rossi", 30), new Cerca.Cand("p:mamme del nido", Cerca.PERSONA, "Mamme del nido", 30),
+                new Cerca.Cand("p:mamma", Cerca.PERSONA, "Mamma", 30));
+        Map<String, Long> c2 = new HashMap<String, Long>();
+        eq("Senza scelte: Mamma, Mamme del nido, Marco Rossi", keys027(Cerca.chosenFirst(pers, c2)), "p:mamma,p:mamme del nido,p:marco rossi");
+        c2.put("p:mamma", 5L);
+        eq("«Mamma» scelta viene prima di «Mamme del nido» e «Marco Rossi»", keys027(Cerca.chosenFirst(pers, c2)), "p:mamma,p:mamme del nido,p:marco rossi");
+        c2.clear(); c2.put("p:marco rossi", 5L);
+        eq("«Marco Rossi» scelto prima di «Mamma»", keys027(Cerca.chosenFirst(pers, c2)), "p:marco rossi,p:mamma,p:mamme del nido");
+        List<Cerca.Cand> acc = cands027(new Cerca.Cand("a:e", Cerca.APP, "Éclair", 3), new Cerca.Cand("a:d", Cerca.APP, "Dado", 3), new Cerca.Cand("a:f", Cerca.APP, "fiore", 3));
+        eq("Alfabeto senza maiuscole né accenti", keys027(Cerca.chosenFirst(acc, new HashMap<String, Long>())), "a:d,a:e,a:f");
+        eq("Chi chiama non perde la lista", apps.size(), 4);
+
+        sec("Evolutiva 027 · scelte salvate (massimo 50)");
+        List<String> l = new ArrayList<String>();
+        for (int i = 0; i < 60; i++) l = Cerca.pushChoice(l, "a:app" + i, 1000L + i);
+        eq("Massimo 50 scelte", l.size(), 50);
+        eq("La più nuova è in cima", l.get(0), "a:app59 | 1059");
+        l = Cerca.pushChoice(l, "a:app20", 5000L);
+        eq("Una scelta ripetuta non si duplica", l.size(), 50);
+        eq("…e sale in cima", Cerca.choices(l).get("a:app20"), Long.valueOf(5000L));
+        eq("Le più vecchie escono", Cerca.choices(l).containsKey("a:app0"), false);
+
+        sec("Evolutiva 027 · risultati: layout");
+        List<Cerca.Cand> cs = cands027(new Cerca.Cand("a:maps", Cerca.APP, "Maps", 30), new Cerca.Cand("a:mail", Cerca.APP, "Mail", 30),
+                new Cerca.Cand("p:mamma", Cerca.PERSONA, "Mamma", 30), new Cerca.Cand("x:aggiungi", Cerca.AZIONE, "Aggiungi «ma»", 0).order(1).needsHit(),
+                new Cerca.Cand("q:chiedi", Cerca.CHIEDI, "Chiedi «ma» all'assistente", 0).order(0),
+                new Cerca.Cand("q:web", Cerca.CHIEDI, "Cerca sul web", 0).order(1));
+        Map<String, Long> cm = new HashMap<String, Long>();
+        cm.put("a:maps", 9L);
+        Cerca.Plan pl = Cerca.layout(cs, cm);
+        eq("App: la scelta prima", keys027(pl.groups.get(Cerca.APP)), "a:maps,a:mail");
+        eq("Con un risultato vero: Aggiungi e una sola riga «Chiedi»", keys027(pl.groups.get(Cerca.AZIONE)) + "|" + keys027(pl.groups.get(Cerca.CHIEDI)), "x:aggiungi|q:chiedi");
+        eq("Invio apre il primo che si vede (la prima app)", pl.first.key, "a:maps");
+        eq("I risultati (azioni comprese, «Chiedi» no) sono 4", pl.hits(), 4);
+        pl = Cerca.layout(cands027(new Cerca.Cand("x:aggiungi", Cerca.AZIONE, "Aggiungi «zorbax»", 0).needsHit(), new Cerca.Cand("q:chiedi", Cerca.CHIEDI, "Chiedi", 0).order(0),
+                new Cerca.Cand("q:web", Cerca.CHIEDI, "Cerca sul web", 0).order(1), new Cerca.Cand("q:store", Cerca.CHIEDI, "Cerca nel Play Store", 0).order(2)), cm);
+        eq("Nessun risultato: assistente, web, Play Store", keys027(pl.groups.get(Cerca.CHIEDI)), "q:chiedi,q:web,q:store");
+        check("Nessun risultato: niente preselezione e «Aggiungi» nascosto", pl.first == null && !pl.anything && pl.groups.get(Cerca.AZIONE).isEmpty(), null);
+        pl = Cerca.layout(cands027(new Cerca.Cand("x:chiama", Cerca.AZIONE, "Chiama 333", 100).canBest(), new Cerca.Cand("p:a", Cerca.PERSONA, "Anna", 50)), cm);
+        eq("Con un numero Invio chiama", pl.first.key, "x:chiama");
+        List<Cerca.Cand> many = new ArrayList<Cerca.Cand>();
+        for (int i = 0; i < 20; i++) many.add(new Cerca.Cand("a:" + i, Cerca.APP, "App " + (char) ('a' + i), 3));
+        eq("Le app nella riga che scorre arrivano a 12", Cerca.layout(many, cm).groups.get(Cerca.APP).size(), 12);
+
+        sec("Evolutiva 027 · ultime ricerche");
+        List<String> q = new ArrayList<String>();
+        q = Cerca.pushQuery(q, "mamma", "p:mamma", 10L);
+        q = Cerca.pushQuery(q, "maps", "a:maps", 20L);
+        q = Cerca.pushQuery(q, "meteo domani", "", 30L);
+        q = Cerca.pushQuery(q, "Gmail", "a:gmail", 40L);
+        List<String[]> sg = Cerca.suggest(q, "m", 3);
+        eq("«m»: le tre che iniziano con m, la più nuova prima", sg.get(0)[0] + "," + sg.get(1)[0] + "," + sg.get(2)[0], "meteo domani,maps,mamma");
+        eq("«Gmail» non inizia con m", sg.size(), 3);
+        eq("«ma»: solo mamma e maps", Cerca.suggest(q, "ma", 3).size(), 2);
+        eq("Senza maiuscole né accenti: «MÁ»", Cerca.suggest(q, "MÁ", 3).size(), 2);
+        eq("Quello che è già scritto per intero non si propone", Cerca.suggest(q, "maps", 3).size(), 0);
+        eq("Si porta dietro il risultato aperto", Cerca.suggest(q, "mam", 3).get(0)[1], "p:mamma");
+        eq("Campo vuoto: niente", Cerca.suggest(q, "  ", 3).size(), 0);
+        eq("Una ricerca nuova non è nel mezzo: «Maps» (maiuscola) sostituisce «maps»", Cerca.pushQuery(q, "Maps", "a:maps", 50L).size(), 4);
+        eq("Le ricerche tolte non tornano", Cerca.suggest(Cerca.removeQuery(q, "maps"), "ma", 3).size(), 1);
+        eq("Si toglie anche con un accento diverso", Cerca.removeQuery(q, "MÀPS").size(), 3);
+        List<String> big = new ArrayList<String>();
+        for (int i = 0; i < 30; i++) big = Cerca.pushQuery(big, "cerca " + i, "", i);
+        eq("Massimo 20 ricerche", big.size(), 20);
+
+        sec("Evolutiva 027 · promemoria degli obiettivi");
+        long now = 1_000_000_000_000L;
+        check("Mai nascosto: si vede", !Cerca.goalsHidden(now, 0), null);
+        long until = Cerca.goalsHiddenUntil(now);
+        eq("«Non ora»: 30 giorni", until - now, 30L * 24 * 3600 * 1000);
+        check("Il giorno dopo è ancora nascosto", Cerca.goalsHidden(now + 24L * 3600 * 1000, until), null);
+        check("Dopo 29 giorni è ancora nascosto", Cerca.goalsHidden(now + 29L * 24 * 3600 * 1000, until), null);
+        check("Dopo 30 giorni torna", !Cerca.goalsHidden(until, until), null);
     }
 }

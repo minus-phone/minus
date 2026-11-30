@@ -65,6 +65,13 @@ final class AppCache {
         return cs.newDrawable(c.getResources());
     }
 
+    /** 0.28 (Evolutiva 027): l'icona solo se è già in memoria (non legge niente, non blocca); altrimenti null. */
+    static Drawable peekIcon(Context c, String pkg, String cls) {
+        if (pkg == null) return null;
+        Drawable.ConstantState cs = ICONS.get(cls != null ? pkg + "/" + cls : pkg);
+        return cs == null ? null : cs.newDrawable(c.getResources());
+    }
+
     static void invalidate() {
         apps = null;
         ICONS.clear();

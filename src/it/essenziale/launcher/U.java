@@ -928,6 +928,7 @@ public final class U {
     /** Un'app aperta da minus: serve a capire gli sblocchi «senza aprire niente». */
     public static void launched(Context c, String pkg) {
         prefs(c).edit().putLong(K_LAST_LAUNCH, System.currentTimeMillis()).putString(K_LAST_LAUNCH_PKG, pkg).apply();
+        SearchActivity.noteOpened(c, pkg); // 0.28 (Evolutiva 027): le app aperte di recente, in testa alla ricerca
     }
 
     /** Casella del task, disegnata a mano: vuota o piena con spunta. */
