@@ -63,7 +63,7 @@ public class FilterService extends NotificationListenerService implements Store.
         public void onReceive(Context c, Intent i) {
             String a = i.getAction();
             if (Intent.ACTION_SCREEN_ON.equals(a)) {
-                LockActivity.showIfLocked(c);
+                // 0.28: la schermata di blocco la apre LockWatcher (un ricevitore per processo), anche senza accesso alle notifiche
                 android.app.KeyguardManager km = (android.app.KeyguardManager) getSystemService(KEYGUARD_SERVICE);
                 if (km != null && !km.isKeyguardLocked()) unlocked();
             } else if (Intent.ACTION_USER_PRESENT.equals(a)) unlocked();
@@ -94,6 +94,7 @@ public class FilterService extends NotificationListenerService implements Store.
         super.onListenerConnected();
         inst = this;
         Store.addListener(this);
+        LockWatcher.start(this); // 0.28: no-op se la home l'ha già avviato
         IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_ON);
         f.addAction(Intent.ACTION_USER_PRESENT);
         f.addAction(Intent.ACTION_TIME_CHANGED);
@@ -158,6 +159,13 @@ public class FilterService extends NotificationListenerService implements Store.
         int level;
         try { level = classify(sbn); } catch (Exception e) { level = IGNORE; }
         if (level == IGNORE) return;
+        // 0.28 (Evolutiva 025): di notte vale «Di notte ti raggiungono» (Quando dormi): nessuno → anche i preferiti aspettano;
+        // tutti → le notifiche restano dove le mette Android. I preferiti (di base) come di giorno.
+        if (level != DROP && Goals.on(this, Goals.SLEEP) && Night.active(this)) {
+            String reach = Night.reach(this);
+            if (Night.REACH_ALL.equals(reach)) return;
+            if (Night.REACH_NONE.equals(reach) && level == PASS) level = Store.WAITING;
+        }
         if (level == PASS) {
             if (live) Beta.add(this, Registro.NOTIF_PASS);
             lastPass.put(sbn.getPackageName(), System.currentTimeMillis());
@@ -465,7 +473,7 @@ public class FilterService extends NotificationListenerService implements Store.
         try {
             long start = Session.start(this);
             if (start <= 0) return;
-            int min = Math.max(0, Pill.brakedMinutes(this)); // 0.18 (E012): tempo nelle app che rapiscono
+            int min = Math.max(0, Pill.brakedMinutes(this)); // 0.18 (E012): tempo nelle app inibite
             Intent home = new Intent(this, MainActivity.class);
             home.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             PendingIntent homePi = PendingIntent.getActivity(this, 21, home, PendingIntent.FLAG_UPDATE_CURRENT);
@@ -473,7 +481,7 @@ public class FilterService extends NotificationListenerService implements Store.
             PendingIntent gonePi = PendingIntent.getBroadcast(this, 23, new Intent(ACT_SESSION_GONE).setPackage(getPackageName()), PendingIntent.FLAG_UPDATE_CURRENT);
             Notification.Builder b = new Notification.Builder(this)
                     .setSmallIcon(Icon.createWithResource("android", android.R.drawable.ic_lock_idle_alarm))
-                    .setContentTitle(alert ? min + " min nelle app che rapiscono" : "Tempo nelle app che rapiscono")
+                    .setContentTitle(alert ? min + " min nelle app inibite" : "Tempo nelle app inibite")
                     .setContentText(alert ? "Dall'ultimo sblocco. Si ferma nelle altre app." : "Si azzera quando spegni lo schermo.")
                     .setShowWhen(false)
                     .setOnlyAlertOnce(!alert)
@@ -540,16 +548,59 @@ public class FilterService extends NotificationListenerService implements Store.
                         | NotificationManager.Policy.PRIORITY_CATEGORY_MESSAGES
                         | NotificationManager.Policy.PRIORITY_CATEGORY_REPEAT_CALLERS
                         | 32 /* ALARMS */ | 64 /* MEDIA */;
-                nm.setNotificationPolicy(new NotificationManager.Policy(cats,
-                        NotificationManager.Policy.PRIORITY_SENDERS_STARRED,
-                        NotificationManager.Policy.PRIORITY_SENDERS_STARRED));
+                // 0.28: le notifiche che non passano non accendono lo schermo né compaiono in anteprima.
+                // Valori numerici e reflection: si compila contro API 23. Da API 28: FULL_SCREEN_INTENT 4, LIGHTS 8, PEEK 16,
+                // STATUS_BAR 32, BADGE 64, AMBIENT 128. Su API 23-27: SCREEN_OFF 1, SCREEN_ON 2.
+                int hide = android.os.Build.VERSION.SDK_INT >= 28 ? (4 | 8 | 16 | 32 | 64 | 128) : (1 | 2);
+                savePolicy(c, nm); // la policy di prima, per ripristinarla quando il silenzio si spegne
+                setPolicy(nm, cats, NotificationManager.Policy.PRIORITY_SENDERS_STARRED,
+                        NotificationManager.Policy.PRIORITY_SENDERS_STARRED, hide);
                 nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY);
             } else {
                 nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL);
+                restorePolicy(c, nm); // 0.28: si torna alla policy di prima
             }
             return true;
         } catch (Exception e) {
             return false;
         }
+    }
+
+    private static final String K_PREV_POLICY = "dnd_prev_policy";
+
+    /** 0.28: la NotificationManager.Policy con gli effetti visivi soppressi (il costruttore a 4 argomenti non è nell'API 23: reflection). */
+    private static void setPolicy(NotificationManager nm, int cats, int callers, int messages, int hide) {
+        NotificationManager.Policy p;
+        try {
+            p = NotificationManager.Policy.class.getConstructor(int.class, int.class, int.class, int.class)
+                    .newInstance(cats, callers, messages, hide);
+        } catch (Throwable e) {
+            p = new NotificationManager.Policy(cats, callers, messages);
+        }
+        nm.setNotificationPolicy(p);
+    }
+
+    /** 0.28: ricorda la policy in uso prima del nostro silenzio (una sola volta: finché non si ripristina, non si sovrascrive). */
+    private static void savePolicy(Context c, NotificationManager nm) {
+        try {
+            android.content.SharedPreferences sp = U.prefs(c);
+            if (sp.contains(K_PREV_POLICY)) return;
+            NotificationManager.Policy p = nm.getNotificationPolicy();
+            if (p == null) return;
+            int hide = 0;
+            try { hide = NotificationManager.Policy.class.getField("suppressedVisualEffects").getInt(p); } catch (Throwable ignored) {}
+            sp.edit().putString(K_PREV_POLICY, p.priorityCategories + "," + p.priorityCallSenders + "," + p.priorityMessageSenders + "," + hide).apply();
+        } catch (Throwable ignored) {}
+    }
+
+    private static void restorePolicy(Context c, NotificationManager nm) {
+        try {
+            android.content.SharedPreferences sp = U.prefs(c);
+            String v = sp.getString(K_PREV_POLICY, null);
+            if (v == null) return;
+            String[] t = v.split(",");
+            setPolicy(nm, Integer.parseInt(t[0]), Integer.parseInt(t[1]), Integer.parseInt(t[2]), Integer.parseInt(t[3]));
+            sp.edit().remove(K_PREV_POLICY).apply();
+        } catch (Throwable ignored) {}
     }
 }

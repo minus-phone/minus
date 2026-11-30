@@ -145,14 +145,17 @@ public final class Motion {
         a.overridePendingTransition(anim(a, in), anim(a, out));
     }
 
-    /** La Ricerca entra dal basso: salita e dissolvenza in BASE; la home sotto si dissolve in RAPIDO. */
+    /**
+     * 0.28 (Evolutiva 027): la Ricerca si apre senza foglio che sale: al massimo una dissolvenza RAPIDO (80 ms con
+     * «Rimuovi animazioni»); la home sotto resta ferma.
+     */
     public static void openSearch(Activity from) {
-        if (reduced(from)) transition(from, "ridotto_in", "ridotto_out"); else transition(from, "cerca_in", "home_out");
+        if (reduced(from)) transition(from, "ridotto_in", "ridotto_out"); else transition(from, "rapido_in", "rapido_out");
     }
 
-    /** La Ricerca esce verso il basso, speculare all'apertura. */
+    /** La Ricerca si chiude allo stesso modo: una dissolvenza RAPIDO. */
     public static void closeSearch(Activity search) {
-        if (reduced(search)) transition(search, "ridotto_in", "ridotto_out"); else transition(search, "home_in", "cerca_out");
+        if (reduced(search)) transition(search, "ridotto_in", "ridotto_out"); else transition(search, "rapido_in", "rapido_out");
     }
 
     /** La Ricerca lascia il posto a un'app: solo dissolvenza in BASE. */

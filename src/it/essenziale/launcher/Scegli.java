@@ -382,13 +382,18 @@ final class Scegli {
             case PEOPLE: return "Preferiti · Contatti";
             case SERVICES: return "Servizi";
             case GROUPS: return "Preferiti · Gruppi";
-            case DOOM: return "App che rapiscono";
+            case DOOM: return "App inibite";
             case NIGHT: return "App frenate di notte";
             default: return "Notifiche delle app";
         }
     }
 
     static String low(String s) { return s == null ? "" : s.trim().toLowerCase(Locale.ITALY); }
+
+    // 0.28 (Evolutiva 025): le persone anche fuori dal selettore: la combobox dei Contatti del primo avvio usa gli stessi dati e lo stesso salvataggio
+    static List<Item> peopleAll(Activity a) { return new PeopleSource().all(a); }
+    static Set<String> peopleOn(Activity a) { return new PeopleSource().loadOn(a); }
+    static void peopleSet(Activity a, Item it, boolean on) { new PeopleSource().set(a, it, on); }
 
     // ---------- I dati di ogni tipo ----------
 
@@ -604,7 +609,7 @@ final class Scegli {
         void set(Activity a, Item it, boolean onNow) { U.setGroupRule(a, it.label, onNow ? "sempre" : "silenzio"); }
     }
 
-    // App che rapiscono: casella = in pausa; chip = Pausa o Scopo
+    // App inibite: casella = in pausa; chip = Pausa o Scopo
 
     private static final class DoomSource extends Source {
         String allTitle() { return "Tutte le app"; }

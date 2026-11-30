@@ -409,6 +409,8 @@ public class MainActivity extends BaseActivity implements Store.Listener {
         if (OnboardingActivity.running) OnboardingActivity.bringBack(this);
         Store.addListener(this);
         U.watchCalendar(this, observer, true);
+        LockWatcher.start(this); // 0.28 (blocco): senza l'accesso alle notifiche il blocco di −minus si mostra lo stesso
+        CalSync.onOpen(this);    // 0.28: calendari condivisi sincronizzati
         registerReceiver(tick, new android.content.IntentFilter(Intent.ACTION_TIME_TICK));
         query.clearFocus();
         // 0.15: una stella nuova in rubrica fa passare sempre quella persona

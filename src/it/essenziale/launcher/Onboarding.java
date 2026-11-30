@@ -17,6 +17,8 @@ public final class Onboarding {
     static final String K_DONE = "onb_done", K_PATH = "onb_path", K_SEEN = "onb_seen", K_DISMISS = "onb_dismiss", K_GOALS = "goals",
             K_INTERESTS = "interessi";
     static final String PATH_SHORT = "breve", PATH_ALL = "tutto";
+    /** 0.28 (Evolutiva 025): «Mostra i tuoi impegni» spento nel primo avvio: il calendario non si chiede e non finisce in «Da completare». */
+    static final String K_CAL_OFF = "onb_cal_off";
 
     /**
      * Passi che si possono saltare e ritrovare in «Continua la configurazione». Dalla 0.9 K_PATH
@@ -41,6 +43,16 @@ public final class Onboarding {
     public static void seen(Context c, String step) {
         String s = U.prefs(c).getString(K_SEEN, "");
         if (!("," + s + ",").contains("," + step + ",")) U.prefs(c).edit().putString(K_SEEN, s.length() == 0 ? step : s + "," + step).apply();
+    }
+
+    /** 0.28: il passo è stato ripreso (da «Da completare»): non è più saltato. */
+    public static void unseen(Context c, String step) {
+        String s = "," + U.prefs(c).getString(K_SEEN, "") + ",";
+        if (!s.contains("," + step + ",")) return;
+        s = s.replace("," + step + ",", ",");
+        if (s.startsWith(",")) s = s.substring(1);
+        if (s.endsWith(",")) s = s.substring(0, s.length() - 1);
+        U.prefs(c).edit().putString(K_SEEN, s).apply();
     }
 
     public static boolean wasSeen(Context c, String step) {
@@ -89,17 +101,21 @@ public final class Onboarding {
     public static List<String[]> todo(Context c) {
         List<String[]> out = new ArrayList<String[]>();
         if (!isDefaultHome(c)) out.add(new String[]{"home", "−minus come home", null});
-        if (!U.hasCalendar(c)) out.add(new String[]{"calendario", "Accesso al calendario", null});
+        if (!U.hasCalendar(c) && !U.prefs(c).getBoolean(K_CAL_OFF, false)) out.add(new String[]{"calendario", "Accesso al calendario", null});
         if (wasSeen(c, "portata_saltata") && !U.prefs(c).contains(SearchActivity.K_PORTATA)) out.add(new String[]{"portata", "App a portata", null});
         boolean notif = Goals.on(c, Goals.NOTIF), doom = Goals.on(c, Goals.DOOM), sleep = Goals.on(c, Goals.SLEEP) && Night.on(c);
         if (notif || sleep) {
             String g = notif ? Goals.NOTIF : Goals.SLEEP;
             if (!U.listenerEnabled(c)) out.add(new String[]{"notifiche", "Accesso alle notifiche", g});
         }
+        // 0.28 (Evolutiva 025): i Servizi saltati nel primo avvio tornano qui («Scegli ›»)
+        if (notif && wasSeen(c, "servizi_saltato")) out.add(new String[]{"servizi", "Servizi", Goals.NOTIF});
         if (notif) {
             if (!hasContacts(c) || !Stars.canWrite(c)) out.add(new String[]{"contatti", "Accesso ai contatti", Goals.NOTIF});
-            if (!policy(c)) out.add(new String[]{"silenzio", "Accesso a Non disturbare", Goals.NOTIF});
         }
+        // Non disturbare: serve a Meno interruzioni e, di notte, a chi non lascia passare tutti
+        if (!policy(c) && (notif || (sleep && !Night.REACH_ALL.equals(Night.reach(c))))) out.add(new String[]{"silenzio", "Accesso a Non disturbare", notif ? Goals.NOTIF : Goals.SLEEP});
+        if (doom && wasSeen(c, "doom_saltato") && !U.prefs(c).contains(U.K_PAUSE)) out.add(new String[]{"doomapps", "App da inibire", Goals.DOOM});
         if ((doom && !U.pausedPkgs(c).isEmpty()) || (sleep && !Night.nightApps(c).isEmpty()))
             if (!Pill.usageGranted(c)) out.add(new String[]{"utilizzo", "Accesso ai dati di utilizzo", doom ? Goals.DOOM : Goals.SLEEP});
         if (doom && U.prefs(c).getBoolean(Pill.K_ON, false) && !Pill.canDraw(c)) out.add(new String[]{"sopra", "Mostra sopra altre app", Goals.DOOM});
@@ -116,6 +132,8 @@ public final class Onboarding {
         else if ("utilizzo".equals(key)) Pill.openUsageSettings(a);
         else if ("sopra".equals(key)) Pill.openOverlaySettings(a);
         else if ("portata".equals(key)) a.startActivity(new Intent(a, PortataActivity.class).putExtra("back", "Da completare"));
+        else if ("servizi".equals(key)) { unseen(a, "servizi_saltato"); a.startActivity(SelectorActivity.intent(a, Scegli.SERVICES, "Da completare")); } // 0.28
+        else if ("doomapps".equals(key)) { unseen(a, "doom_saltato"); a.startActivity(SelectorActivity.intent(a, Scegli.DOOM, "Da completare")); } // 0.28
     }
 
     /** Il dialogo di Android si propone una volta: se è già stato negato, si va alle info dell'app. */
@@ -163,6 +181,9 @@ public final class Onboarding {
     public static boolean hasContacts(Context c) {
         return c.checkSelfPermission(android.Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED;
     }
+
+    /** 0.28: manca almeno uno dei due permessi di Android di Meno interruzioni (accesso alle notifiche, Non disturbare). */
+    public static boolean permsMissing(Context c) { return !U.listenerEnabled(c) || !policy(c); }
 
     public static boolean policy(Context c) {
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);

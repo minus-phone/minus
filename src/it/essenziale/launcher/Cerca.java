@@ -83,37 +83,37 @@ public final class Cerca {
 
     /** Pagine di Impostazioni cercabili: titolo | parole chiave | destinazione. */
     public static final String[][] SETTINGS = {
-            {"Meno notifiche", "notifiche filtro per te altro avvisi chi conta silenzio preferiti preferito", "area:2"},
+            {"Meno interruzioni", "notifiche interruzioni filtro per te altro avvisi chi conta silenzio", "area:2"},
             {"Contatti e gruppi", "persone gruppi conversazioni chat contatti chi passa sempre chi conta whatsapp telegram stella preferiti preferito", "people"},
             {"Gruppi", "gruppi silenzio whatsapp telegram", "groups"},
             {"Servizi", "banca spid io otp codici accesso pagamenti poste identità digitale sms", "servizi"},
             {"Conversazioni aperte", "12 ore aperte risposta", "area:2"},
             {"App che aspettano in Notifiche", "in attesa contate", "waiting"},
             {"Sblocchi senza scopo", "sblocco sblocchi noia annoiavo domanda completa un task una cosa adesso", "area:3"},
-            {"La tua home", "home app applicazioni tastiera aspetto calendario giornata", "area:0"},
+            {"Generali", "generali home app applicazioni tastiera aspetto calendario giornata", "area:0"},
             {"A portata", "preferite app persone gruppi ordine conversazioni attive ricerca recenti banca", "portata"},
-            {"Apri subito la tastiera", "tastiera ricerca", "area:0"},
+            {"Apri sempre la tastiera", "tastiera ricerca", "area:0"},
             {"Meno doomscrolling", "doomscrolling social uso tempo", "area:3"},
-            {"Pausa prima di aprire", "pausa attesa social secondi scopo per cosa tempo app che rapiscono", "pause"},
+            {"Pausa prima di aprire", "pausa attesa social secondi scopo per cosa tempo app inibite che rapiscono", "pause"},
             {"Durata della pausa", "secondi pausa 4 6 8 durata timer", "area:3"},
-            {"Tempo nelle app che rapiscono", "tempo dall'ultimo sblocco sessione acceso sblocco minuti instagram tiktok", "session"},
+            {"Tempo nelle app inibite", "inibite tempo dall'ultimo sblocco sessione acceso sblocco minuti instagram tiktok", "session"},
             {"Benessere digitale", "tempo per app wellbeing timer", "wellbeing"},
-            {"Pillola del tempo", "pillola sopra le app che rapiscono tempo minuti overlay", "area:3"},
+            {"Pillola del tempo", "pillola sopra le app inibite che rapiscono tempo minuti overlay", "area:3"},
             {"Icone fisse nella barra", "barra di stato icone fisse silenziosa notifiche fisse", "sticky"},
             {"Calendario", "la tua giornata calendari calendario impegni task cose da fare", "area:0"},
             {"Calendari", "calendario impegni google icloud", "calendars"},
             {"Sveglia", "sveglia orologio allarme", "alarms"},
             {"Comandi vocali", "voce microfono parla", "voice"},
-            {"Impegni e task nella schermata di blocco", "schermata di blocco lock privacy", "area:0"},
-            {"Attività in corso sul blocco", "schermata di blocco lock consegna taxi chiamata timer cronometro musica navigazione live update attività in corso", "area:0"},
+            {"Schermata di blocco −minus", "schermata di blocco lock privacy impegni task", "aspetto"},
+            {"Attività in corso sul blocco", "schermata di blocco lock consegna taxi chiamata timer cronometro musica navigazione live update attività in corso", "aspetto"},
             {"Meno interferenze sul sonno", "notte sonno sveglia buio letto insonnia sera staccare dormire", "area:4"},
-            {"La tua alternativa", "alternativa invece di scorrere scrollare leggere", "area:-1"},
+            {"La tua alternativa", "alternativa invece di scorrere scrollare leggere", "area:3"},
             {"Permessi che mancano", "permessi silenzio non disturbare home predefinita attivazione concedi", "area:6"},
             {"Da completare", "da completare configurazione mancano", "area:6"},
             {"Modifiche recenti", "annulla ripristina storico", "changes"},
             {"Segnala un problema", "bug problema errore non funziona segnala aiuto", "bug"},
             {"App frenate di notte", "notte app chiuse frenate", "night"},
-            {"Aspetto", "tema scuro chiaro testo grande dimensione caratteri colori", "aspetto"},
+            {"Aspetto", "tema scuro chiaro testo grande dimensione caratteri colori schermata di blocco", "aspetto"},
             {"Cosa vede −minus", "registro notifiche diagnosi", "area:7"},
     };
 
@@ -272,6 +272,8 @@ public final class Cerca {
         public final int[] more = new int[6];
         /** C'è almeno un risultato vero (altrimenti «Chiedi» ha tre righe e niente è preselezionato). */
         public boolean anything;
+        /** 0.28 (Evolutiva 027): ciò che apre Invio (resta nel suo gruppo, non ha una riga a parte); solo con {@link #layout}. */
+        public Cand first;
 
         public int rows() {
             int n = best == null ? 0 : 1;
@@ -400,4 +402,149 @@ public final class Cerca {
         if (b.length() == 0) return a.length() != 0; // 0.25: da vuoto a vuoto non si azzera nulla (rompeva «Vedi tutti ›» a campo vuoto)
         return a.length() == 0 || a.charAt(0) != b.charAt(0);
     }
+
+    // ---------- 0.28 (Evolutiva 027): ricerca compatta ----------
+
+    /** Scelte ricordate (chiave + quando), ricerche passate, e quanto resta nascosto il promemoria degli obiettivi. */
+    public static final int MAX_SCELTE = 50, MAX_RICERCHE = 20, MAX_ULTIME = 3;
+    public static final long OBIETTIVI_NASCOSTI_MS = 30L * 24 * 60 * 60 * 1000;
+    /** Righe al massimo per gruppo nei risultati (le app stanno in una riga che scorre, i contatti in righe da 48 dp). */
+    public static final int[] LIMITI_ELENCO = {8, 12, 3, 3, 3, 1};
+
+    /** «chiave | quando»: la scelta più nuova in cima, niente doppioni, al massimo {@link #MAX_SCELTE}. */
+    public static List<String> pushChoice(List<String> old, String key, long when) {
+        String k = key.replace("|", "/").trim();
+        List<String> out = new ArrayList<String>();
+        out.add(k + " | " + when);
+        for (String s : old) {
+            if (out.size() >= MAX_SCELTE) break;
+            if (!choiceKey(s).equals(k)) out.add(s);
+        }
+        return out;
+    }
+
+    static String choiceKey(String line) {
+        int i = line.lastIndexOf(" | ");
+        return (i < 0 ? line : line.substring(0, i)).trim();
+    }
+
+    /** Le scelte come mappa chiave → quando (se una chiave è ripetuta vale il tempo più recente). */
+    public static java.util.Map<String, Long> choices(List<String> lines) {
+        java.util.Map<String, Long> m = new java.util.HashMap<String, Long>();
+        for (String s : lines) {
+            int i = s.lastIndexOf(" | ");
+            if (i < 0) continue;
+            try {
+                long t = Long.parseLong(s.substring(i + 3).trim());
+                String k = s.substring(0, i).trim();
+                Long o = m.get(k);
+                if (o == null || t > o) m.put(k, t);
+            } catch (NumberFormatException ignored) {}
+        }
+        return m;
+    }
+
+    /**
+     * L'ordine di un gruppo (App, Contatti e gruppi): prima gli elementi scelti dopo una ricerca, dal più recente;
+     * poi tutti gli altri in ordine alfabetico senza maiuscole né accenti. Pura: non guarda il punteggio.
+     */
+    public static List<Cand> chosenFirst(List<Cand> in, final java.util.Map<String, Long> chosen) {
+        List<Cand> out = new ArrayList<Cand>(in);
+        java.util.Collections.sort(out, new java.util.Comparator<Cand>() {
+            public int compare(Cand a, Cand b) {
+                Long ta = chosen.get(a.key), tb = chosen.get(b.key);
+                if (ta != null && tb != null && !ta.equals(tb)) return ta > tb ? -1 : 1;
+                if ((ta != null) != (tb != null)) return ta != null ? -1 : 1;
+                int c = norm(a.label).compareTo(norm(b.label));
+                return c != 0 ? c : a.key.compareTo(b.key);
+            }
+        });
+        return out;
+    }
+
+    /**
+     * Come {@link #plan} ma per la ricerca compatta: App e Contatti e gruppi nell'ordine di {@link #chosenFirst}, gli altri
+     * gruppi come prima ({@link #compare}); limiti di {@link #LIMITI_ELENCO}; nessuna riga «Migliore» a parte: {@code first}
+     * è ciò che apre Invio («Chiama» con un numero, altrimenti il primo che si vede: app, contatti, impegni, impostazioni).
+     */
+    public static Plan layout(List<Cand> cands, java.util.Map<String, Long> chosen) {
+        Plan p = new Plan();
+        boolean any = false;
+        for (Cand c : cands) if (substantive(c)) { any = true; break; }
+        p.anything = any;
+        List<Cand> pool = new ArrayList<Cand>();
+        for (Cand c : cands) if (!c.needsHit || any) pool.add(c);
+        java.util.Collections.sort(pool, new java.util.Comparator<Cand>() { public int compare(Cand a, Cand b) { return Cerca.compare(a, b); } });
+        Cand call = null;
+        for (Cand c : pool) if (c.kind == AZIONE && c.canBest) { call = c; break; }
+        List<List<Cand>> by = new ArrayList<List<Cand>>();
+        for (int k = 0; k < 6; k++) by.add(new ArrayList<Cand>());
+        for (Cand c : pool) if (c.kind >= 0 && c.kind < 6) by.get(c.kind).add(c);
+        for (int k = 0; k < 6; k++) {
+            List<Cand> all = (k == PERSONA || k == APP) ? chosenFirst(by.get(k), chosen) : by.get(k);
+            int lim = k == CHIEDI ? (any ? LIMITI[CHIEDI] : LIMITE_CHIEDI_VUOTO) : LIMITI_ELENCO[k];
+            int take = Math.min(lim, all.size());
+            p.groups.add(new ArrayList<Cand>(all.subList(0, take)));
+            p.more[k] = all.size() - take;
+        }
+        if (call != null) p.first = call;
+        else {
+            int[] screen = {APP, PERSONA, IMPEGNO, IMPOSTAZIONE};
+            for (int k : screen) if (!p.groups.get(k).isEmpty()) { p.first = p.groups.get(k).get(0); break; }
+        }
+        return p;
+    }
+
+    // ---------- ultime ricerche («testo | chiave | quando», solo sul telefono) ----------
+
+    /** La ricerca più nuova in cima, niente doppioni (stesso testo senza maiuscole né accenti), al massimo {@link #MAX_RICERCHE}. */
+    public static List<String> pushQuery(List<String> old, String text, String key, long when) {
+        String t = text.replace("|", "/").trim();
+        List<String> out = new ArrayList<String>();
+        if (t.length() == 0) return new ArrayList<String>(old);
+        out.add(t + " | " + (key == null ? "" : key.replace("|", "/").trim()) + " | " + when);
+        for (String s : old) {
+            if (out.size() >= MAX_RICERCHE) break;
+            if (!norm(queryText(s)).equals(norm(t))) out.add(s);
+        }
+        return out;
+    }
+
+    static String queryText(String line) {
+        int i = line.indexOf(" | ");
+        return (i < 0 ? line : line.substring(0, i)).trim();
+    }
+
+    /** Toglie una ricerca (stesso testo senza maiuscole né accenti). */
+    public static List<String> removeQuery(List<String> old, String text) {
+        List<String> out = new ArrayList<String>();
+        for (String s : old) if (!norm(queryText(s)).equals(norm(text))) out.add(s);
+        return out;
+    }
+
+    /**
+     * Sotto il campo: al massimo {@code max} ricerche passate che INIZIANO con il testo scritto (senza maiuscole né accenti),
+     * le più nuove prima. Non si propone ciò che è già scritto per intero. Ogni voce è {testo, chiave del risultato aperto}.
+     */
+    public static List<String[]> suggest(List<String> lines, String typed, int max) {
+        List<String[]> out = new ArrayList<String[]>();
+        String t = norm(typed);
+        if (t.length() == 0) return out;
+        for (String s : lines) {
+            String text = queryText(s), n = norm(text);
+            if (!n.startsWith(t) || n.equals(t)) continue;
+            String[] f = s.split(" \\| ", -1);
+            out.add(new String[]{text, f.length >= 3 ? f[1].trim() : ""});
+            if (out.size() >= max) break;
+        }
+        return out;
+    }
+
+    // ---------- promemoria degli obiettivi ----------
+
+    /** «Non ora»: il promemoria resta nascosto fino a questo momento (30 giorni). */
+    public static long goalsHiddenUntil(long now) { return now + OBIETTIVI_NASCOSTI_MS; }
+
+    /** Il promemoria è nascosto? {@code until} è ciò che salva «Non ora»; 0 = mai nascosto. */
+    public static boolean goalsHidden(long now, long until) { return until > 0 && now < until; }
 }

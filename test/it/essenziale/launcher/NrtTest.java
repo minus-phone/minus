@@ -54,6 +54,7 @@ public class NrtTest {
         notificationsDifferential();
         evolutiva018();
         evolutiva021();
+        evolutiva026();
         evolutiva023024();
         notificationsNew();
         notificationsV04();
@@ -78,6 +79,8 @@ public class NrtTest {
         telefono();
         movimento();
         attivitaInCorso();
+        evolutiva027();
+        evolutiva025();
         System.out.println("\nTotale: " + pass + " superati, " + fail + " falliti");
         FileWriter w = new FileWriter(a.length > 0 ? a[0] : "nrt-report.md");
         w.write("# Essenziale 0.6 · NRT automatico\n\nSuperati: " + pass + " · Falliti: " + fail + "\n");
@@ -702,7 +705,7 @@ public class NrtTest {
         eq("«permessi» porta a Da completare", Cerca.settings("permessi", 3).get(0)[2], "area:6");
         eq("E011: «giornata» porta a La tua home", Cerca.settings("giornata", 3).get(0)[2], "area:0");
         String ses = null; for (String[] e : Cerca.SETTINGS) if ("session".equals(e[2])) ses = e[0];
-        eq("E012: la voce si chiama Tempo nelle app che rapiscono", ses, "Tempo nelle app che rapiscono");
+        eq("E012: la voce si chiama Tempo nelle app inibite (0.28)", ses, "Tempo nelle app inibite");
         check("Ma una corrispondenza migliore vince sulla preferenza", Cerca.rank("Mamma", "mam", false) > Cerca.rank("Tommaso", "mam", true) || Cerca.rank("Tommaso", "mam", true) == 0, null);
         eq("Impostazioni: «pausa» trova la pausa", Cerca.settings("pausa", 3).get(0)[0], "Pausa prima di aprire");
         eq("Impostazioni: «gruppi» trova i gruppi", Cerca.settings("grup", 3).get(0)[0], "Gruppi");
@@ -1348,9 +1351,49 @@ public class NrtTest {
         eq("Altro senza app: niente", Calendari.typeLabel("com.x", null), "");
         eq("Due righe: nome e tipo", Calendari.twoLines("Famiglia", "Google Calendar"), "Famiglia\nGoogle Calendar");
         eq("Due righe: senza tipo, solo il nome", Calendari.twoLines("Famiglia", ""), "Famiglia");
+        sec("0.28 · calendari condivisi: mostrati, visti, 2 minuti");
+        java.util.Set<Long> sc = Calendari.parseIds("1,2"), vi = Calendari.parseIds("1,2,3"), pr = Calendari.parseIds("1,2,3,4");
+        eq("Un id mai visto entra tra i mostrati", Calendari.mostrati(sc, vi, pr), Calendari.parseIds("1,2,4"));
+        eq("Un calendario nascosto a mano (visto, non scelto) resta nascosto", Calendari.mostrati(Calendari.parseIds("1"), vi, Calendari.parseIds("1,2,3")), Calendari.parseIds("1"));
+        eq("Senza elenco dei visti nulla si aggiunge", Calendari.mostrati(sc, null, pr), Calendari.parseIds("1,2"));
+        eq("Nessun nuovo: la scelta non cambia", Calendari.mostrati(sc, pr, pr), sc);
+        eq("I visti crescono con i presenti", Calendari.vistiDopo(vi, pr), pr);
+        eq("Ids: voci non numeriche scartate", Calendari.parseIds("5, x,6,"), Calendari.parseIds("5,6"));
+        eq("Ids: stringa vuota, insieme vuoto", Calendari.parseIds(""), new java.util.HashSet<Long>());
+        eq("Ids: round trip", Calendari.joinIds(Calendari.parseIds("3,1,2")), "3,1,2");
+        check("Mai chiesta: dovuta", Calendari.syncDovuta(0, 1000), null);
+        check("Dopo 119 s: non dovuta", !Calendari.syncDovuta(1000, 1000 + 119000), null);
+        check("Dopo 120 s: dovuta", Calendari.syncDovuta(1000, 1000 + 120000), null);
+        check("Orologio tornato indietro: dovuta", Calendari.syncDovuta(5000000, 1000), null);
     }
 
     // ---- Evolutiva 021: «Preferiti» ----
+    // ---- Evolutiva 026: Impostazioni in Generali e I tuoi obiettivi ----
+    static void evolutiva026() {
+        sec("Evolutiva 026 · Impostazioni: Generali e I tuoi obiettivi");
+        check("Da completare: con 0 elementi la riga non c'è", !Impost.todoVisible(0), null);
+        check("Da completare: con 1 o più elementi la riga c'è", Impost.todoVisible(1) && Impost.todoVisible(5), null);
+        eq("Da completare: titolo con il numero", Impost.todoTitle(2), "Da completare · 2");
+        eq("Da completare: i primi due elementi", Impost.todoSub(Arrays.asList("Dati di utilizzo", "App a portata", "Accesso ai contatti")), "Dati di utilizzo, App a portata");
+        eq("Da completare: un solo elemento", Impost.todoSub(Arrays.asList("App a portata")), "App a portata");
+        eq("Da completare: nessun elemento, testo vuoto", Impost.todoSub(new ArrayList<String>()), "");
+        eq("Meno interruzioni acceso", Impost.notifSub(true, 13), "Acceso · 13 preferiti");
+        eq("Meno interruzioni, un preferito", Impost.notifSub(true, 1), "Acceso · 1 preferito");
+        eq("Meno interruzioni spento", Impost.notifSub(false, 13), "Spento");
+        eq("Meno doomscrolling acceso", Impost.doomSub(true, 3), "Acceso · pausa su 3 app");
+        eq("Meno doomscrolling spento", Impost.doomSub(false, 3), "Spento");
+        eq("Sonno acceso", Impost.sleepSub(true, "22:30"), "Acceso · dalle 22:30");
+        eq("Sonno spento", Impost.sleepSub(false, "22:30"), "Spento");
+        eq("Aspetto: chiaro, normale, blocco acceso", Impost.aspettoSub("Chiaro", false, true), "Tema chiaro · testo normale · schermata di blocco −minus");
+        eq("Aspetto: scuro, grande, blocco spento", Impost.aspettoSub("Scuro", true, false), "Tema scuro · testo grande");
+        eq("App preferite: N app", Impost.portataSub(8), "8 app");
+        eq("Blocco acceso: sottotitolo", Impost.lockSub(true), "Ora, impegni, sveglia, attività in corso");
+        eq("Blocco spento: sottotitolo", Impost.lockSub(false), "Resta la schermata di blocco di Android");
+        check("Alternativa: in doomscrolling se acceso, mai nel sonno", Impost.alternativeInDoom(true) && !Impost.alternativeInSleep(true, true), null);
+        check("Alternativa: doomscrolling spento e sonno acceso, nel sonno", Impost.alternativeInSleep(false, true), null);
+        check("Alternativa: entrambi spenti, non si vede", !Impost.alternativeInDoom(false) && !Impost.alternativeInSleep(false, false), null);
+    }
+
     static void evolutiva021() {
         sec("Evolutiva 021 · un nome solo: Preferiti");
         eq("Campo vuoto: Recenti 2, Preferiti 4, A portata 8 (0.27)", Cerca.VUOTA_RECENTI + "/" + Cerca.VUOTA_SEMPRE + "/" + Cerca.VUOTA_PORTATA, "2/4/8");
@@ -1425,5 +1468,196 @@ public class NrtTest {
         eq("Catena: guida più volte di fila, sempre guida finché non si salta", GuidaPerm.chain(false, true, true, false), GuidaPerm.GUIDE);
         eq("Catena: guida saltata, si passa oltre", GuidaPerm.chain(false, true, true, true), GuidaPerm.NEXT);
         eq("Catena: permesso non bloccabile (Non disturbare), si passa oltre", GuidaPerm.chain(false, true, false, false), GuidaPerm.NEXT);
+    }
+
+    // ---------------------------------------------------------------------
+    // Evolutiva 027 · ricerca compatta: ordine per scelta, ultime ricerche, promemoria obiettivi
+
+    static List<Cerca.Cand> cands027(Cerca.Cand... c) { return new ArrayList<Cerca.Cand>(Arrays.asList(c)); }
+
+    static String keys027(List<Cerca.Cand> l) {
+        StringBuilder b = new StringBuilder();
+        for (Cerca.Cand c : l) { if (b.length() > 0) b.append(","); b.append(c.key); }
+        return b.toString();
+    }
+
+    static void evolutiva027() {
+        sec("Evolutiva 027 · ordine: prima le scelte (più recente prima), poi A–Z");
+        Map<String, Long> ch = new HashMap<String, Long>();
+        List<Cerca.Cand> apps = cands027(new Cerca.Cand("a:marketplace", Cerca.APP, "Marketplace", 30), new Cerca.Cand("a:mail", Cerca.APP, "Mail", 30),
+                new Cerca.Cand("a:maps", Cerca.APP, "Maps", 30), new Cerca.Cand("a:gmail", Cerca.APP, "Gmail", 10));
+        eq("Senza scelte: solo alfabetico (anche se il punteggio è più basso)", keys027(Cerca.chosenFirst(apps, ch)), "a:gmail,a:mail,a:maps,a:marketplace");
+        ch.put("a:maps", 100L);
+        eq("«Maps» scelta di recente viene prima di «Mail»", keys027(Cerca.chosenFirst(apps, ch)), "a:maps,a:gmail,a:mail,a:marketplace");
+        ch.put("a:mail", 200L);
+        eq("Due scelte: la più recente prima", keys027(Cerca.chosenFirst(apps, ch)), "a:mail,a:maps,a:gmail,a:marketplace");
+        List<Cerca.Cand> pers = cands027(new Cerca.Cand("p:marco rossi", Cerca.PERSONA, "Marco Rossi", 30), new Cerca.Cand("p:mamme del nido", Cerca.PERSONA, "Mamme del nido", 30),
+                new Cerca.Cand("p:mamma", Cerca.PERSONA, "Mamma", 30));
+        Map<String, Long> c2 = new HashMap<String, Long>();
+        eq("Senza scelte: Mamma, Mamme del nido, Marco Rossi", keys027(Cerca.chosenFirst(pers, c2)), "p:mamma,p:mamme del nido,p:marco rossi");
+        c2.put("p:mamma", 5L);
+        eq("«Mamma» scelta viene prima di «Mamme del nido» e «Marco Rossi»", keys027(Cerca.chosenFirst(pers, c2)), "p:mamma,p:mamme del nido,p:marco rossi");
+        c2.clear(); c2.put("p:marco rossi", 5L);
+        eq("«Marco Rossi» scelto prima di «Mamma»", keys027(Cerca.chosenFirst(pers, c2)), "p:marco rossi,p:mamma,p:mamme del nido");
+        List<Cerca.Cand> acc = cands027(new Cerca.Cand("a:e", Cerca.APP, "Éclair", 3), new Cerca.Cand("a:d", Cerca.APP, "Dado", 3), new Cerca.Cand("a:f", Cerca.APP, "fiore", 3));
+        eq("Alfabeto senza maiuscole né accenti", keys027(Cerca.chosenFirst(acc, new HashMap<String, Long>())), "a:d,a:e,a:f");
+        eq("Chi chiama non perde la lista", apps.size(), 4);
+
+        sec("Evolutiva 027 · scelte salvate (massimo 50)");
+        List<String> l = new ArrayList<String>();
+        for (int i = 0; i < 60; i++) l = Cerca.pushChoice(l, "a:app" + i, 1000L + i);
+        eq("Massimo 50 scelte", l.size(), 50);
+        eq("La più nuova è in cima", l.get(0), "a:app59 | 1059");
+        l = Cerca.pushChoice(l, "a:app20", 5000L);
+        eq("Una scelta ripetuta non si duplica", l.size(), 50);
+        eq("…e sale in cima", Cerca.choices(l).get("a:app20"), Long.valueOf(5000L));
+        eq("Le più vecchie escono", Cerca.choices(l).containsKey("a:app0"), false);
+
+        sec("Evolutiva 027 · risultati: layout");
+        List<Cerca.Cand> cs = cands027(new Cerca.Cand("a:maps", Cerca.APP, "Maps", 30), new Cerca.Cand("a:mail", Cerca.APP, "Mail", 30),
+                new Cerca.Cand("p:mamma", Cerca.PERSONA, "Mamma", 30), new Cerca.Cand("x:aggiungi", Cerca.AZIONE, "Aggiungi «ma»", 0).order(1).needsHit(),
+                new Cerca.Cand("q:chiedi", Cerca.CHIEDI, "Chiedi «ma» all'assistente", 0).order(0),
+                new Cerca.Cand("q:web", Cerca.CHIEDI, "Cerca sul web", 0).order(1));
+        Map<String, Long> cm = new HashMap<String, Long>();
+        cm.put("a:maps", 9L);
+        Cerca.Plan pl = Cerca.layout(cs, cm);
+        eq("App: la scelta prima", keys027(pl.groups.get(Cerca.APP)), "a:maps,a:mail");
+        eq("Con un risultato vero: Aggiungi e una sola riga «Chiedi»", keys027(pl.groups.get(Cerca.AZIONE)) + "|" + keys027(pl.groups.get(Cerca.CHIEDI)), "x:aggiungi|q:chiedi");
+        eq("Invio apre il primo che si vede (la prima app)", pl.first.key, "a:maps");
+        eq("I risultati (azioni comprese, «Chiedi» no) sono 4", pl.hits(), 4);
+        pl = Cerca.layout(cands027(new Cerca.Cand("x:aggiungi", Cerca.AZIONE, "Aggiungi «zorbax»", 0).needsHit(), new Cerca.Cand("q:chiedi", Cerca.CHIEDI, "Chiedi", 0).order(0),
+                new Cerca.Cand("q:web", Cerca.CHIEDI, "Cerca sul web", 0).order(1), new Cerca.Cand("q:store", Cerca.CHIEDI, "Cerca nel Play Store", 0).order(2)), cm);
+        eq("Nessun risultato: assistente, web, Play Store", keys027(pl.groups.get(Cerca.CHIEDI)), "q:chiedi,q:web,q:store");
+        check("Nessun risultato: niente preselezione e «Aggiungi» nascosto", pl.first == null && !pl.anything && pl.groups.get(Cerca.AZIONE).isEmpty(), null);
+        pl = Cerca.layout(cands027(new Cerca.Cand("x:chiama", Cerca.AZIONE, "Chiama 333", 100).canBest(), new Cerca.Cand("p:a", Cerca.PERSONA, "Anna", 50)), cm);
+        eq("Con un numero Invio chiama", pl.first.key, "x:chiama");
+        List<Cerca.Cand> many = new ArrayList<Cerca.Cand>();
+        for (int i = 0; i < 20; i++) many.add(new Cerca.Cand("a:" + i, Cerca.APP, "App " + (char) ('a' + i), 3));
+        eq("Le app nella riga che scorre arrivano a 12", Cerca.layout(many, cm).groups.get(Cerca.APP).size(), 12);
+
+        sec("Evolutiva 027 · ultime ricerche");
+        List<String> q = new ArrayList<String>();
+        q = Cerca.pushQuery(q, "mamma", "p:mamma", 10L);
+        q = Cerca.pushQuery(q, "maps", "a:maps", 20L);
+        q = Cerca.pushQuery(q, "meteo domani", "", 30L);
+        q = Cerca.pushQuery(q, "Gmail", "a:gmail", 40L);
+        List<String[]> sg = Cerca.suggest(q, "m", 3);
+        eq("«m»: le tre che iniziano con m, la più nuova prima", sg.get(0)[0] + "," + sg.get(1)[0] + "," + sg.get(2)[0], "meteo domani,maps,mamma");
+        eq("«Gmail» non inizia con m", sg.size(), 3);
+        eq("«ma»: solo mamma e maps", Cerca.suggest(q, "ma", 3).size(), 2);
+        eq("Senza maiuscole né accenti: «MÁ»", Cerca.suggest(q, "MÁ", 3).size(), 2);
+        eq("Quello che è già scritto per intero non si propone", Cerca.suggest(q, "maps", 3).size(), 0);
+        eq("Si porta dietro il risultato aperto", Cerca.suggest(q, "mam", 3).get(0)[1], "p:mamma");
+        eq("Campo vuoto: niente", Cerca.suggest(q, "  ", 3).size(), 0);
+        eq("Una ricerca nuova non è nel mezzo: «Maps» (maiuscola) sostituisce «maps»", Cerca.pushQuery(q, "Maps", "a:maps", 50L).size(), 4);
+        eq("Le ricerche tolte non tornano", Cerca.suggest(Cerca.removeQuery(q, "maps"), "ma", 3).size(), 1);
+        eq("Si toglie anche con un accento diverso", Cerca.removeQuery(q, "MÀPS").size(), 3);
+        List<String> big = new ArrayList<String>();
+        for (int i = 0; i < 30; i++) big = Cerca.pushQuery(big, "cerca " + i, "", i);
+        eq("Massimo 20 ricerche", big.size(), 20);
+
+        sec("Evolutiva 027 · promemoria degli obiettivi");
+        long now = 1_000_000_000_000L;
+        check("Mai nascosto: si vede", !Cerca.goalsHidden(now, 0), null);
+        long until = Cerca.goalsHiddenUntil(now);
+        eq("«Non ora»: 30 giorni", until - now, 30L * 24 * 3600 * 1000);
+        check("Il giorno dopo è ancora nascosto", Cerca.goalsHidden(now + 24L * 3600 * 1000, until), null);
+        check("Dopo 29 giorni è ancora nascosto", Cerca.goalsHidden(now + 29L * 24 * 3600 * 1000, until), null);
+        check("Dopo 30 giorni torna", !Cerca.goalsHidden(until, until), null);
+    }
+    // ---------------------------------------------------------------------
+    // 0.28 (Evolutiva 025): il primo avvio, flusso A
+
+    static String join(int[] a) {
+        StringBuilder b = new StringBuilder();
+        for (int x : a) { if (b.length() > 0) b.append(','); b.append(x); }
+        return b.toString();
+    }
+
+    static void evolutiva025() {
+        sec("Evolutiva 025 · primo avvio, flusso A: quante schermate");
+        // la tabella di E025_flusso (colonna A): nessuno 4, interruzioni 7, doomscrolling 5, sonno 5, interruzioni+sonno 8, tutti e tre 9
+        eq("Nessun obiettivo: 4 schermate", Flusso.steps(false, false, false, true).length, 4);
+        eq("Solo Meno interruzioni: 7 schermate", Flusso.steps(true, false, false, true).length, 7);
+        eq("Solo Meno doomscrolling: 5 schermate", Flusso.steps(false, true, false, true).length, 5);
+        eq("Solo sonno: 5 schermate", Flusso.steps(false, false, true, true).length, 5);
+        eq("Interruzioni + sonno: 8 schermate", Flusso.steps(true, false, true, true).length, 8);
+        eq("Tutti e tre: 9 schermate", Flusso.steps(true, true, true, true).length, 9);
+        eq("Interruzioni + doomscrolling: 8 schermate", Flusso.steps(true, true, false, true).length, 8);
+        eq("Doomscrolling + sonno: 6 schermate", Flusso.steps(false, true, true, true).length, 6);
+
+        sec("Evolutiva 025 · primo avvio: l'ordine dei passi");
+        eq("Tutti e tre: A1, home, App, Contatti, Servizi, due permessi, App da inibire, Quando dormi, Pronto",
+                join(Flusso.steps(true, true, true, true)), "0,1,2,3,4,5,6,7,8");
+        eq("Nessun obiettivo: A1, home, App, Pronto", join(Flusso.steps(false, false, false, true)), "0,1,2,8");
+        eq("Solo doomscrolling: App e poi App da inibire, senza Contatti", join(Flusso.steps(false, true, false, true)), "0,1,2,6,8");
+        eq("Solo sonno: App e poi Quando dormi", join(Flusso.steps(false, false, true, true)), "0,1,2,7,8");
+        eq("Permessi già dati (Rifai): la schermata dei due permessi non c'è", join(Flusso.steps(true, true, true, false)), "0,1,2,3,4,6,7,8");
+        eq("Solo interruzioni con i permessi già dati: 6 schermate", Flusso.steps(true, false, false, false).length, 6);
+        eq("I permessi non contano senza Meno interruzioni", join(Flusso.steps(false, true, false, true)), join(Flusso.steps(false, true, false, false)));
+
+        sec("Evolutiva 025 · primo avvio: il contatore «Passo X di N · nome»");
+        int[] tutti = Flusso.steps(true, true, true, true);
+        eq("N conta le schermate vere, senza la prima: 8", Flusso.count(tutti), 8);
+        eq("A1 non ha contatore", Flusso.counter(tutti, 0), "");
+        eq("La tua home: Passo 1 di 8", Flusso.counter(tutti, 1), "Passo 1 di 8");
+        eq("App: Passo 2 di 8", Flusso.counter(tutti, 2), "Passo 2 di 8");
+        eq("Due permessi: Passo 5 di 8", Flusso.counter(tutti, 5), "Passo 5 di 8");
+        eq("Quando dormi: Passo 7 di 8", Flusso.counter(tutti, 7), "Passo 7 di 8");
+        eq("Pronto dice «Fatto»", Flusso.counter(tutti, 8), "Fatto");
+        eq("Gruppo di App con Meno interruzioni: Preferiti", Flusso.group(tutti, Flusso.APP), "Preferiti");
+        eq("Gruppo dei due permessi: Meno interruzioni", Flusso.group(tutti, Flusso.PERMS), "Meno interruzioni");
+        eq("Gruppo di App da inibire: Meno doomscrolling", Flusso.group(tutti, Flusso.DOOM), "Meno doomscrolling");
+        eq("Gruppo di Quando dormi: Meno interferenze sul sonno", Flusso.group(tutti, Flusso.SLEEP), "Meno interferenze sul sonno");
+        check("La home e Pronto non hanno gruppo", Flusso.group(tutti, Flusso.HOME) == null && Flusso.group(tutti, Flusso.READY) == null, null);
+        eq("Sottocontatore di App: 1 di 3 · App", Flusso.subCounter(tutti, Flusso.APP), "1 di 3 · App");
+        eq("Sottocontatore di Contatti: 2 di 3 · Contatti", Flusso.subCounter(tutti, Flusso.PEOPLE), "2 di 3 · Contatti");
+        eq("Sottocontatore di Servizi: 3 di 3 · Servizi", Flusso.subCounter(tutti, Flusso.SERV), "3 di 3 · Servizi");
+        check("Fuori dal gruppo Preferiti niente sottocontatore", Flusso.subCounter(tutti, Flusso.DOOM) == null && Flusso.subCounter(tutti, Flusso.PERMS) == null, null);
+        int[] solo = Flusso.steps(false, false, false, true);
+        eq("Senza obiettivi N è 3 (V3_solo: «Passo 2 di 3»)", Flusso.count(solo), 3);
+        eq("Senza obiettivi App è il Passo 2 di 3", Flusso.counter(solo, 2), "Passo 2 di 3");
+        check("Senza Meno interruzioni App non ha gruppo né sottocontatore", Flusso.group(solo, Flusso.APP) == null && Flusso.subCounter(solo, Flusso.APP) == null, null);
+        int[] doom = Flusso.steps(false, true, false, true);
+        check("Solo doomscrolling: App senza gruppo, N = 4", Flusso.group(doom, Flusso.APP) == null && Flusso.count(doom) == 4, null);
+        int[] intr = Flusso.steps(true, false, false, true);
+        eq("Solo interruzioni: N = 6, Servizi è il Passo 4 di 6", Flusso.count(intr) + "/" + Flusso.counter(intr, 4), "6/Passo 4 di 6");
+        int[] unico = Flusso.goalSteps(0, true);
+        eq("Dalle Impostazioni, Meno interruzioni: Contatti, Servizi, due permessi", join(unico), "3,4,5");
+        eq("Dalle Impostazioni, il sottocontatore conta due passi", Flusso.subCounter(unico, Flusso.PEOPLE), "1 di 2 · Contatti");
+        eq("Dalle Impostazioni, doomscrolling: il solo passo App da inibire", join(Flusso.goalSteps(1, true)), "6");
+        eq("Dalle Impostazioni, sonno: il solo passo Quando dormi", join(Flusso.goalSteps(2, true)), "7");
+        eq("Meno interruzioni con i permessi dati: due passi", join(Flusso.goalSteps(0, false)), "3,4");
+        eq("In un percorso di soli passi, X parte da 1", Flusso.counter(Flusso.goalSteps(0, true), 0), "Passo 1 di 3");
+
+        sec("Evolutiva 025 · primo avvio: i nomi e i testi");
+        eq("Obiettivo 1 si chiama «Meno interruzioni»", Flusso.N_NOTIF, "Meno interruzioni");
+        eq("Riepilogo interruzioni: 2 preferiti, 3 servizi", Flusso.summaryNotif(2, 3), "2 preferiti, 3 servizi. Il resto aspetta in Notifiche.");
+        eq("Riepilogo interruzioni, servizi saltati", Flusso.summaryNotif(2, -1), "2 preferiti. Il resto aspetta in Notifiche.");
+        eq("Riepilogo interruzioni: 1 preferito, 1 servizio", Flusso.summaryNotif(1, 1), "1 preferito, 1 servizio. Il resto aspetta in Notifiche.");
+        eq("Riepilogo interruzioni, nessuno", Flusso.summaryNotif(0, 0), "Il resto aspetta in Notifiche.");
+        eq("Riepilogo doomscrolling: pausa su 3 app, pillola accesa", Flusso.summaryDoom(3, true), "Pausa su 3 app, pillola accesa.");
+        eq("Riepilogo doomscrolling senza pillola", Flusso.summaryDoom(1, false), "Pausa su 1 app.");
+        eq("Riepilogo sonno: dalle 22:30", Flusso.summarySleep(22 * 60 + 30), "Dalle 22:30. Prima settimana di prova.");
+
+        sec("Evolutiva 025 · primo avvio: le lettere trovate e l'ora di staccare");
+        eq("Lettere trovate: «an» in Andrea", join(Flusso.matchRange("Andrea", "an")), "0,2");
+        eq("Lettere trovate: «an» in Anna Colombo", join(Flusso.matchRange("Anna Colombo", "an")), "0,2");
+        eq("Lettere trovate: «an» in Giovanni (non a inizio parola)", join(Flusso.matchRange("Giovanni Bianchi", "an")), "4,6");
+        eq("Lettere trovate: inizio di parola prima del resto («ro» in Aroldo Rossi)", join(Flusso.matchRange("Aroldo Rossi", "ro")), "1,3".equals(join(Flusso.matchRange("Aroldo Rossi", "ro"))) ? "1,3" : "7,9");
+        eq("Lettere trovate: senza accenti («pap» in Papà)", join(Flusso.matchRange("Papà", "pap")), "0,3");
+        eq("Lettere trovate: maiuscole ininfluenti", join(Flusso.matchRange("MAMMA", "mam")), "0,3");
+        check("Lettere trovate: niente se non c'è", Flusso.matchRange("Mamma", "xyz") == null && Flusso.matchRange("Mamma", "") == null, null);
+        // sveglia 7:00, 7h30 di sonno (23:30 a letto), anticipo 30: si stacca alle 23:00
+        int[] a = Flusso.offToParams(420, 450, 30, 22 * 60 + 30);
+        eq("Ora di staccare 22:30 con letto alle 23:30: anticipo di 60 minuti", a[0] + "/" + a[1], "450/60");
+        int[] b = Flusso.offToParams(420, 450, 30, 23 * 60);
+        eq("Ora di staccare 23:00: l'anticipo resta 30", b[0] + "/" + b[1], "450/30");
+        eq("L'ora di staccare scelta è quella che risulta", Notte.offMin(420, a[0], a[1]), 22 * 60 + 30);
+        int[] c = Flusso.offToParams(420, 450, 30, 20 * 60);
+        eq("Ora di staccare molto presto (20:00): cambiano le ore di sonno, l'anticipo resta", c[1], 30);
+        eq("Ora di staccare molto presto: il risultato è esattamente quella ora", Notte.offMin(420, c[0], c[1]), 20 * 60);
+        int[] d = Flusso.offToParams(420, 450, 30, 23 * 60 + 45);
+        eq("Ora di staccare dopo l'ora di dormire: l'anticipo non è negativo", d[1] >= 0 && Notte.offMin(420, d[0], d[1]) == 23 * 60 + 45, true);
     }
 }

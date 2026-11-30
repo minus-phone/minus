@@ -3,7 +3,7 @@ package it.essenziale.launcher;
 import android.content.Context;
 
 /**
- * Gli obiettivi (0.14, wireframe 180): Meno notifiche, Meno doomscrolling, Meno interferenze sul
+ * Gli obiettivi (0.14, wireframe 180): Meno interruzioni (0.28: ex Meno notifiche), Meno doomscrolling, Meno interferenze sul
  * sonno. Ogni obiettivo accende o spegne insieme le sue funzioni; spento, le scelte restano salvate.
  */
 public final class Goals {
@@ -11,7 +11,7 @@ public final class Goals {
 
     static final String NOTIF = "notifiche", DOOM = "doom", SLEEP = "sonno";
     static final String[] ALL = {NOTIF, DOOM, SLEEP};
-    static final String[] NAMES = {"Meno notifiche", "Meno doomscrolling", "Meno interferenze sul sonno"};
+    static final String[] NAMES = {Flusso.N_NOTIF, Flusso.N_DOOM, Flusso.N_SLEEP}; // 0.28 (Evolutiva 025): «Meno interruzioni» al posto di «Meno notifiche»
     static final String[] SUBS = {"Ti raggiungono solo i preferiti. Il resto aspetta che sia tu a guardarlo.",
             "Le app che ti trattengono ti chiedono prima per cosa le apri.",
             "La sera il telefono si fa da parte, e di notte ti raggiungono solo i preferiti."};
