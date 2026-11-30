@@ -1,6 +1,7 @@
 package it.essenziale.launcher;
 
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.Gravity;
@@ -22,7 +23,8 @@ public class SettingsActivity extends PageActivity {
 
     static final int MAIN = -1, HOME = 0, DAY = 1, NOTIF = 2, DOOM = 3, SLEEP = 4, PERMS = 5, TODO = 6, MORE = 7;
     static final int SETUP = PERMS; // chi apriva Attivazione ora apre Permessi
-    static final String[] TITLES = {"La tua home", "La tua giornata", "Meno notifiche", "Meno doomscrolling", "Meno interferenze sul sonno",
+    // 0.28 (Evolutiva 026): HOME è ora «Generali» (stesso numero d'area, per i link di Cerca); «Meno notifiche» è «Meno interruzioni»
+    static final String[] TITLES = {"Generali", "La tua giornata", "Meno interruzioni", "Meno doomscrolling", "Meno interferenze sul sonno",
             "Permessi", "Da completare", "Altro"};
 
     private int area = MAIN;
@@ -70,17 +72,19 @@ public class SettingsActivity extends PageActivity {
     // ---------- 198 · Radice ----------
 
     private void main() {
-        open("La tua home", "Aspetto, calendario, a portata, tastiera, comandi vocali", HOME); // 0.18 (Evolutiva 011)
+        // 0.28 (Evolutiva 026): «Da completare · N» in cima, solo se manca qualcosa; poi Generali, I tuoi obiettivi, Aiuto
+        List<String[]> td = Onboarding.todo(this);
+        if (Impost.todoVisible(td.size())) todoBox(td);
+        open("Generali", Impost.GENERALI_SUB, HOME);
         body.addView(U.label(this, "I tuoi obiettivi"));
-        int people = Onboarding.alwaysCount(this);
-        open(Goals.NAMES[0], Goals.on(this, Goals.NOTIF) ? "Acceso · " + people + (people == 1 ? " persona" : " persone") + " che contano" : "Spento", NOTIF);
-        open(Goals.NAMES[1], Goals.on(this, Goals.DOOM) ? "Acceso · pausa su " + U.pausedPkgs(this).size() + " app" : "Spento", DOOM);
-        open(Goals.NAMES[2], Goals.on(this, Goals.SLEEP) && Night.on(this) ? "Acceso · staccare alle " + Notte.hhmm(Night.offMin(this)) : "Spento", SLEEP);
-        body.addView(U.label(this, "−minus"));
-        row("La tua alternativa", U.prefs(this).getString(Night.K_ALT, "Da scrivere"), "›", new Runnable() { public void run() { editAlternative(); } });
-        // 0.18 (Evolutiva 011): «Permessi» non sta più nella radice: quelli che mancano sono in Da completare
-        int todo = Onboarding.todo(this).size();
-        open("Da completare · Modifiche recenti · Segnala un problema", todo == 0 ? "Niente da completare" : todo + " da completare", MORE);
+        int favs = Scegli.count(this, Scegli.PEOPLE) + Scegli.count(this, Scegli.GROUPS);
+        open("Meno interruzioni", Impost.notifSub(Goals.on(this, Goals.NOTIF), favs), NOTIF);
+        open(Goals.NAMES[1], Impost.doomSub(Goals.on(this, Goals.DOOM), U.pausedPkgs(this).size()), DOOM);
+        open(Goals.NAMES[2], Impost.sleepSub(Goals.on(this, Goals.SLEEP) && Night.on(this), Notte.hhmm(Night.offMin(this))), SLEEP);
+        body.addView(U.label(this, "Aiuto"));
+        nav("Segnala un problema", null, new Intent(this, BugActivity.class), "›");
+        open("Altro", "Modifiche recenti, registro per la beta, cosa vede −minus", MORE);
+        row("Rifai la configurazione", "Dall'inizio, con le scelte di oggi già fatte", "›", new Runnable() { public void run() { confirmAgain(); } });
         // 0.18 (Evolutiva 011): in fondo versione, aggiornamenti e informativa
         String v = "?";
         try { v = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception ignored) {}
@@ -97,6 +101,42 @@ public class SettingsActivity extends PageActivity {
         lp.setPadding(0, 0, 0, U.dp(this, 24));
         lp.addView(link("Informativa sulla privacy ↗", PRIVACY));
         body.addView(lp, U.full());
+    }
+
+    /** 0.28 (Evolutiva 026): il riquadro «Da completare · N», bordo INK e raggio 14 dp, sopra Generali. */
+    private void todoBox(List<String[]> td) {
+        List<String> names = new java.util.ArrayList<String>();
+        for (String[] x : td) names.add(x[1]);
+        LinearLayout r = U.row(this);
+        r.setMinimumHeight(U.dp(this, 64));
+        r.setPadding(U.dp(this, 14), U.dp(this, 10), U.dp(this, 14), U.dp(this, 10));
+        PressB.card(r, U.BG, U.INK, 14);
+        LinearLayout tx = U.col(this);
+        tx.addView(U.text(this, Impost.todoTitle(td.size()), 16, U.INK, true));
+        tx.addView(U.text(this, Impost.todoSub(names), 13, U.MUTED, false));
+        r.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView ar = U.text(this, "›", 20, U.INK, false);
+        ar.setPadding(U.dp(this, 8), 0, 0, 0);
+        r.addView(ar);
+        r.setContentDescription(Impost.todoTitle(td.size()) + ", " + Impost.todoSub(names));
+        r.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { startActivity(areaIntent(TODO)); } });
+        LinearLayout.LayoutParams lp = U.full();
+        lp.topMargin = U.dp(this, 6);
+        lp.bottomMargin = U.dp(this, 4);
+        body.addView(r, lp);
+    }
+
+    /** 0.28 (Evolutiva 026): «Rifai la configurazione» chiede conferma; «Rifai» apre l'onboarding con again=true, come prima. */
+    private void confirmAgain() {
+        U.dlg(this).setTitle("Rifare la configurazione?")
+                .setMessage("Riparti dal primo passo con le scelte di oggi già fatte. I permessi già dati non te li richiede.")
+                .setPositiveButton("Rifai", new android.content.DialogInterface.OnClickListener() {
+                    public void onClick(android.content.DialogInterface d, int w) {
+                        Intent i = new Intent(SettingsActivity.this, OnboardingActivity.class);
+                        i.putExtra("again", true);
+                        startActivity(i);
+                    }
+                }).setNegativeButton("Annulla", null).show();
     }
 
     static final String RELEASES = "https://github.com/minus-phone/minus/releases/latest",
@@ -119,10 +159,21 @@ public class SettingsActivity extends PageActivity {
     }
 
     private void open(String title, String sub, int a) {
+        nav(title, sub, areaIntent(a), "›");
+    }
+
+    private Intent areaIntent(int a) {
         Intent i = new Intent(this, SettingsActivity.class);
         i.putExtra("area", a);
         i.putExtra("back", area == MAIN ? "Impostazioni" : TITLES[area]);
-        nav(title, sub, i, "›");
+        return i;
+    }
+
+    /** 0.28 (Evolutiva 026): «LA TUA ALTERNATIVA» con la riga «Invece di scrollare» e, se c'è, la nota sotto. */
+    private void alternative(String noteText) {
+        body.addView(U.label(this, "La tua alternativa"));
+        row("Invece di scrollare", U.prefs(this).getString(Night.K_ALT, "Da scrivere"), "›", new Runnable() { public void run() { editAlternative(); } });
+        if (noteText != null) note(noteText);
     }
 
     private void editAlternative() {
@@ -145,36 +196,27 @@ public class SettingsActivity extends PageActivity {
                 }).setNegativeButton("Annulla", null).show();
     }
 
-    // ---------- La tua home ----------
+    // ---------- Generali ----------
 
     private void home() {
-        // 0.18 (Evolutiva 011): La tua home unisce La tua giornata. Tolti App Home predefinita
-        // (si sceglie nell'onboarding e in Permessi), Sveglia (è nell'Orologio) e le due note
-        String th = U.prefs(this).getString(U.K_THEME, U.THEME_LIGHT);
-        nav("Aspetto", "Tema " + th + " · testo " + (U.prefs(this).getBoolean(U.K_TEXT_BIG, false) ? "grande" : "normale"), to(AspettoActivity.class), "›");
+        // 0.28 (Evolutiva 026): «La tua home» è «Generali»: Aspetto (con la schermata di blocco), Calendario, App preferite,
+        // tastiera, comandi vocali. L'interruttore della schermata di blocco sta ora in Aspetto
+        SharedPreferences pf = U.prefs(this);
+        String th = pf.getString(U.K_THEME, U.THEME_LIGHT);
+        String thName = U.THEME_DARK.equals(th) ? "scuro" : U.THEME_AUTO.equals(th) ? "automatico" : "chiaro";
+        nav("Aspetto", Impost.aspettoSub(thName, pf.getBoolean(U.K_TEXT_BIG, false), pf.getBoolean(U.K_LOCK, true)), to(AspettoActivity.class), "›");
         if (!U.hasCalendar(this)) row("Calendario", "Non collegato · senza, la home mostra solo i task e la sveglia", "Concedi ›", new Runnable() {
             public void run() { Onboarding.fix(SettingsActivity.this, "calendario"); }
         });
         else {
             int shown = U.shownCalendars(this).size();
-            String def = U.prefs(this).getString("last_cal_name", null);
+            String def = pf.getString("last_cal_name", null);
             nav("Calendario", (shown > 0 ? shown + " mostrati" : "Tutti quelli sincronizzati") + (def != null ? " · nuovi impegni in " + def : ""), to(CalendarsActivity.class), "›");
         }
-        nav("A portata nella ricerca", "Contatti e gruppi, " + SearchActivity.portata(this).size() + " app", to(PortataActivity.class), "›");
-        prefToggle("Apri subito la tastiera", "Nella ricerca. Spento: vedi prima recenti, app a portata e persone", U.K_KEYBOARD, false,
+        nav("App preferite", Impost.portataSub(SearchActivity.portata(this).size()), to(PortataActivity.class), "›");
+        prefToggle("Apri sempre la tastiera", "Nella ricerca", U.K_KEYBOARD, false,
                 "Tastiera aperta subito nella ricerca", "Tastiera chiusa all'apertura della ricerca");
         nav("Comandi vocali", "Cosa puoi dire dalla home", to(VoiceHelpActivity.class), "›");
-        final boolean lockOn = U.prefs(this).getBoolean(U.K_LOCK, true);
-        toggle("Impegni e task nella schermata di blocco", "Si vedono senza sbloccare il telefono", lockOn, new Runnable() {
-            public void run() {
-                Changes.track(SettingsActivity.this, lockOn ? "Impegni e task nella schermata di blocco: spenti" : "Impegni e task nella schermata di blocco: accesi", new String[]{U.K_LOCK},
-                        new Runnable() { public void run() { U.prefs(SettingsActivity.this).edit().putBoolean(U.K_LOCK, !lockOn).commit(); } },
-                        new Runnable() { public void run() { render(); } });
-            }
-        });
-        // 0.24 (Evolutiva 019): consegne, taxi, chiamate, timer, musica: le attività avviate da te, com'è la scheda dell'app
-        prefToggle("Attività in corso sul blocco", "Consegne, taxi, chiamate, timer, musica: al massimo 2, solo quelle che hai avviato tu", Live.K_ON, true,
-                "Attività in corso sul blocco accese", "Attività in corso sul blocco spente");
     }
 
     private void day() { home(); }
@@ -254,7 +296,6 @@ public class SettingsActivity extends PageActivity {
         }
         goalHeader(Goals.NOTIF, "Ti raggiungono solo i preferiti. Spegnendolo, le notifiche tornano quelle di Android");
         // 0.18 (Evolutiva 009): COME TI AVVISA con «Contatti e gruppi», poi APP e BARRA DI STATO.
-        // Evolutiva 010: «Sblocchi senza scopo» passa in Meno doomscrolling; qui resta un rimando
         body.addView(U.label(this, "Come ti avvisa"));
         final boolean open = U.prefs(this).getBoolean(U.K_OPEN_ON, true);
         toggle("Conversazioni aperte", "Se rispondi a qualcuno, ti avvisa per 12 ore. Gruppi 1 ora, mai di notte", open, new Runnable() {
@@ -277,7 +318,8 @@ public class SettingsActivity extends PageActivity {
         });
         // 0.26 (Evolutiva 021): un nome solo, «Preferiti»: una riga che apre «Contatti e gruppi» (tab Contatti)
         body.addView(U.label(this, "Preferiti"));
-        nav("Preferiti", "Contatti e gruppi: chiamate e messaggi passano sempre", peopleIntent(this, TITLES[NOTIF]),
+        // 0.28 (Evolutiva 026): una sola intestazione «Preferiti»; la riga porta il nome della lista, «Contatti e gruppi»
+        nav("Contatti e gruppi", "Chiamate e messaggi passano sempre", peopleIntent(this, TITLES[NOTIF]),
                 Proposte.count(Scegli.count(this, Scegli.PEOPLE) + Scegli.count(this, Scegli.GROUPS), false) + " ›");
         body.addView(U.label(this, "App"));
         nav("Servizi", "Banca, SPID, app IO: codici e accessi", selector(Scegli.SERVICES), Scegli.countText(this, Scegli.SERVICES) + " ›");
@@ -285,9 +327,7 @@ public class SettingsActivity extends PageActivity {
         body.addView(U.label(this, "Barra di stato"));
         int sticky = Sticky.recent(this).size();
         nav("Icone fisse nella barra", sticky == 0 ? "Nessuna negli ultimi 7 giorni" : sticky + " app negli ultimi 7 giorni · rendile silenziose", to(StickyActivity.class), "›");
-        // per qualche versione, per chi cerca qui la domanda sugli sblocchi
-        Intent dm = new Intent(this, SettingsActivity.class).putExtra("area", DOOM).putExtra("back", TITLES[NOTIF]);
-        nav("Sblocchi senza scopo", "Ora è in Meno doomscrolling", dm, "›");
+        // 0.28 (Evolutiva 026): tolto il rimando «Sblocchi senza scopo» (sta in Meno doomscrolling)
         note("Contatti e gruppi si cambiano anche da Notifiche, tenendo premuto.");
     }
 
@@ -327,6 +367,8 @@ public class SettingsActivity extends PageActivity {
                         new Runnable() { public void run() { render(); } });
             }
         });
+        // 0.28 (Evolutiva 026): «La tua alternativa» sta qui, finché doomscrolling è acceso
+        if (Impost.alternativeInDoom(Goals.on(this, Goals.DOOM))) alternative("Te la ricorda la pausa quando rispondi «Mi annoiavo», e di notte allo sblocco.");
         body.addView(U.label(this, "Altro"));
         row("Hai un timer su −minus in Benessere digitale?", "Android conta anche la home: toglilo da lì", "↗", new Runnable() {
             public void run() { Session.openWellbeing(SettingsActivity.this); }
@@ -355,6 +397,8 @@ public class SettingsActivity extends PageActivity {
         for (String pk : Night.nightApps(this)) { if (na.length() > 0) na.append(", "); na.append(U.appLabel(this, pk)); }
         nav("App frenate di notte", na.length() == 0 ? "Nessuna" : na.toString(), selector(Scegli.NIGHT), "›");
         prefToggle("Mattino tranquillo", "Fino a " + Notte.MORNING_MIN + " minuti dopo la sveglia", Night.K_MORNING, true, "Mattino tranquillo acceso", "Mattino tranquillo spento");
+        // 0.28 (Evolutiva 026): se doomscrolling è spento, «La tua alternativa» sta qui
+        if (Impost.alternativeInSleep(Goals.on(this, Goals.DOOM), Goals.on(this, Goals.SLEEP) && Night.on(this))) alternative(null);
         row("Scala di grigi di Android", "Apri Modalità Riposo · orari " + Notte.hhmm(Night.offMin(this)) + " – " + Notte.hhmm(Night.wakeMin(this)), "↗", new Runnable() {
             public void run() { Session.openWellbeing(SettingsActivity.this); }
         });
@@ -381,26 +425,12 @@ public class SettingsActivity extends PageActivity {
     // ---------- Altro ----------
 
     private void more() {
-        int todo = Onboarding.todo(this).size();
-        open("Da completare", todo == 0 ? "Niente" : todo + " da completare", TODO);
+        // 0.28 (Evolutiva 026): «Da completare», «Segnala un problema» e «Rifai la configurazione» sono nella radice
         nav("Modifiche recenti", "Le ultime scelte, per tornare indietro", new Intent(this, ChangesActivity.class), "›");
-        nav("Segnala un problema", "Qualcosa non va? Raccontacelo", new Intent(this, BugActivity.class), "›");
         nav("Registro per la beta", Beta.on(this) ? "Acceso · " + Registro.days(Beta.log(this)) + " giorni · " + Beta.code(this) : "Spento · solo per chi partecipa alla beta",
                 new Intent(this, BetaActivity.class), "›");
         row("Cosa vede −minus", "Le ultime notifiche di chat arrivate e dove sono finite", "›", new Runnable() { public void run() { showLog(); } });
-
-        TextView again = button("Rifai la configurazione guidata");
-        again.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                Intent i = new Intent(SettingsActivity.this, OnboardingActivity.class);
-                i.putExtra("again", true);
-                startActivity(i);
-            }
-        });
-        LinearLayout.LayoutParams lp = U.full();
-        lp.topMargin = U.dp(this, 18);
-        lp.bottomMargin = U.dp(this, 90); // 0.16: «Ripristina le liste di esempio» tolto: era per le prove
-        body.addView(again, lp);
+        body.addView(new View(this), new LinearLayout.LayoutParams(1, U.dp(this, 90)));
     }
 
     /** 0.6.2: per capire se una chat arriva a Essenziale (se non c'è qui, Android o l'app non la notificano). 0.16: senza la riga del barometro. */
