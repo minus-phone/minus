@@ -49,6 +49,9 @@ Tutte nella ricerca: tocca il campo e scrivi le prime lettere. Quelle di tutti i
 **La pausa prima di un'app mi blocca quando mi serve davvero.**
 La pausa dura pochi secondi e poi l'app si apre: non è un divieto. Puoi cambiarne il livello o toglierla per quell'app in Impostazioni › Meno doomscrolling › App che rapiscono.
 
+**Il pulsante delle app recenti non fa niente.**
+Può succedere dopo aver scelto *−minus* come home: è un limite di Android con le home diverse da quella di serie. Riavvia il telefono e torna a funzionare.
+
 **Ho cambiato qualcosa per sbaglio.**
 Ogni scelta mostra «Annulla» per qualche secondo. Dopo, la trovi in Impostazioni › Modifiche recenti, da dove si torna indietro.
 
