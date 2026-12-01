@@ -131,7 +131,7 @@ public final class Onboarding {
         else if ("silenzio".equals(key)) openPolicySettings(a);
         else if ("utilizzo".equals(key)) Pill.openUsageSettings(a);
         else if ("sopra".equals(key)) Pill.openOverlaySettings(a);
-        else if ("portata".equals(key)) a.startActivity(new Intent(a, PortataActivity.class).putExtra("back", "Da completare"));
+        else if ("portata".equals(key)) a.startActivity(new Intent(a, AppPreferiteActivity.class).putExtra("back", "Da completare"));
         else if ("servizi".equals(key)) { unseen(a, "servizi_saltato"); a.startActivity(SelectorActivity.intent(a, Scegli.SERVICES, "Da completare")); } // 0.28
         else if ("doomapps".equals(key)) { unseen(a, "doom_saltato"); a.startActivity(SelectorActivity.intent(a, Scegli.DOOM, "Da completare")); } // 0.28
     }

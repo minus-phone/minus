@@ -43,12 +43,20 @@ final class Elenco {
     private final String emptyText;
     private final Sub sub;
     private final Listener listener;
+    private final boolean reorder;               // 0.28.1 (Evolutiva 028): maniglia ≡ sulle scelte, per riordinarle
+    private String lastDesc = "";                // l'ultima modifica, a parole (per «Modifiche recenti»)
+    private LinearLayout chosenBox;              // i blocchi delle scelte spostabili (solo quelli)
     final LinearLayout root;
     private final LinearLayout field, list;
     private final EditText q;
     private final ImageView mag;
 
     Elenco(Activity a, List<U.AppInfo> all, Set<String> initial, boolean female, int max, String emptyText, Sub sub, Listener listener) {
+        this(a, all, initial, female, max, emptyText, sub, listener, false);
+    }
+
+    Elenco(Activity a, List<U.AppInfo> all, Set<String> initial, boolean female, int max, String emptyText, Sub sub, Listener listener, boolean reorder) {
+        this.reorder = reorder;
         this.a = a;
         this.all = all;
         this.female = female;
@@ -90,6 +98,9 @@ final class Elenco {
 
     LinkedHashSet<String> chosen() { return new LinkedHashSet<String>(chosen); }
 
+    /** L'ultima modifica a parole: «Telegram aggiunta», «Maps tolta», «Claude spostata». */
+    String lastDesc() { return lastDesc; }
+
     int size() { return chosen.size(); }
 
     void clearQuery() { q.setText(""); }
@@ -117,10 +128,17 @@ final class Elenco {
         List<U.AppInfo> on = new ArrayList<U.AppInfo>(), rest = new ArrayList<U.AppInfo>();
         for (String k : chosen) for (U.AppInfo x : all) if (x.pkg.equals(k)) { on.add(x); break; }
         for (U.AppInfo x : all) if (!chosen.contains(x.pkg)) rest.add(x);
-        heading((female ? "Scelte" : "Scelti") + " · " + on.size());
-        if (full()) hintFull();
+        heading(Preferiti.count(female, on.size(), max));
+        if (full() && !reorder) hintFull();
         if (on.isEmpty() && emptyText != null) hint(emptyText);
-        for (U.AppInfo x : on) row(x);
+        if (reorder && !on.isEmpty()) {
+            chosenBox = U.col(a);
+            list.addView(chosenBox, U.full());
+            for (int k = 0; k < on.size(); k++) row(on.get(k), k, on.size());
+        } else {
+            chosenBox = null;
+            for (U.AppInfo x : on) row(x);
+        }
         if (!rest.isEmpty()) {
             heading(female ? "Tutte, dalla A alla Z" : "Tutti, dalla A alla Z");
             int n = 0;
@@ -150,12 +168,17 @@ final class Elenco {
         list.addView(t);
     }
 
-    private void row(final U.AppInfo it) {
+    private void row(final U.AppInfo it) { row(it, -1, 0); }
+
+    /** {@code pos} ≥ 0: una scelta spostabile (maniglia ≡, azioni «Sposta su» e «Sposta giù»), in posizione pos di n. */
+    private void row(final U.AppInfo it, final int pos, final int n) {
         final boolean now = chosen.contains(it.pkg);
         final boolean disabled = !now && full();
         LinearLayout r = U.row(a);
         r.setMinimumHeight(U.dp(a, 56));
         final PressB.Face face = disabled ? null : PressB.row(r);
+        final View handle = pos >= 0 ? Riordina.handle(a) : null;
+        if (handle != null) r.addView(handle, new LinearLayout.LayoutParams(U.dp(a, 36), ViewGroup.LayoutParams.MATCH_PARENT));
         r.addView(AppIcons.view(a, it.pkg, 28), AppIcons.lp(a, 28));
         LinearLayout tx = U.col(a);
         tx.setPadding(U.dp(a, 12), U.dp(a, 6), U.dp(a, 8), U.dp(a, 6));
@@ -188,13 +211,35 @@ final class Elenco {
                 PressB.checkThen(v, cb, !now, new Runnable() {
                     public void run() {
                         if (now) chosen.remove(it.pkg); else chosen.add(it.pkg);
+                        lastDesc = it.label + (now ? (female ? " tolta" : " tolto") : (female ? " aggiunta" : " aggiunto"));
                         refresh();
                         if (listener != null) listener.changed();
                     }
                 });
             }
         });
+        if (pos >= 0 && chosenBox != null) {
+            final LinearLayout box = Riordina.block(a, r);
+            chosenBox.addView(box, U.full());
+            Riordina.enable(chosenBox, box, r, handle, it.label, new Riordina.Moved() {
+                public void moved(int from, int to) { moveChosen(from, to); }
+            });
+            return;
+        }
         list.addView(r, U.full());
         list.addView(U.divider(a));
+    }
+
+    /** La scelta in posizione {@code from} passa in {@code to}: si ridisegna, TalkBack legge la nuova posizione, chi ascolta salva. */
+    private void moveChosen(int from, int to) {
+        List<String> order = Preferiti.move(new ArrayList<String>(chosen), from, to);
+        if (order.equals(new ArrayList<String>(chosen))) return;
+        String pkg = order.get(to);
+        chosen.clear();
+        chosen.addAll(order);
+        lastDesc = U.appLabel(a, pkg) + (female ? " spostata" : " spostato");
+        refresh();
+        if (chosenBox != null) Riordina.announce(chosenBox, to, Preferiti.position(U.appLabel(a, pkg), to, order.size()));
+        if (listener != null) listener.changed();
     }
 }

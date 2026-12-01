@@ -422,6 +422,7 @@ public class SearchActivity extends BaseActivity {
         List<String> codes;
         String status;
         Runnable run;
+        Runnable statusRun; // 0.28.1 (Evolutiva 028): tocco su «○ fino alle…» o pressione lunga: Preferito / In Per te / In Altro
 
         static Item row(String key, int lead, String title) { Item i = new Item(); i.key = key; i.lead = lead; i.title = title; return i; }
     }
@@ -506,7 +507,7 @@ public class SearchActivity extends BaseActivity {
         List<String> portataPkgs = new ArrayList<String>();
         for (String[] r : portataFrom(this, apps)) portataPkgs.add(r[0]);
         for (String pkg : Cerca.appRow(portataPkgs, byPkg.keySet())) appTiles.add(tileOf(appItem(byPkg.get(pkg), paused, true)));
-        Runnable editApps = new Runnable() { public void run() { startActivity(new Intent(SearchActivity.this, PortataActivity.class).putExtra("back", "Cerca")); } };
+        Runnable editApps = new Runnable() { public void run() { startActivity(new Intent(SearchActivity.this, AppPreferiteActivity.class).putExtra("back", "Cerca")); } };
         addHead("App");
         if (appTiles.isEmpty()) addEmptyLine(Cerca.VUOTO_APP, editApps);
         else { appTiles.add(editTile("Modifica", "Modifica le app preferite", editApps)); addStrip(appTiles); }
@@ -548,6 +549,11 @@ public class SearchActivity extends BaseActivity {
                 if (cc == null && c.code != null) cc = new ArrayList<String>(Collections.singletonList(c.code));
                 channels(it, c.group || groups.contains(k), cc);
                 it.status = openStatus(c.until);
+                final boolean isGroup = c.group || groups.contains(k);
+                final String code = c.code;
+                it.statusRun = new Runnable() {
+                    public void run() { Pass.sheetOpen(SearchActivity.this, code, name, isGroup, new Runnable() { public void run() { render(); } }); }
+                };
                 results.addView(new RowView(it));
             }
         }
@@ -871,6 +877,13 @@ public class SearchActivity extends BaseActivity {
                 TextView status = U.text(c, "", 13, U.INK, false); // 0.26: «○ fino alle 21:01», come in Contatti e gruppi
                 Pass.asLink(status, it.status);
                 status.setPadding(U.dp(c, 8), 0, 0, 0);
+                if (it.statusRun != null) { // il tocco sullo stato apre lo stesso dialogo delle Notifiche
+                    final Runnable sr = it.statusRun;
+                    status.setMinHeight(U.dp(c, 44));
+                    status.setGravity(Gravity.CENTER_VERTICAL);
+                    status.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                    status.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { sr.run(); } });
+                }
                 addView(status, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             }
             StringBuilder dd = new StringBuilder(it.title);
@@ -884,6 +897,16 @@ public class SearchActivity extends BaseActivity {
             setFocusable(true);
             final Runnable action = it.run;
             setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (action != null) action.run(); } });
+            if (it.statusRun != null) {
+                final Runnable sr = it.statusRun;
+                setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { sr.run(); return true; } });
+                setAccessibilityDelegate(new View.AccessibilityDelegate() {
+                    @Override public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                        super.onInitializeAccessibilityNodeInfo(host, info);
+                        info.addAction(new AccessibilityNodeInfo.AccessibilityAction(AccessibilityNodeInfo.ACTION_LONG_CLICK, "Preferito, In Per te o In Altro"));
+                    }
+                });
+            }
             LinearLayout.LayoutParams lp = U.full();
             lp.leftMargin = U.dp(c, 10);
             lp.rightMargin = U.dp(c, 10);
@@ -1444,7 +1467,7 @@ public class SearchActivity extends BaseActivity {
         else if ("groups".equals(dest)) i = SettingsActivity.peopleIntent(this, "Cerca").putExtra("tab", 1);
         else if ("servizi".equals(dest)) i = SelectorActivity.intent(this, Scegli.SERVICES, null);
         else if ("waiting".equals(dest)) { i = new Intent(this, ContainerActivity.class); i.putExtra("tab", ContainerActivity.TAB_WAITING); }
-        else if ("portata".equals(dest)) i = new Intent(this, PortataActivity.class);
+        else if ("portata".equals(dest)) i = new Intent(this, AppPreferiteActivity.class);
         else if ("pause".equals(dest)) i = SelectorActivity.intent(this, Scegli.DOOM, null);
         else if ("session".equals(dest)) i = new Intent(this, SessionActivity.class);
         else if ("calendars".equals(dest)) i = new Intent(this, CalendarsActivity.class);

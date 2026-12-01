@@ -395,6 +395,11 @@ final class Scegli {
     static Set<String> peopleOn(Activity a) { return new PeopleSource().loadOn(a); }
     static void peopleSet(Activity a, Item it, boolean on) { new PeopleSource().set(a, it, on); }
 
+    // 0.28.1 (Evolutiva 028): anche i gruppi (quelli già visti nelle notifiche), per «Contatti e gruppi»: stessi dati e stesso salvataggio dei Gruppi del selettore
+    static List<Item> groupsAll(Activity a) { return new GroupsSource().all(a); }
+    static Set<String> groupsOn(Activity a) { return new GroupsSource().loadOn(a); }
+    static void groupsSet(Activity a, Item it, boolean on) { new GroupsSource().set(a, it, on); }
+
     // ---------- I dati di ogni tipo ----------
 
     private static Source source(int kind) {

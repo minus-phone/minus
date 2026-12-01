@@ -1041,8 +1041,8 @@ public class OnboardingActivity extends PageActivity {
             if (portataSel == null) loadPortata();
             Set<String> init = new LinkedHashSet<String>();
             for (String[] p : portataSel) init.add(p[0]);
-            elPortata = new Elenco(this, otherApps(), init, false, SearchActivity.MAX_PORTATA,
-                    "Nessuna proposta: scegli qui sotto, fino a " + SearchActivity.MAX_PORTATA + ".", null, null);
+            elPortata = new Elenco(this, otherApps(), init, true, SearchActivity.MAX_PORTATA,
+                    "Nessuna proposta: scegli qui sotto, fino a " + SearchActivity.MAX_PORTATA + ".", null, null, true); // 0.28.1: «Scelte · n di 8» con la maniglia ≡, come in App preferite
         }
         body.addView(elPortata.root, U.full());
         primary("Avanti", new Runnable() {
