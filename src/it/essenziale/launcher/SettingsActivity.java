@@ -213,7 +213,12 @@ public class SettingsActivity extends PageActivity {
             String def = pf.getString("last_cal_name", null);
             nav("Calendario", (shown > 0 ? shown + " mostrati" : "Tutti quelli sincronizzati") + (def != null ? " · nuovi impegni in " + def : ""), to(CalendarsActivity.class), "›");
         }
-        nav("App preferite", Impost.portataSub(SearchActivity.portata(this).size()), to(PortataActivity.class), "›");
+        nav("App preferite", Impost.portataSub(SearchActivity.portata(this).size()), to(AppPreferiteActivity.class), "›");
+        // 0.28.1 (Evolutiva 028): i due interruttori che stavano nella vecchia pagina «A portata»
+        prefToggle("Conversazioni aperte nella ricerca", "Avviate da te o con una tua risposta (12 ore), aperte da una notifica (2 ore): le 3 più recenti", SearchActivity.K_ACTIVE_ON, true,
+                "Conversazioni aperte visibili", "Conversazioni aperte nascoste");
+        prefToggle("Ricerche recenti", "Solo ciò che hai scritto o chiesto a voce, nelle ultime 2 ore; mai le app con la pausa", SearchActivity.K_RECENT_ON, true,
+                "Ricerche recenti visibili", "Ricerche recenti nascoste");
         prefToggle("Apri sempre la tastiera", "Nella ricerca", U.K_KEYBOARD, false,
                 "Tastiera aperta subito nella ricerca", "Tastiera chiusa all'apertura della ricerca");
         nav("Comandi vocali", "Cosa puoi dire dalla home", to(VoiceHelpActivity.class), "›");
@@ -468,11 +473,7 @@ public class SettingsActivity extends PageActivity {
 
     /** 0.7: la lista di persone e gruppi (era Conversazioni). 0.18 (Evolutiva 009): «Contatti e gruppi», con i tab. */
     static Intent peopleIntent(android.content.Context c, String back) {
-        Intent i = new Intent(c, ListActivity.class);
-        i.putExtra(ListActivity.EXTRA_MODE, ListActivity.MODE_CONTACTS);
-        i.putExtra("title", "Contatti e gruppi");
-        i.putExtra("back", back);
-        return i;
+        return ContattiGruppiActivity.intent(c, back); // 0.28.1 (Evolutiva 028): una pagina sola, uguale da Impostazioni, dalla ricerca e dal primo avvio
     }
 
     // ---------- Pezzi ----------
