@@ -81,6 +81,7 @@ public class NrtTest {
         attivitaInCorso();
         evolutiva027();
         evolutiva025();
+        correzioni0281();
         System.out.println("\nTotale: " + pass + " superati, " + fail + " falliti");
         FileWriter w = new FileWriter(a.length > 0 ? a[0] : "nrt-report.md");
         w.write("# Essenziale 0.6 · NRT automatico\n\nSuperati: " + pass + " · Falliti: " + fail + "\n");
@@ -1659,5 +1660,45 @@ public class NrtTest {
         eq("Ora di staccare molto presto: il risultato è esattamente quella ora", Notte.offMin(420, c[0], c[1]), 20 * 60);
         int[] d = Flusso.offToParams(420, 450, 30, 23 * 60 + 45);
         eq("Ora di staccare dopo l'ora di dormire: l'anticipo non è negativo", d[1] >= 0 && Notte.offMin(420, d[0], d[1]) == 23 * 60 + 45, true);
+    }
+
+    static void correzioni0281() {
+        sec("0.28.1 · pillola: puntino e preavviso nascosto");
+        check("Preavviso: con il puntino attivo la pillola è ridotta", Serale.prewarnDot(2000L, 1000L), null);
+        check("Preavviso: puntino scaduto o mai toccato, pillola intera", !Serale.prewarnDot(1000L, 1000L) && !Serale.prewarnDot(0L, 1000L), null);
+        check("Preavviso toccato in home: nascosto per la sera in corso", Serale.prewarnHidden(20000L, 20000L), null);
+        check("Preavviso: la sera dopo torna (altra sera)", !Serale.prewarnHidden(20000L, 20001L), null);
+        check("Preavviso: mai toccato, non è nascosto", !Serale.prewarnHidden(0L, 20000L), null);
+
+        sec("0.28.1 · primo avvio: pulsanti e tastiera");
+        check("Passi con ricerca: App, Contatti, Servizi, App da inibire",
+                Flusso.hasSearch(Flusso.APP) && Flusso.hasSearch(Flusso.PEOPLE) && Flusso.hasSearch(Flusso.SERV) && Flusso.hasSearch(Flusso.DOOM), null);
+        check("Passi senza ricerca: obiettivi, home, permessi, sonno, pronto",
+                !Flusso.hasSearch(Flusso.GOALS) && !Flusso.hasSearch(Flusso.HOME) && !Flusso.hasSearch(Flusso.PERMS) && !Flusso.hasSearch(Flusso.SLEEP) && !Flusso.hasSearch(Flusso.READY), null);
+        check("Tastiera aperta: finestra di 2000 px ridotta a 1200", Flusso.keyboardOpen(2000, 1200), null);
+        check("Tastiera chiusa: solo la barra di navigazione tolta (2000 → 1900)", !Flusso.keyboardOpen(2000, 1900) && !Flusso.keyboardOpen(0, 0), null);
+        check("Con la tastiera i pulsanti si nascondono nei passi con ricerca", !Flusso.footVisible(true, true), null);
+        check("Senza tastiera, o fuori dai passi con ricerca, si vedono", Flusso.footVisible(true, false) && Flusso.footVisible(false, true) && Flusso.footVisible(false, false), null);
+
+        sec("0.28.1 · tema predefinito");
+        eq("Nuova installazione: Automatico", Impost.defaultTheme(true), "automatico");
+        eq("Chi aggiorna senza aver scelto: resta sul chiaro", Impost.defaultTheme(false), "chiaro");
+        eq("I nomi dei temi non cambiano", Impost.TEMA_CHIARO + "," + Impost.TEMA_SCURO + "," + Impost.TEMA_AUTO, "chiaro,scuro,automatico");
+
+        sec("0.28.1 · ricerca: riga APP a campo vuoto");
+        List<String> por = new ArrayList<String>(java.util.Arrays.asList("maps", "gmail", "banca", "maps"));
+        List<String> inst = new ArrayList<String>(java.util.Arrays.asList("gmail", "maps", "ig", "wa"));
+        eq("Solo le A portata installate, nel loro ordine, senza doppioni", Cerca.appRow(por, inst).toString(), "[maps, gmail]");
+        eq("Le app aperte (ig, wa) non entrano nella riga", Cerca.appRow(new ArrayList<String>(), inst).size(), 0);
+        List<String> qs = new ArrayList<String>();
+        qs = Cerca.pushQuery(qs, "insta", "a:ig", 10L);
+        eq("Un'app aperta scrivendo entra nelle ultime ricerche", Cerca.suggest(qs, "ins", 3).get(0)[1], "a:ig");
+
+        sec("0.28.1 · ricerca: primo risultato e stati vuoti");
+        eq("TalkBack: il primo risultato dice come si apre", Cerca.firstDesc("Maps"), "Primo risultato: Maps, si apre con Invio");
+        check("Senza descrizione resta null", Cerca.firstDesc(null) == null, null);
+        eq("Stato vuoto delle app", Cerca.VUOTO_APP, "Nessuna app preferita");
+        eq("Stato vuoto dei contatti", Cerca.VUOTO_CONTATTI, "Nessun contatto preferito");
+        eq("Link degli stati vuoti", Cerca.AGGIUNGI, "Aggiungi ›");
     }
 }

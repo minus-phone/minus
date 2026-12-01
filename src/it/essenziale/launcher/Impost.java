@@ -13,6 +13,15 @@ public final class Impost {
     public static final String LOCK_ON_SUB = "Ora, impegni, sveglia, attività in corso";
     public static final String LOCK_OFF_SUB = "Resta la schermata di blocco di Android";
 
+    /** 0.28.1: i temi (U li riprende da qui, così la regola del tema predefinito si prova senza Android). */
+    public static final String TEMA_CHIARO = "chiaro", TEMA_SCURO = "scuro", TEMA_AUTO = "automatico";
+
+    /**
+     * 0.28.1: il tema di chi non ne ha ancora scelto uno. Una nuova installazione parte da «Automatico» (segue il sistema);
+     * chi aggiorna e non l'aveva mai toccato resta sul chiaro, come prima. Chi ha scelto un tema lo tiene (non passa di qui).
+     */
+    public static String defaultTheme(boolean newInstall) { return newInstall ? TEMA_AUTO : TEMA_CHIARO; }
+
     /** La riga «Da completare» c'è solo se manca qualcosa. */
     public static boolean todoVisible(int n) { return n > 0; }
 
