@@ -81,6 +81,7 @@ public class NrtTest {
         attivitaInCorso();
         evolutiva027();
         evolutiva025();
+        evolutiva028();
         System.out.println("\nTotale: " + pass + " superati, " + fail + " falliti");
         FileWriter w = new FileWriter(a.length > 0 ? a[0] : "nrt-report.md");
         w.write("# Essenziale 0.6 · NRT automatico\n\nSuperati: " + pass + " · Falliti: " + fail + "\n");
@@ -1659,5 +1660,70 @@ public class NrtTest {
         eq("Ora di staccare molto presto: il risultato è esattamente quella ora", Notte.offMin(420, c[0], c[1]), 20 * 60);
         int[] d = Flusso.offToParams(420, 450, 30, 23 * 60 + 45);
         eq("Ora di staccare dopo l'ora di dormire: l'anticipo non è negativo", d[1] >= 0 && Notte.offMin(420, d[0], d[1]) == 23 * 60 + 45, true);
+    }
+
+    static void evolutiva028() {
+        sec("Evolutiva 028 · preferiti da riordinare");
+        List<String> app = java.util.Arrays.asList("Telegram", "Maps", "Claude", "Widilo");
+        eq("Sposta su: Claude passa sopra Maps", Preferiti.moveBy(app, 2, -1).toString(), "[Telegram, Claude, Maps, Widilo]");
+        eq("Sposta giù: Telegram passa sotto Maps", Preferiti.moveBy(app, 0, 1).toString(), "[Maps, Telegram, Claude, Widilo]");
+        eq("Sposta su: il primo resta primo", Preferiti.moveBy(app, 0, -1).toString(), "[Telegram, Maps, Claude, Widilo]");
+        eq("Sposta giù: l'ultimo resta ultimo", Preferiti.moveBy(app, 3, 1).toString(), "[Telegram, Maps, Claude, Widilo]");
+        eq("Trascinare in cima", Preferiti.move(app, 3, 0).toString(), "[Widilo, Telegram, Maps, Claude]");
+        eq("Trascinare in fondo", Preferiti.move(app, 0, 3).toString(), "[Maps, Claude, Widilo, Telegram]");
+        eq("Trascinare fuori dai limiti non cambia", Preferiti.move(app, 1, 9).toString(), app.toString());
+        eq("Lo spostamento non tocca la lista di partenza", app.toString(), "[Telegram, Maps, Claude, Widilo]");
+        check("Azioni di accessibilità: il primo non ha «Sposta su», l'ultimo non ha «Sposta giù»",
+                !Preferiti.canMove(4, 0, -1) && Preferiti.canMove(4, 0, 1) && Preferiti.canMove(4, 3, -1) && !Preferiti.canMove(4, 3, 1), null);
+        check("Azioni di accessibilità: un elemento solo non si sposta", !Preferiti.canMove(1, 0, -1) && !Preferiti.canMove(1, 0, 1), null);
+        eq("TalkBack dice la nuova posizione", Preferiti.position("Telegram", 1, 8), "Telegram, posizione 2 di 8");
+
+        // il trascinamento: tre righe da 50 alle quote 0, 50, 100
+        int[] tops = {0, 50, 100}, hs = {50, 50, 50};
+        eq("Trascinando: il centro sopra la prima cade in cima", Preferiti.slot(-30, tops, hs), 0);
+        eq("Trascinando: il centro nella seconda fascia cade lì", Preferiti.slot(75, tops, hs), 1);
+        eq("Trascinando: il centro oltre l'ultima cade in fondo", Preferiti.slot(400, tops, hs), 2);
+        eq("Trascinando: sul confine tra due fasce vale quella sotto", Preferiti.slot(50, tops, hs), 1);
+        eq("Atterraggio: dalla prima alla terza la cima va a 100", Preferiti.landingTop(0, 2, tops, hs), 100);
+        eq("Atterraggio: dalla terza alla prima la cima va a 0", Preferiti.landingTop(2, 0, tops, hs), 0);
+        int[] t2 = {0, 56, 112}, h2 = {56, 56, 70}; // l'ultima è più alta (gruppo con «Gruppo» sotto)
+        eq("Atterraggio con righe di altezza diversa: dalla prima alla terza", Preferiti.landingTop(0, 2, t2, h2), 112 + 70 - 56);
+        eq("Trascinando con righe di altezza diversa", Preferiti.slot(170, t2, h2), 2);
+
+        // le proposte di Contatti e gruppi: persone e gruppi insieme
+        List<Preferiti.Cand> pool = new ArrayList<Preferiti.Cand>();
+        pool.add(new Preferiti.Cand(Preferiti.key(false, "Giorgia Bassi"), "Giorgia Bassi", false));
+        pool.add(new Preferiti.Cand(Preferiti.key(true, "Gite di classe"), "Gite di classe", true));
+        pool.add(new Preferiti.Cand(Preferiti.key(false, "Giulio"), "Giulio", false));
+        pool.add(new Preferiti.Cand(Preferiti.key(true, "Nido Merloni 2"), "Nido Merloni 2", true));
+        pool.add(new Preferiti.Cand(Preferiti.key(false, "Luigi Gini"), "Luigi Gini", false));
+        java.util.Set<String> none = new java.util.HashSet<String>();
+        List<Preferiti.Cand> sg = Preferiti.suggest(pool, none, "gi", 5);
+        eq("Proposte: «gi» trova persone e gruppi, prima chi inizia così", names(sg), "[Giorgia Bassi, Gite di classe, Giulio, Luigi Gini]");
+        check("Proposte: il gruppo è segnato come gruppo", sg.get(1).group && !sg.get(0).group, null);
+        eq("Proposte: un gruppo si trova dal nome", names(Preferiti.suggest(pool, none, "nido", 5)), "[Nido Merloni 2]");
+        eq("Proposte: senza accenti e maiuscole", names(Preferiti.suggest(pool, none, "GITE", 5)), "[Gite di classe]");
+        java.util.Set<String> on = new java.util.HashSet<String>();
+        on.add(Preferiti.key(true, "Gite di classe"));
+        eq("Proposte: chi è già scelto non si ripropone", names(Preferiti.suggest(pool, on, "gi", 5)), "[Giorgia Bassi, Giulio, Luigi Gini]");
+        eq("Proposte: al massimo 2 se richiesto", Preferiti.suggest(pool, none, "gi", 2).size(), 2);
+        eq("Proposte: niente se non c'è", Preferiti.suggest(pool, none, "xyz", 5).size(), 0);
+        check("Chiavi: una persona e un gruppo con lo stesso nome non si confondono", !Preferiti.key(true, "Famiglia").equals(Preferiti.key(false, "Famiglia")), null);
+        eq("Chiavi: maiuscole e accenti ininfluenti", Preferiti.key(false, "Papà"), Preferiti.key(false, "PAPA"));
+
+        // l'ordine salvato è quello mostrato nella ricerca (Cerca.ordered): un gruppo appena messo tra i preferiti va in fondo
+        List<String> fav = java.util.Arrays.asList("Mamma", "Famiglia", "Filippo", "Nido Merloni 2");
+        eq("Ordine salvato = ordine in ricerca", Cerca.ordered(fav, java.util.Arrays.asList("filippo", "Nido Merloni 2", "Mamma", "Famiglia")).toString(), "[Filippo, Nido Merloni 2, Mamma, Famiglia]");
+        eq("Ordine: il gruppo nuovo, non ancora ordinato, va in fondo", Cerca.ordered(fav, java.util.Arrays.asList("Famiglia", "Mamma", "Filippo")).toString(), "[Famiglia, Mamma, Filippo, Nido Merloni 2]");
+        eq("Ordine dopo «Sposta giù» su Mamma", Cerca.ordered(fav, Preferiti.moveBy(fav, 0, 1)).toString(), "[Famiglia, Mamma, Filippo, Nido Merloni 2]");
+
+        eq("Contatore delle app: «Scelte · 8 di 8»", Preferiti.count(true, 8, 8), "Scelte · 8 di 8");
+        eq("Contatore senza massimo: «Scelti · 3»", Preferiti.count(false, 3, 0), "Scelti · 3");
+    }
+
+    static String names(List<Preferiti.Cand> l) {
+        List<String> o = new ArrayList<String>();
+        for (Preferiti.Cand c : l) o.add(c.label);
+        return o.toString();
     }
 }
