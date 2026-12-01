@@ -30,7 +30,7 @@ import java.util.Calendar;
 final class Sera {
     private Sera() {}
 
-    static final String K_PREWARN = "sera_prewarn", K_TIP = "sera_tip", K_TIP_START = "sera_tip_start",
+    static final String K_PREWARN = "sera_prewarn", K_PREWARN_HIDE = "sera_prewarn_hide", K_TIP = "sera_tip", K_TIP_START = "sera_tip_start",
             K_ACK = "sera_ack", K_ALERTED = "sera_alerted", K_SNOOZE_UNTIL = "sera_snooze_until", K_SNOOZED = "sera_snoozed";
     static final String ACT_OK = "it.essenziale.launcher.SERA_OK", ACT_MORE = "it.essenziale.launcher.SERA_MORE";
     static final int NOTIF_ID = 4402;
@@ -58,9 +58,13 @@ final class Sera {
     /** «Tra 10 minuti −minus passa alla sera», o null. */
     static String prewarn(Context c) {
         if (!scheduled(c) || !prewarnOn(c) || !p(c).getBoolean(Night.K_EVENING, true)) return null;
+        if (Serale.prewarnHidden(p(c).getLong(K_PREWARN_HIDE, 0), evening())) return null; // 0.28.1: toccato in home
         int now = nowMin(), off = Night.offMin(c);
         return Serale.prewarn(now, off) ? Serale.prewarnText(Serale.minutesTo(now, off)) : null;
     }
+
+    /** 0.28.1: il tocco sul preavviso in home lo nasconde fino a quando scatta la sera. */
+    static void hidePrewarn(Context c) { p(c).edit().putLong(K_PREWARN_HIDE, evening()).apply(); }
 
     // ---------- Ancora 15 minuti ----------
 

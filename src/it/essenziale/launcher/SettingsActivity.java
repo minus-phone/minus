@@ -202,7 +202,7 @@ public class SettingsActivity extends PageActivity {
         // 0.28 (Evolutiva 026): «La tua home» è «Generali»: Aspetto (con la schermata di blocco), Calendario, App preferite,
         // tastiera, comandi vocali. L'interruttore della schermata di blocco sta ora in Aspetto
         SharedPreferences pf = U.prefs(this);
-        String th = pf.getString(U.K_THEME, U.THEME_LIGHT);
+        String th = U.theme(this);
         String thName = U.THEME_DARK.equals(th) ? "scuro" : U.THEME_AUTO.equals(th) ? "automatico" : "chiaro";
         nav("Aspetto", Impost.aspettoSub(thName, pf.getBoolean(U.K_TEXT_BIG, false), pf.getBoolean(U.K_LOCK, true)), to(AspettoActivity.class), "›");
         if (!U.hasCalendar(this)) row("Calendario", "Non collegato · senza, la home mostra solo i task e la sveglia", "Concedi ›", new Runnable() {

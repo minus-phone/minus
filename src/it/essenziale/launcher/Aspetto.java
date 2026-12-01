@@ -48,7 +48,7 @@ final class Aspetto {
     /** I due controlli. Ogni scelta si applica subito (la pagina si ridisegna) e ha «Annulla» se track è vero. */
     static void controls(final Activity a, LinearLayout into, final boolean track, final Runnable refresh) {
         into.addView(U.label(a, "Tema"));
-        final String cur = U.prefs(a).getString(U.K_THEME, U.THEME_LIGHT);
+        final String cur = U.theme(a);
         LinearLayout seg = seg(a);
         for (final String[] t : THEMES) {
             seg.addView(item(a, t[1], t[0].equals(cur), new Runnable() {

@@ -47,12 +47,25 @@ public final class U {
     public static int themeStamp = 0;
 
     public static final String K_THEME = "theme", K_TEXT_BIG = "text_big";
-    public static final String THEME_LIGHT = "chiaro", THEME_DARK = "scuro", THEME_AUTO = "automatico";
+    public static final String THEME_LIGHT = Impost.TEMA_CHIARO, THEME_DARK = Impost.TEMA_SCURO, THEME_AUTO = Impost.TEMA_AUTO;
+
+    /**
+     * 0.28.1: il tema scelto; senza scelta, quello predefinito (Automatico se è una nuova installazione, chiaro per chi
+     * aggiorna) e lo si salva, così il primo avvio finito non lo cambia più.
+     */
+    public static String theme(Context c) {
+        android.content.SharedPreferences p = prefs(c);
+        String t = p.getString(K_THEME, null);
+        if (t != null) return t;
+        t = Impost.defaultTheme(Onboarding.firstRun(c));
+        p.edit().putString(K_THEME, t).apply();
+        return t;
+    }
 
     /** Applica tema e dimensione del testo scelti in Aspetto. Restituisce true se è cambiato qualcosa. */
     public static boolean applyTheme(Context c) {
         fonts(c);
-        String t = prefs(c).getString(K_THEME, THEME_LIGHT);
+        String t = theme(c);
         boolean d = THEME_DARK.equals(t);
         if (THEME_AUTO.equals(t)) {
             int ui = c.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
@@ -928,7 +941,6 @@ public final class U {
     /** Un'app aperta da minus: serve a capire gli sblocchi «senza aprire niente». */
     public static void launched(Context c, String pkg) {
         prefs(c).edit().putLong(K_LAST_LAUNCH, System.currentTimeMillis()).putString(K_LAST_LAUNCH_PKG, pkg).apply();
-        SearchActivity.noteOpened(c, pkg); // 0.28 (Evolutiva 027): le app aperte di recente, in testa alla ricerca
     }
 
     /** Casella del task, disegnata a mano: vuota o piena con spunta. */

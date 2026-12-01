@@ -106,7 +106,11 @@ final class Pill {
         ScopePill.hide();
         // E002: 10 minuti prima dell'ora di staccare, la stessa riga della home sulla pillola chiusa
         String pre = Sera.prewarn(a);
-        if (pre != null && canDraw(a) && resumed == 0 && !paused) { show(a, pre); return; }
+        if (pre != null && canDraw(a) && resumed == 0 && !paused) {
+            // 0.28.1: il tocco riduce a puntino anche il preavviso
+            show(a, Serale.prewarnDot(U.prefs(a).getLong(K_DOT, 0), now) ? null : pre);
+            return;
+        }
         // 0.15: appena finito uno scopo non parte subito la pillola del tempo dall'ultimo sblocco
         if (Tempo.quietAfterScope(U.prefs(a).getLong(Scope.K_ENDED_AT, 0), now)) { hideOwn(); return; }
         // 0.18 (Evolutiva 012): conta solo il tempo nelle app frenate; la pillola solo sopra di loro
@@ -215,11 +219,11 @@ final class Pill {
                 roll.setVisibility(View.VISIBLE);
                 view.setMinimumHeight(U.dp(a, 32));
                 view.setPadding(U.dp(a, 14), 0, U.dp(a, 14), 0);
-                boolean pre = text.startsWith("Tra ");
+                boolean pre = text.startsWith("Modalità sera"); // 0.28.1: il preavviso comincia così
                 // 0.20: se la pillola c'era già, i minuti scorrono in su invece di saltare
                 roll.set(text.startsWith("◷") || pre ? U.brand(text) : "●  " + text, existed);
                 view.setBackground(U.box(a, U.INK, 0, 16));
-                view.setContentDescription(pre ? text : "Al telefono da " + text + ". Tocca per ridurlo per 10 minuti.");
+                view.setContentDescription(pre ? text + ". Tocca per ridurlo per 10 minuti." : "Al telefono da " + text + ". Tocca per ridurlo per 10 minuti.");
             }
             view.requestLayout();
         } catch (Exception ignored) {

@@ -25,6 +25,16 @@ public final class Serale {
         return Notte.inWindow(nowMin, ((offMin - PREWARN_MIN) % 1440 + 1440) % 1440, offMin);
     }
 
+    /** 0.28.1: il preavviso toccato in home resta nascosto per tutta la sera in corso (fino a quando scatta la sera). */
+    public static boolean prewarnHidden(long hiddenEvening, long evening) {
+        return hiddenEvening != 0 && hiddenEvening == evening;
+    }
+
+    /** 0.28.1: il tocco sulla pillola durante il preavviso la riduce a un puntino per 10 minuti, come la pillola del tempo. */
+    public static boolean prewarnDot(long dotUntil, long now) {
+        return dotUntil > now;
+    }
+
     /** Minuti che mancano all'ora di staccare (1..10 nel preavviso). */
     public static int minutesTo(int nowMin, int offMin) {
         return ((offMin - nowMin) % 1440 + 1440) % 1440;

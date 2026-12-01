@@ -69,12 +69,10 @@ public class SearchActivity extends BaseActivity {
     static final String K_ACTIVE_ON = "active_on";  // 0.8: conversazioni attive nella ricerca
     static final int MAX_ACTIVE = 3;
     // 0.28 (Evolutiva 027): tutto solo sul telefono, nelle preferenze
-    static final String K_OPENED = "app_aperte";               // pacchetti, la più recente prima
     static final String K_CHOSEN = "scelte";                   // chiave | quando (max 50)
     static final String K_QUERIES = "ultime_ricerche";         // testo | chiave | quando (max 20)
     static final String K_ASKED = "chiesto";                   // la domanda «Tastiera sempre aperta?» è già stata fatta
     static final String K_GOALS_HIDDEN = "obiettivi_nascosti_fino"; // «Non ora»: fino a quando (ms)
-    static final int MAX_OPENED = 12, RECENT_APPS = 5;
     private static final int REQ_VOICE = 21;
     private static final String CLAUDE_PKG = "com.anthropic.claude";
 
@@ -418,6 +416,7 @@ public class SearchActivity extends BaseActivity {
         int lead;
         String key, title, sub, q, pkg, cls, icon, desc, dupSub;
         boolean personRow;
+        boolean first; // 0.28.1: il primo risultato (quello di Invio), evidenziato di qualunque tipo
         /** 0.26 (Evolutiva 021): un gruppo (badge quadrato con l'icona), le app con cui si apre (codici WA, TG, SMS, TEL) e lo stato «○ fino alle…». */
         boolean isGroup;
         List<String> codes;
@@ -431,6 +430,7 @@ public class SearchActivity extends BaseActivity {
     private static final class Tile {
         int kind;
         String label, q, pkg, cls, desc;
+        boolean first; // 0.28.1: il primo risultato, evidenziato
         Runnable run;
     }
 
@@ -487,6 +487,8 @@ public class SearchActivity extends BaseActivity {
         t.kind = T_APP;
         t.label = it.title; t.q = it.q; t.pkg = it.pkg; t.cls = it.cls; t.run = it.run;
         t.desc = it.title + (it.sub != null ? ", " + it.sub : "");
+        t.first = it.first;
+        if (t.first) t.desc = Cerca.firstDesc(t.desc);
         return t;
     }
 
@@ -497,27 +499,16 @@ public class SearchActivity extends BaseActivity {
         long now = System.currentTimeMillis();
         Map<String, U.AppInfo> byPkg = new HashMap<String, U.AppInfo>();
         for (U.AppInfo a : apps) byPkg.put(a.pkg, a);
-        boolean recentOn = U.prefs(this).getBoolean(K_RECENT_ON, true);
 
-        // APP: prima le app aperte di recente (fino a 5), poi quelle «A portata» nell'ordine scelto; in fondo «Modifica»
+        // APP: solo quelle «A portata» (le preferite scelte), nell'ordine scelto; in fondo «Modifica».
+        // 0.28.1: le app aperte dalla ricerca non entrano più in questa riga: restano solo nelle ultime ricerche
         List<Tile> appTiles = new ArrayList<Tile>();
-        Set<String> seen = new HashSet<String>();
-        if (recentOn) {
-            for (String pkg : readLines(this, K_OPENED)) {
-                if (appTiles.size() >= RECENT_APPS) break;
-                U.AppInfo a = byPkg.get(pkg);
-                if (a == null || paused.contains(pkg) || !seen.add(pkg)) continue; // le app con la pausa non si riproducono tra le recenti
-                appTiles.add(tileOf(appItem(a, paused, true)));
-            }
-        }
-        for (String[] r : portataFrom(this, apps)) {
-            U.AppInfo a = byPkg.get(r[0]);
-            if (a == null || !seen.add(a.pkg)) continue;
-            appTiles.add(tileOf(appItem(a, paused, true)));
-        }
+        List<String> portataPkgs = new ArrayList<String>();
+        for (String[] r : portataFrom(this, apps)) portataPkgs.add(r[0]);
+        for (String pkg : Cerca.appRow(portataPkgs, byPkg.keySet())) appTiles.add(tileOf(appItem(byPkg.get(pkg), paused, true)));
         Runnable editApps = new Runnable() { public void run() { startActivity(new Intent(SearchActivity.this, PortataActivity.class).putExtra("back", "Cerca")); } };
         addHead("App");
-        if (appTiles.isEmpty()) addEmptyLine("Qui compaiono le tue app preferite", editApps);
+        if (appTiles.isEmpty()) addEmptyLine(Cerca.VUOTO_APP, editApps);
         else { appTiles.add(editTile("Modifica", "Modifica le app preferite", editApps)); addStrip(appTiles); }
 
         // CONVERSAZIONI APERTE: chi non è tra i preferiti, con «○ fino alle…»; la sezione sparisce se non ce ne sono
@@ -565,7 +556,7 @@ public class SearchActivity extends BaseActivity {
         Runnable editPeople = new Runnable() { public void run() { startActivity(SettingsActivity.peopleIntent(SearchActivity.this, "Cerca")); } };
         if (fixed.isEmpty()) {
             addHead("Contatti"); // come nella scheda E027_vuoti
-            addEmptyLine("Qui compaiono i tuoi contatti preferiti", editPeople);
+            addEmptyLine(Cerca.VUOTO_CONTATTI, editPeople);
         } else {
             addHead("Contatti e gruppi");
             List<Tile> pt = new ArrayList<Tile>();
@@ -707,20 +698,20 @@ public class SearchActivity extends BaseActivity {
         results.addView(t, U.full());
     }
 
-    /** Stato vuoto di una sezione: il testo e «Scegli ›» sottolineato, che porta alla pagina di «Modifica». */
+    /** Stato vuoto di una sezione: il testo e «Aggiungi ›» sottolineato, che porta alla pagina di «Modifica». */
     private void addEmptyLine(String text, final Runnable choose) {
         LinearLayout r = U.row(this);
         r.setMinimumHeight(U.dp(this, 48));
         r.setPadding(U.dp(this, 22), U.dp(this, 4), U.dp(this, 22), U.dp(this, 4));
         r.addView(U.text(this, text, 15, U.MUTED, false), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         TextView link = U.text(this, "", 15, U.INK, false);
-        Pass.asLink(link, "Scegli ›");
+        Pass.asLink(link, Cerca.AGGIUNGI); // 0.28.1: era «Scegli ›"
         link.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
         link.setMinHeight(U.dp(this, 44));
         link.setPadding(U.dp(this, 12), 0, 0, 0);
         link.setClickable(true);
         link.setFocusable(true);
-        link.setContentDescription("Scegli");
+        link.setContentDescription("Aggiungi");
         Press.link(link, U.INK);
         link.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { choose.run(); } });
         r.addView(link, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -803,7 +794,8 @@ public class SearchActivity extends BaseActivity {
         v.setClickable(true);
         v.setFocusable(true);
         v.setContentDescription(t.desc != null ? t.desc : t.label);
-        Press.ringOnly(v, 12, MotionLogic.ALONE_PICCOLO_DP);
+        if (t.first) Press.rowBest(v).ring(12, MotionLogic.ALONE_PICCOLO_DP); // 0.28.1: sfondo grigio arrotondato
+        else Press.ringOnly(v, 12, MotionLogic.ALONE_PICCOLO_DP);
         v.setOnClickListener(new View.OnClickListener() { public void onClick(View vw) { if (t.run != null) t.run.run(); } });
         return v;
     }
@@ -886,8 +878,8 @@ public class SearchActivity extends BaseActivity {
             if (it.codes != null) for (String code : it.codes) dd.append(", ").append(Rules.appName(code));
             if (it.sub != null && it.sub.length() > 0) dd.append(", ").append(it.sub);
             if (it.status != null) dd.append(", ").append(Pass.spoken(it.status));
-            setContentDescription(it.desc != null ? it.desc : dd.toString());
-            Press.row(this);
+            setContentDescription(it.desc != null ? it.desc : it.first ? Cerca.firstDesc(dd.toString()) : dd.toString());
+            if (it.first) Press.rowBest(this); else Press.row(this); // 0.28.1: il primo risultato ha il riquadro grigio
             setClickable(true);
             setFocusable(true);
             final Runnable action = it.run;
@@ -996,15 +988,6 @@ public class SearchActivity extends BaseActivity {
     private void picked(String q, String key) {
         noteChoice(key);
         noteQuery(q, key);
-    }
-
-    /** Dalla home e dalla ricerca: l'app aperta va in testa alle «aperte di recente» (U.launched). */
-    static void noteOpened(Context c, String pkg) {
-        if (pkg == null || pkg.equals(c.getPackageName())) return;
-        List<String> l = new ArrayList<String>();
-        l.add(pkg);
-        for (String s : readLines(c, K_OPENED)) if (!s.equals(pkg) && l.size() < MAX_OPENED) l.add(s);
-        U.prefs(c).edit().putString(K_OPENED, U.lines(l)).apply();
     }
 
     /** La persona o il gruppo di «chi passa sempre» che è la stessa di questa conversazione (stesso nome o stesso numero). */
@@ -1203,6 +1186,8 @@ public class SearchActivity extends BaseActivity {
             Item b = ent.get(plan.first.key);
             best = b.run;
             bestLabel = b.title;
+            b.first = true; // 0.28.1: evidenziato anche se è un'app
+            b.desc = Cerca.firstDesc(b.desc); // con una descrizione già scritta; altrimenti la compongono la riga e la tessera
         }
         // due «Marco» in elenco: la riga muta dice quale è quale
         Map<String, Integer> names = new HashMap<String, Integer>();

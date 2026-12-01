@@ -187,7 +187,14 @@ public class MainActivity extends BaseActivity implements Store.Listener {
         sessionWrap.setMinimumHeight(U.dp(this, 48));
         sessionWrap.setVisibility(View.GONE);
         sessionWrap.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { startActivity(new Intent(MainActivity.this, SessionActivity.class)); }
+            public void onClick(View v) {
+                // 0.28.1: sul preavviso della sera il tocco lo nasconde fino a sera; altrimenti si aprono le impostazioni del tempo
+                if (Scope.pillText(MainActivity.this) == null && Sera.prewarn(MainActivity.this) != null) {
+                    Sera.hidePrewarn(MainActivity.this);
+                    Pill.update(MainActivity.this);
+                    buildToday();
+                } else startActivity(new Intent(MainActivity.this, SessionActivity.class));
+            }
         });
         sessionView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         sessionView.setVisibility(View.VISIBLE);
@@ -661,7 +668,7 @@ public class MainActivity extends BaseActivity implements Store.Listener {
         // 0.6: sotto la data solo il tempo dall'ultimo sblocco; la sveglia sta in Domani
         String sl = Pill.homeText(this);
         sessionView.setText(sl == null ? "" : U.brand(sl));
-        sessionWrap.setContentDescription(sl == null ? null : sl.startsWith("Tra ") ? sl
+        sessionWrap.setContentDescription(sl == null ? null : sl.startsWith("Modalità sera") ? sl + ". Tocca per nasconderlo fino a sera."
                 : "Al telefono: " + sl.replace("●", "").replace("◷", "").trim() + ". Tocca per le impostazioni del tempo.");
         sessionWrap.setVisibility(sl == null ? View.INVISIBLE : View.VISIBLE);
         today.removeAllViews();
