@@ -107,6 +107,15 @@ public class OnboardingActivity extends PageActivity {
         root.setClipToPadding(false);
         root.addView(foot, U.full());
         setContentView(root);
+        // 0.28.1: con la tastiera aperta, nei passi con ricerca i pulsanti in basso si nascondono
+        root.getViewTreeObserver().addOnGlobalLayoutListener(new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
+            public void onGlobalLayout() {
+                android.graphics.Rect r = new android.graphics.Rect();
+                root.getWindowVisibleDisplayFrame(r);
+                boolean kb = Flusso.keyboardOpen(root.getRootView().getHeight(), r.bottom - r.top);
+                if (kb != keyboard) { keyboard = kb; footShow(); }
+            }
+        });
         prepare(); // dalle Impostazioni si parte già dal passo dell'obiettivo
     }
 
@@ -455,7 +464,16 @@ public class OnboardingActivity extends PageActivity {
 
     // ---------------------------------------------------------------------
 
+    private boolean keyboard = false; // 0.28.1: la tastiera è aperta
+
+    /** 0.28.1: il piede (‹ e «Avanti») si nasconde con la tastiera aperta, nei passi con ricerca. */
+    private void footShow() {
+        boolean search = !splash && !guide.visible() && Flusso.hasSearch(step());
+        foot.setVisibility(Flusso.footVisible(search, keyboard) ? View.VISIBLE : View.GONE);
+    }
+
     private void render() {
+        footShow();
         stepTitle = null;
         body.removeAllViews();
         foot.removeAllViews();
@@ -564,6 +582,13 @@ public class OnboardingActivity extends PageActivity {
         TextView t = U.text(this, s, 12, U.MUTED, false);
         t.setPadding(U.dp(this, 4), U.dp(this, 6), 0, U.dp(this, 10));
         foot.addView(t);
+    }
+
+    /** 0.28.1: la nota dei passi con ricerca scorre sotto la lista, insieme al contenuto (non resta fissa in basso). */
+    private void noteBody(String s) {
+        TextView t = U.text(this, s, 12, U.MUTED, false);
+        t.setPadding(U.dp(this, 4), U.dp(this, 6), 0, U.dp(this, 10));
+        body.addView(t);
     }
 
     /** Il filo sottile in cima al piede (0.24). */
@@ -1016,8 +1041,8 @@ public class OnboardingActivity extends PageActivity {
             if (portataSel == null) loadPortata();
             Set<String> init = new LinkedHashSet<String>();
             for (String[] p : portataSel) init.add(p[0]);
-            elPortata = new Elenco(this, otherApps(), init, false, SearchActivity.MAX_PORTATA,
-                    "Nessuna proposta: scegli qui sotto, fino a " + SearchActivity.MAX_PORTATA + ".", null, null);
+            elPortata = new Elenco(this, otherApps(), init, true, SearchActivity.MAX_PORTATA,
+                    "Nessuna proposta: scegli qui sotto, fino a " + SearchActivity.MAX_PORTATA + ".", null, null, true); // 0.28.1: «Scelte · n di 8» con la maniglia ≡, come in App preferite
         }
         body.addView(elPortata.root, U.full());
         primary("Avanti", new Runnable() {
@@ -1044,7 +1069,7 @@ public class OnboardingActivity extends PageActivity {
         });
         else combo.reload(); // il permesso può essere cambiato (Info app)
         body.addView(combo.root, U.full());
-        note(Onboarding.hasContacts(this) ? "I gruppi si aggiungono dopo, quando scrivono." : "Puoi andare avanti: i preferiti si scelgono anche dopo.");
+        noteBody(Onboarding.hasContacts(this) ? "I gruppi si aggiungono dopo, quando scrivono." : "Puoi andare avanti: i preferiti si scelgono anche dopo.");
         primary("Avanti", new Runnable() { public void run() { next(); } });
     }
 
@@ -1207,10 +1232,10 @@ public class OnboardingActivity extends PageActivity {
             }, null);
         }
         body.addView(elDoom.root, U.full());
-        // la pillola sta nel piede, sotto la lista: «Mostra sopra le altre app» se manca (V7_nooverlay)
+        // 0.28.1: la riga della pillola sta sotto la lista e scorre con lei; fissi in basso solo ‹ e «Avanti». «Mostra sopra le altre app» se manca (V7_nooverlay)
         final boolean canDraw = Pill.canDraw(this);
         if (overlayDenied && !canDraw) {
-            lineIn(foot, false, "Pillola del tempo", "Serve «Mostra sopra le altre app»", null, "Concedi ›", new Runnable() {
+            lineIn(body, false, "Pillola del tempo", "Serve «Mostra sopra le altre app»", null, "Concedi ›", new Runnable() {
                 public void run() {
                     asked.remove("sopra");
                     List<Perm> p = new ArrayList<Perm>();
@@ -1219,11 +1244,11 @@ public class OnboardingActivity extends PageActivity {
                 }
             });
         } else {
-            lineIn(foot, false, "Pillola del tempo", "Il tempo passato, sopra queste app", pillOn, null, new Runnable() {
+            lineIn(body, false, "Pillola del tempo", "Il tempo passato, sopra queste app", pillOn, null, new Runnable() {
                 public void run() { pillOn = !pillOn; render(); }
             });
         }
-        if (!Pill.usageGranted(this)) note("Poi Android chiede l'accesso ai dati di utilizzo.");
+        if (!Pill.usageGranted(this)) noteBody("Poi Android chiede l'accesso ai dati di utilizzo.");
         primary("Avanti", new Runnable() { public void run() { doomNext(); } });
     }
 

@@ -42,6 +42,15 @@ public final class Flusso {
         return out;
     }
 
+    /** 0.28.1: i passi con un campo Cerca (Elenco o ComboContatti): con la tastiera aperta il piede si nasconde. */
+    public static boolean hasSearch(int step) { return step == APP || step == PEOPLE || step == SERV || step == DOOM; }
+
+    /** 0.28.1: la tastiera è aperta se si mangia più del 15% dell'altezza della finestra. */
+    public static boolean keyboardOpen(int windowH, int visibleH) { return windowH > 0 && windowH - visibleH > windowH * 0.15; }
+
+    /** 0.28.1: il piede (‹ e «Avanti») si vede sempre, tranne nei passi con ricerca a tastiera aperta. */
+    public static boolean footVisible(boolean searchStep, boolean keyboard) { return !(searchStep && keyboard); }
+
     /** I passi di un solo obiettivo (dalle Impostazioni o dal promemoria «Prova un obiettivo»): 0 interruzioni, 1 doomscrolling, 2 sonno. */
     public static int[] goalSteps(int goal, boolean perms) {
         if (goal == 0) return perms ? new int[]{PEOPLE, SERV, PERMS} : new int[]{PEOPLE, SERV};

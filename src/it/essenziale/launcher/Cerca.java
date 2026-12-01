@@ -495,6 +495,26 @@ public final class Cerca {
         return p;
     }
 
+    // ---------- 0.28.1: riga APP a campo vuoto, primo risultato, stati vuoti ----------
+
+    /** Stati vuoti della ricerca a campo vuoto (0.28.1): il testo e il link che porta alla pagina di «Modifica». */
+    public static final String VUOTO_APP = "Nessuna app preferita", VUOTO_CONTATTI = "Nessun contatto preferito", AGGIUNGI = "Aggiungi ›";
+
+    /**
+     * 0.28.1: la riga APP a campo vuoto: solo le app «A portata» (le preferite scelte), nel loro ordine, senza doppioni e
+     * solo se installate ({@code installed}). Le app aperte dalla ricerca non c'entrano: restano nelle ultime ricerche.
+     */
+    public static List<String> appRow(List<String> portata, java.util.Collection<String> installed) {
+        List<String> out = new ArrayList<String>();
+        for (String p : portata) if (installed.contains(p) && !out.contains(p)) out.add(p);
+        return out;
+    }
+
+    /** 0.28.1: per TalkBack, il primo risultato dice che si apre con Invio. Senza descrizione resta null. */
+    public static String firstDesc(String desc) {
+        return desc == null ? null : "Primo risultato: " + desc + ", si apre con Invio";
+    }
+
     // ---------- ultime ricerche («testo | chiave | quando», solo sul telefono) ----------
 
     /** La ricerca più nuova in cima, niente doppioni (stesso testo senza maiuscole né accenti), al massimo {@link #MAX_RICERCHE}. */

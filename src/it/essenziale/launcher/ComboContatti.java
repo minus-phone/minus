@@ -33,6 +33,10 @@ import java.util.Set;
  * mano». Il tocco su una proposta aggiunge il contatto e svuota il campo. Sotto il campo, solo gli scelti («SCELTI · n»),
  * ciascuno con ✕ per toglierlo. Rubrica non collegata, negata «per sempre», senza stelle o vuota: le varianti V4.
  * Salva come le Impostazioni (lo stesso Scegli.peopleSet): la stella in rubrica la mette l'activity all'uscita.
+ *
+ * 0.28.1 (Evolutiva 028): «Contatti e gruppi». Le proposte includono anche i gruppi già visti nelle notifiche (quadrato grigio,
+ * «Gruppo» a destra) e gli scelti si riordinano (maniglia ≡ con trascinamento; «Sposta su» e «Sposta giù» per TalkBack).
+ * L'ordine si salva ad ogni cambiamento ed è quello della ricerca (SearchActivity.fixedPeople).
  */
 final class ComboContatti {
 
@@ -52,9 +56,11 @@ final class ComboContatti {
     private final Host host;
     final LinearLayout root;
     private List<Scegli.Item> all = new ArrayList<Scegli.Item>();
-    private final Map<String, Scegli.Item> byKey = new HashMap<String, Scegli.Item>();
-    private final LinkedHashSet<String> chosen = new LinkedHashSet<String>();
+    private final Map<String, Scegli.Item> byKey = new HashMap<String, Scegli.Item>();   // chiave = Preferiti.key (persona o gruppo)
+    private final List<String> chosen = new ArrayList<String>();                         // nell'ordine della ricerca
+    private LinearLayout chosenBox;      // i blocchi degli scelti (solo quelli): l'indice è la posizione
     private int rubrica;                 // contatti veri in rubrica (senza i numeri messi a mano)
+    private int groups;                  // gruppi già visti nelle notifiche
     private EditText field;
     private String query = "";
 
@@ -74,20 +80,38 @@ final class ComboContatti {
         return n;
     }
 
-    /** Rilegge rubrica e scelte (dopo il permesso) e ridisegna. */
+    private static String ck(Scegli.Item i) { return Preferiti.key(i.group, i.label); }
+
+    private static final String[] KEYS = {U.K_CONTACTS, U.K_GROUPS, SearchActivity.K_ORDER};
+
+    /** Rilegge rubrica, gruppi e scelte (dopo il permesso) e ridisegna. Gli scelti sono nell'ordine in cui compaiono in ricerca. */
     void reload() {
-        all = Scegli.peopleAll(a);
+        all = new ArrayList<Scegli.Item>(Scegli.peopleAll(a));
         byKey.clear();
         rubrica = 0;
-        for (Scegli.Item i : all) { byKey.put(i.key, i); if (i.id >= 0) rubrica++; }
-        Set<String> on = Scegli.peopleOn(a);
-        // si tiene l'ordine in cui sono stati scelti; chi è nuovo (stella, altro ingresso) va in fondo
-        List<String> keep = new ArrayList<String>();
-        for (String k : chosen) if (on.contains(k)) keep.add(k);
+        for (Scegli.Item i : all) { byKey.put(ck(i), i); if (i.id >= 0) rubrica++; }
+        List<Scegli.Item> gr = Scegli.groupsAll(a);
+        groups = gr.size();
+        for (Scegli.Item i : gr) { all.add(i); byKey.put(ck(i), i); }
         chosen.clear();
-        chosen.addAll(keep);
-        for (Scegli.Item i : all) if (on.contains(i.key)) chosen.add(i.key);
+        for (String[] f : SearchActivity.fixedPeople(a)) {
+            boolean g = "g".equals(f[2]);
+            String k = Preferiti.key(g, f[0]);
+            if (byKey.get(k) == null) { // un preferito che la rubrica non ha (numero a mano): si mostra lo stesso, come in ricerca
+                Scegli.Item it = new Scegli.Item();
+                it.label = f[0]; it.key = Scegli.low(f[0]); it.group = g;
+                byKey.put(k, it);
+            }
+            if (!chosen.contains(k)) chosen.add(k);
+        }
         draw();
+    }
+
+    /** L'ordine mostrato è quello salvato (lo legge la ricerca). */
+    private void saveOrder() {
+        List<String> names = new ArrayList<String>();
+        for (String k : chosen) { Scegli.Item it = byKey.get(k); if (it != null) names.add(it.label); }
+        SearchActivity.saveOrder(a, names);
     }
 
     int count() { return chosen.size(); }
@@ -98,22 +122,24 @@ final class ComboContatti {
         root.removeAllViews();
         field = null;
         if (!linked()) permBox();
-        boolean withField = linked() && rubrica > 0;
+        boolean withField = (linked() && rubrica > 0) || groups > 0;
         if (withField) {
             root.addView(fieldRow(), U.full());
             if (query.trim().length() > 0) root.addView(suggestions(), U.full());
         }
-        TextView h = U.label(a, "Scelti · " + chosen.size());
+        TextView h = U.label(a, "Preferiti · " + chosen.size());
         h.setPadding(0, U.dp(a, 16), 0, U.dp(a, 4));
         U.heading(h);
         root.addView(h);
-        for (String k : chosen) {
+        chosenBox = U.col(a);
+        root.addView(chosenBox, U.full());
+        for (String k : new ArrayList<String>(chosen)) {
             Scegli.Item it = byKey.get(k);
-            if (it != null) root.addView(chosenRow(it), U.full());
+            if (it != null) chosenRow(it, chosenBox);
         }
         if (chosen.isEmpty()) {
-            if (linked() && rubrica == 0) hint("La rubrica è vuota.");
-            else if (linked()) hint("Nessun preferito in rubrica. Scrivi un nome qui sopra.");
+            if (linked() && rubrica == 0 && groups == 0) hint("La rubrica è vuota.");
+            else if (linked() || groups > 0) hint("Nessun preferito. Scrivi un nome qui sopra.");
         }
         if (!withField) root.addView(addRow(), U.full()); // senza campo: «Aggiungi un numero a mano» sta sotto gli scelti
     }
@@ -153,7 +179,7 @@ final class ComboContatti {
         ImageView mag = Ic.view(a, "ic_cerca", U.MUTED, 20);
         if (mag != null) box.addView(mag, new LinearLayout.LayoutParams(U.dp(a, 20), U.dp(a, 20)));
         field = new EditText(a);
-        field.setHint("Aggiungi un contatto");
+        field.setHint("Aggiungi un contatto o un gruppo");
         field.setHintTextColor(U.HINT);
         field.setTextColor(U.INK);
         field.setTextSize(15 * U.textScale);
@@ -164,7 +190,7 @@ final class ComboContatti {
         field.setBackground(null);
         field.setMinHeight(U.dp(a, 48));
         field.setPadding(U.dp(a, 12), U.dp(a, 10), 0, U.dp(a, 10));
-        field.setContentDescription("Aggiungi un contatto");
+        field.setContentDescription("Aggiungi un contatto o un gruppo");
         field.setText(query);
         field.setSelection(query.length());
         box.setBackground(U.box(a, U.SURFACE, query.length() > 0 ? U.INK : U.BORDER, 24));
@@ -255,7 +281,8 @@ final class ComboContatti {
             r.setMinimumHeight(U.dp(a, 52));
             r.setPadding(U.dp(a, 10), 0, U.dp(a, 10), 0);
             PressB.row(r);
-            r.addView(U.initial(a, it.label, false, 36), new LinearLayout.LayoutParams(U.dp(a, 36), U.dp(a, 36)));
+            View badge = it.group ? U.groupBadge(a, 36) : U.initial(a, it.label, false, 36); // i gruppi: quadrato grigio
+            r.addView(badge, new LinearLayout.LayoutParams(U.dp(a, 36), U.dp(a, 36)));
             TextView t = U.text(a, "", 15, U.INK, false);
             SpannableString sp = new SpannableString(it.label);
             int[] m = Flusso.matchRange(it.label, q);
@@ -265,13 +292,14 @@ final class ComboContatti {
             t.setEllipsize(android.text.TextUtils.TruncateAt.END);
             t.setPadding(U.dp(a, 12), 0, 0, 0);
             r.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            r.setContentDescription(it.label + ", aggiungi");
+            if (it.group) r.addView(U.text(a, "Gruppo", 13, U.MUTED, false), U.wrap());
+            r.setContentDescription(it.label + (it.group ? ", gruppo" : "") + ", aggiungi");
             r.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { add(it); } });
             sugg.addView(r, U.full());
             sugg.addView(U.divider(a));
         }
         if (hits.isEmpty()) {
-            TextView none = U.text(a, "Nessun contatto con questo nome", 14, U.MUTED, false);
+            TextView none = U.text(a, "Nessun contatto o gruppo con questo nome", 14, U.MUTED, false);
             none.setMinHeight(U.dp(a, 48));
             none.setGravity(Gravity.CENTER_VERTICAL);
             none.setPadding(U.dp(a, 10), 0, U.dp(a, 10), 0);
@@ -282,44 +310,68 @@ final class ComboContatti {
         return sugg;
     }
 
-    /** I contatti che corrispondono a ciò che si scrive, non ancora scelti: al massimo 5, prima chi inizia così. */
+    /** Le persone e i gruppi che corrispondono a ciò che si scrive, non ancora scelti: al massimo 5, prima chi inizia così. */
     private List<Scegli.Item> matches(final String q) {
+        List<Preferiti.Cand> pool = new ArrayList<Preferiti.Cand>();
+        for (Scegli.Item i : all) pool.add(new Preferiti.Cand(ck(i), i.label, i.group));
         List<Scegli.Item> out = new ArrayList<Scegli.Item>();
-        for (Scegli.Item i : all) if (!chosen.contains(i.key) && Cerca.score(i.label, q) > 0) out.add(i);
-        Collections.sort(out, new Comparator<Scegli.Item>() {
-            public int compare(Scegli.Item x, Scegli.Item y) { return Cerca.score(y.label, q) - Cerca.score(x.label, q); }
-        });
-        return out.size() > 5 ? new ArrayList<Scegli.Item>(out.subList(0, 5)) : out;
+        for (Preferiti.Cand c : Preferiti.suggest(pool, new java.util.HashSet<String>(chosen), q, 5)) out.add(byKey.get(c.key));
+        return out;
+    }
+
+    private void set(Scegli.Item it, boolean on) {
+        if (it.group) Scegli.groupsSet(a, it, on); else Scegli.peopleSet(a, it, on);
     }
 
     private void add(Scegli.Item it) {
-        Changes.record(a, "Preferiti: aggiunto " + it.label, new String[]{U.K_CONTACTS});
-        Scegli.peopleSet(a, it, true);
-        chosen.add(it.key);
+        Changes.record(a, "Preferiti: aggiunto " + it.label, KEYS);
+        set(it, true);
+        String k = ck(it);
+        if (!chosen.contains(k)) chosen.add(k);
+        saveOrder();
         query = "";
         draw();
         hideKeyboard();
     }
 
     private void remove(Scegli.Item it) {
-        Changes.record(a, "Preferiti: tolto " + it.label, new String[]{U.K_CONTACTS});
-        Scegli.peopleSet(a, it, false);
-        chosen.remove(it.key);
+        Changes.record(a, "Preferiti: tolto " + it.label, KEYS);
+        set(it, false);
+        chosen.remove(ck(it));
+        saveOrder();
         draw();
+    }
+
+    /** La riga in posizione {@code from} passa in {@code to}: si salva, si ridisegna, TalkBack legge la nuova posizione. */
+    private void move(int from, int to) {
+        List<String> order = Preferiti.move(chosen, from, to);
+        if (order.equals(chosen)) return;
+        Scegli.Item it = byKey.get(order.get(to));
+        Changes.record(a, "Preferiti: spostato " + (it == null ? "" : it.label), KEYS);
+        chosen.clear();
+        chosen.addAll(order);
+        saveOrder();
+        draw();
+        if (chosenBox != null && it != null) Riordina.announce(chosenBox, to, Preferiti.position(it.label, to, order.size()));
     }
 
     // ---------- Righe ----------
 
-    private View chosenRow(final Scegli.Item it) {
-        LinearLayout box = U.col(a);
+    private void chosenRow(final Scegli.Item it, final LinearLayout into) {
         LinearLayout r = U.row(a);
         r.setMinimumHeight(U.dp(a, 56));
-        r.addView(U.initial(a, it.label, false, 36), new LinearLayout.LayoutParams(U.dp(a, 36), U.dp(a, 36)));
+        View handle = Riordina.handle(a);
+        r.addView(handle, new LinearLayout.LayoutParams(U.dp(a, 36), ViewGroup.LayoutParams.MATCH_PARENT));
+        View badge = it.group ? U.groupBadge(a, 36) : U.initial(a, it.label, false, 36);
+        r.addView(badge, new LinearLayout.LayoutParams(U.dp(a, 36), U.dp(a, 36)));
+        LinearLayout tx = U.col(a);
+        tx.setPadding(U.dp(a, 12), U.dp(a, 4), U.dp(a, 8), U.dp(a, 4));
         TextView t = U.text(a, it.label, 15, U.INK, false);
         t.setSingleLine(true);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        t.setPadding(U.dp(a, 12), 0, U.dp(a, 8), 0);
-        r.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        tx.addView(t);
+        if (it.group) tx.addView(U.text(a, "Gruppo", 12, U.MUTED, false));
+        r.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         ImageView x = Ic.view(a, "ic_chiudi", U.INK, 20);
         if (x != null) {
             x.setContentDescription("Togli " + it.label);
@@ -329,9 +381,13 @@ final class ComboContatti {
             x.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { remove(it); } });
             r.addView(x, new LinearLayout.LayoutParams(U.dp(a, 48), U.dp(a, 48)));
         }
-        box.addView(r, U.full());
-        box.addView(U.divider(a));
-        return box;
+        r.setFocusable(true);
+        r.setContentDescription(it.label + (it.group ? ", gruppo" : ""));
+        LinearLayout box = Riordina.block(a, r);
+        into.addView(box, U.full());
+        Riordina.enable(into, box, r, handle, it.label, new Riordina.Moved() {
+            public void moved(int from, int to) { move(from, to); }
+        });
     }
 
     private View addRow() {
@@ -386,11 +442,12 @@ final class ComboContatti {
                         it.label = n;
                         it.key = Scegli.low(n);
                         it.number = p;
-                        Changes.record(a, "Preferiti: aggiunto " + n, new String[]{U.K_CONTACTS});
+                        Changes.record(a, "Preferiti: aggiunto " + n, KEYS);
                         Scegli.peopleSet(a, it, true);
-                        byKey.put(it.key, it);
+                        byKey.put(ck(it), it);
                         all.add(it);
-                        chosen.add(it.key);
+                        if (!chosen.contains(ck(it))) chosen.add(ck(it));
+                        saveOrder();
                         query = "";
                         draw();
                         hideKeyboard();

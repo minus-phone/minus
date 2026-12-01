@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="it.essenziale.launcher"
-    android:versionCode="54"
-    android:versionName="0.28">
+    android:versionCode="55"
+    android:versionName="0.28.1">
 
     <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="24" />
 
@@ -58,7 +58,8 @@
         <activity android:name=".VoiceActivity" android:screenOrientation="portrait" />
         <activity android:name=".VoiceHelpActivity" android:screenOrientation="portrait" />
         <activity android:name=".ChangesActivity" android:screenOrientation="portrait" />
-        <activity android:name=".PortataActivity" android:screenOrientation="portrait" />
+        <activity android:name=".AppPreferiteActivity" android:screenOrientation="portrait" />
+        <activity android:name=".ContattiGruppiActivity" android:screenOrientation="portrait" android:windowSoftInputMode="stateHidden|adjustResize" />
         <activity android:name=".StickyActivity" android:screenOrientation="portrait" />
         <activity android:name=".NightActivity" android:screenOrientation="portrait" android:excludeFromRecents="true" />
         <activity android:name=".NightReportActivity" android:screenOrientation="portrait" />

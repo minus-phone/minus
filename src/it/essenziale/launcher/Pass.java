@@ -26,6 +26,21 @@ public final class Pass {
         final String rule = group ? U.groupRules(a).get(name.toLowerCase(Locale.ITALY)) : null;
         final boolean always = group ? Rules.groupAlways(rule) : isAlways(a, name);
         if (group) { groupSheet(a, code, name, rule, refresh); return; }
+        personSheet(a, code, name, always, false, refresh);
+    }
+
+    /**
+     * 0.28.1 (Evolutiva 028): lo stesso dialogo delle Notifiche per una conversazione aperta della ricerca (tocco su
+     * «○ fino alle…» o pressione lunga): un gruppo Preferito / In Per te / In Altro, una persona Preferito / In Per te.
+     * Scelto «Preferito» la conversazione esce dalle aperte e il gruppo compare in Contatti e gruppi.
+     */
+    static void sheetOpen(Activity a, String code, String rawName, boolean group, Runnable refresh) {
+        String name = Rules.groupName(group ? Rules.groupTitle(rawName) : rawName);
+        if (group) groupSheet(a, code, name, U.groupRules(a).get(name.toLowerCase(Locale.ITALY)), true, refresh);
+        else personSheet(a, code, name, isAlways(a, name), true, refresh);
+    }
+
+    private static void personSheet(final Activity a, final String code, final String name, final boolean always, final boolean closeOnFav, final Runnable refresh) {
         String[] items = new String[]{always ? "Preferito ✓" : "Preferito", always ? "In Per te" : "In Per te ✓"};
         U.dlg(a)
                 .setTitle(name)
@@ -34,10 +49,10 @@ public final class Pass {
                         final boolean on = w == 0;
                         if (on == always) return;
                         Changes.track(a, name + (on ? ": preferito" : ": in Per te"),
-                                new String[]{group ? U.K_GROUPS : U.K_CONTACTS}, new Runnable() {
+                                new String[]{U.K_CONTACTS, Convs.KEY}, new Runnable() {
                                     public void run() {
-                                        if (group) U.setGroupRule(a, name, on ? "sempre" : "silenzio");
-                                        else setAlways(a, name, code, on);
+                                        setAlways(a, name, code, on);
+                                        if (on && closeOnFav && code != null) Convs.close(a, code, name);
                                     }
                                 }, refresh);
                     }
@@ -50,7 +65,9 @@ public final class Pass {
      * 0.15: per un gruppo tre scelte chiare. In silenzio non squilla; «in Per te» lo tiene in Notifiche,
      * «in Altro» lo toglie da Per te. Mettendolo in silenzio la conversazione si chiude: smette subito di passare.
      */
-    static void groupSheet(final Activity a, final String code, final String name, String rule, final Runnable refresh) {
+    static void groupSheet(Activity a, String code, String name, String rule, Runnable refresh) { groupSheet(a, code, name, rule, false, refresh); }
+
+    private static void groupSheet(final Activity a, final String code, final String name, String rule, final boolean closeOnFav, final Runnable refresh) {
         final String[] codes = {"sempre", "notifiche", "altro"};
         String[] labels = {"Preferito", "In Per te", "In Altro"};
         for (int i = 0; i < codes.length; i++) if (codes[i].equals(rule)) labels[i] += " ✓";
@@ -62,7 +79,7 @@ public final class Pass {
                         Changes.track(a, name + what[w], new String[]{U.K_GROUPS, Convs.KEY}, new Runnable() {
                             public void run() {
                                 U.setGroupRule(a, name, codes[w]);
-                                if (w > 0 && code != null) Convs.close(a, code, name);
+                                if ((w > 0 || closeOnFav) && code != null) Convs.close(a, code, name);
                                 if (w == 2) Store.moveGroup(a, name);
                             }
                         }, refresh);
