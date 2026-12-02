@@ -43,12 +43,13 @@ public class InboxActivity extends BaseActivity implements Store.Listener {
         root.addView(tr, U.full());
 
         LinearLayout tabs = U.row(this);
-        tabs.setBackground(U.box(this, U.CHIP, 0, 24));
-        tabs.setPadding(U.dp(this, 4), U.dp(this, 4), U.dp(this, 4), U.dp(this, 4));
+        // 0.29 (design system): due chip, scelto = tonale e in grassetto, l'altro contornato
         tabWaiting = tab("Per te", Store.WAITING);
         tabOther = tab("Altro", Store.OTHER);
-        tabs.addView(tabWaiting, new LinearLayout.LayoutParams(0, U.dp(this, 42), 1f));
-        tabs.addView(tabOther, new LinearLayout.LayoutParams(0, U.dp(this, 42), 1f));
+        LinearLayout.LayoutParams t1 = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, U.dp(this, Tokens.TOUCH_MIN));
+        t1.rightMargin = U.dp(this, Tokens.SPACE_2);
+        tabs.addView(tabWaiting, t1);
+        tabs.addView(tabOther, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, U.dp(this, Tokens.TOUCH_MIN)));
         LinearLayout.LayoutParams tlp = U.full();
         tlp.topMargin = U.dp(this, 8);
         tlp.bottomMargin = U.dp(this, 6);
@@ -61,21 +62,22 @@ public class InboxActivity extends BaseActivity implements Store.Listener {
 
         clearAll = U.text(this, "Segna tutto come visto", 15, U.INK, true);
         clearAll.setGravity(Gravity.CENTER);
-        clearAll.setMinHeight(U.dp(this, 48));
+        clearAll.setMinHeight(U.dp(this, Tokens.BUTTON_H));
         clearAll.setPadding(U.dp(this, 16), 0, U.dp(this, 16), 0);
-        Press.link(clearAll, U.INK); // 0.21: link di testo, alone di 6 dp
+        Press.box(clearAll, U.CHIP, 0, 26, U.BADGE); // 0.29: pulsante tonale a tutta larghezza
         clearAll.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { Store.clearLevel(InboxActivity.this, level); }
         });
-        LinearLayout.LayoutParams calp = U.wrap();
-        calp.gravity = Gravity.CENTER_HORIZONTAL;
+        LinearLayout.LayoutParams calp = U.full();
+        calp.topMargin = U.dp(this, Tokens.SPACE_2);
         root.addView(clearAll, calp);
         setContentView(root);
     }
 
     private TextView tab(String s, final int lvl) {
-        TextView t = U.text(this, s, 15, U.INK, true);
+        TextView t = U.text(this, s, 14, U.INK, true);
         t.setGravity(Gravity.CENTER);
+        t.setPadding(U.dp(this, 16), 0, U.dp(this, 16), 0);
         t.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { level = lvl; render(); }
         });
@@ -108,12 +110,12 @@ public class InboxActivity extends BaseActivity implements Store.Listener {
         list.removeAllViews();
         // 0.15: Altro non si accumula, e la pagina lo dice
         if (level == Store.OTHER) {
-            TextView d = U.text(this, "Qui restano 24 ore, poi spariscono da sole.", 12, U.MUTED, false);
+            TextView d = U.text(this, "Qui restano 24 ore, poi spariscono da sole.", 13, U.MUTED, false);
             d.setPadding(0, U.dp(this, 4), 0, U.dp(this, 8));
             list.addView(d, U.full());
         } else {
             // 0.16: Per te lo dice anche lui
-            TextView d = U.text(this, "Restano qui finché non le segni come viste.", 12, U.MUTED, false);
+            TextView d = U.text(this, "Restano qui finché non le segni come viste.", 13, U.MUTED, false);
             d.setPadding(0, U.dp(this, 4), 0, U.dp(this, 8));
             list.addView(d, U.full());
         }
@@ -131,8 +133,9 @@ public class InboxActivity extends BaseActivity implements Store.Listener {
             if (it.level != level) continue;
             shown++;
             list.addView(itemView(it), U.full());
-            list.addView(U.divider(this));
+            list.addView(M.rowDivider(this));
         }
+        M.groupRows(this, list); // 0.29: le notifiche in un gruppo tonale
         if (shown == 0) {
             TextView e = U.text(this, level == Store.WAITING ? "Niente per te." : "Niente qui.", 16, U.MUTED, false);
             e.setPadding(0, U.dp(this, 24), 0, 0);
@@ -172,10 +175,13 @@ public class InboxActivity extends BaseActivity implements Store.Listener {
             faces.put(t, g);
             Press.on(t, g[0], g[1]).ring(20, MotionLogic.ALONE_PICCOLO_DP);
         }
-        g[0].setColor(on ? U.INK : 0);
-        g[1].setColor(on ? MotionLogic.mix(U.INK, U.BG, 0.2f) : MotionLogic.mix(U.CHIP, U.INK, 0.08f));
+        // 0.29 (design system): chip scelto tonale e in grassetto, l'altro contornato
+        g[0].setColor(on ? U.CHIP : 0);
+        g[0].setStroke(on ? 0 : Math.max(1, U.dp(this, 1)), U.BORDER);
+        g[1].setColor(MotionLogic.mix(U.CHIP, U.INK, 0.08f));
         t.getBackground().invalidateSelf();
-        t.setTextColor(on ? U.BG : U.INK);
+        t.setTextColor(U.INK);
+        t.setTypeface(on ? U.SANS_B : U.SANS);
     }
 
     /** 0.15: «Nuova app: le sue notifiche?» con le tre scelte. */

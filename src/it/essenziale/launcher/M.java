@@ -229,4 +229,13 @@ final class M {
             }
         }
     }
+
+    /** Chip o scheda scelta (design system): tonale, testo ink in grassetto. Imposta anche il testo, così resta leggibile. */
+    static void chipOn(View v, float radiusDp) {
+        Press.box(v, U.CHIP, 0, radiusDp, U.BADGE);
+        if (v instanceof android.widget.TextView) {
+            ((android.widget.TextView) v).setTextColor(U.INK);
+            ((android.widget.TextView) v).setTypeface(U.SANS_B);
+        }
+    }
 }

@@ -587,7 +587,7 @@ public class SettingsActivity extends PageActivity {
             TextView t = U.text(this, sec + " secondi", 13, sel ? U.BG : U.INK, false);
             t.setGravity(Gravity.CENTER);
             t.setMinHeight(U.dp(this, 44));
-            if (sel) Press.chipOn(t, 9); else PressB.tabOff(t, U.SURFACE, 9); // 0.21: la scheda non scelta resta leggibile (testo INK) anche sullo scuro
+            if (sel) M.chipOn(t, 9); else PressB.tabOff(t, U.SURFACE, 9); // 0.21: la scheda non scelta resta leggibile (testo INK) anche sullo scuro
             t.setContentDescription("Pausa di " + sec + " secondi" + (sel ? ", scelta" : ""));
             t.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) {
