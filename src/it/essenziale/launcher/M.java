@@ -181,4 +181,61 @@ final class M {
             body.addView(v);
         }
     }
+
+    /** Chip (design system): alto 36, raggio pieno; tonale (surface-2) o contornato. */
+    static android.widget.TextView chip(Context c, CharSequence text, boolean tonal) {
+        android.widget.TextView t = U.text(c, "", 14, U.INK, false);
+        t.setText(text);
+        t.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        t.setMinHeight(U.dp(c, 36));
+        t.setPadding(U.dp(c, 14), 0, U.dp(c, 14), 0);
+        t.setBackground(U.box(c, tonal ? U.CHIP : U.BG, tonal ? 0 : U.BORDER, 18));
+        return t;
+    }
+
+    /** Una riga di chip che va a capo (spazio 8 dp tra chip e tra righe). */
+    static ViewGroup flow(Context c) { return new Flow(c, U.dp(c, Tokens.SPACE_2)); }
+
+    static final class Flow extends ViewGroup {
+        private final int gap;
+        Flow(Context c, int gap) { super(c); this.gap = gap; }
+
+        @Override
+        protected void onMeasure(int ws, int hs) {
+            int max = MeasureSpec.getSize(ws) - getPaddingLeft() - getPaddingRight();
+            int x = 0, y = 0, line = 0;
+            for (int i = 0; i < getChildCount(); i++) {
+                View v = getChildAt(i);
+                if (v.getVisibility() == GONE) continue;
+                v.measure(MeasureSpec.makeMeasureSpec(max, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+                if (x > 0 && x + v.getMeasuredWidth() > max) { x = 0; y += line + gap; line = 0; }
+                x += v.getMeasuredWidth() + gap;
+                line = Math.max(line, v.getMeasuredHeight());
+            }
+            setMeasuredDimension(MeasureSpec.getSize(ws), y + line + getPaddingTop() + getPaddingBottom());
+        }
+
+        @Override
+        protected void onLayout(boolean changed, int l, int t, int r, int b) {
+            int max = r - l - getPaddingLeft() - getPaddingRight();
+            int x = 0, y = 0, line = 0;
+            for (int i = 0; i < getChildCount(); i++) {
+                View v = getChildAt(i);
+                if (v.getVisibility() == GONE) continue;
+                if (x > 0 && x + v.getMeasuredWidth() > max) { x = 0; y += line + gap; line = 0; }
+                v.layout(getPaddingLeft() + x, getPaddingTop() + y, getPaddingLeft() + x + v.getMeasuredWidth(), getPaddingTop() + y + v.getMeasuredHeight());
+                x += v.getMeasuredWidth() + gap;
+                line = Math.max(line, v.getMeasuredHeight());
+            }
+        }
+    }
+
+    /** Chip o scheda scelta (design system): tonale, testo ink in grassetto. Imposta anche il testo, così resta leggibile. */
+    static void chipOn(View v, float radiusDp) {
+        Press.box(v, U.CHIP, 0, radiusDp, U.BADGE);
+        if (v instanceof android.widget.TextView) {
+            ((android.widget.TextView) v).setTextColor(U.INK);
+            ((android.widget.TextView) v).setTypeface(U.SANS_B);
+        }
+    }
 }

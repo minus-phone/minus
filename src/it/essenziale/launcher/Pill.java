@@ -217,12 +217,13 @@ final class Pill {
             } else {
                 dotView.setVisibility(View.GONE);
                 roll.setVisibility(View.VISIBLE);
-                view.setMinimumHeight(U.dp(a, 32));
-                view.setPadding(U.dp(a, 14), 0, U.dp(a, 14), 0);
+                view.setMinimumHeight(U.dp(a, 36)); // 0.29 (design system): pillola alta 36, raggio pieno, ombra leggera
+                view.setPadding(U.dp(a, 16), 0, U.dp(a, 16), 0);
+                view.setElevation(U.dp(a, 2));
                 boolean pre = text.startsWith("Modalità sera"); // 0.28.1: il preavviso comincia così
                 // 0.20: se la pillola c'era già, i minuti scorrono in su invece di saltare
                 roll.set(text.startsWith("◷") || pre ? U.brand(text) : "●  " + text, existed);
-                view.setBackground(U.box(a, U.INK, 0, 16));
+                view.setBackground(U.box(a, U.INK, 0, 18));
                 view.setContentDescription(pre ? text + ". Tocca per ridurlo per 10 minuti." : "Al telefono da " + text + ". Tocca per ridurlo per 10 minuti.");
             }
             view.requestLayout();

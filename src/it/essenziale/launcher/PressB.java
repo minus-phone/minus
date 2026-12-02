@@ -177,7 +177,7 @@ final class PressB {
 
     /** Chip: scelto (inchiostro pieno) o no; anello di 6 dp. {@code fill}/{@code stroke}: fondo e bordo del chip non scelto. */
     static void chip(View v, boolean on, int fill, int stroke, float radiusDp) {
-        if (on) Press.chipOn(v, radiusDp); else Press.chip(v, fill, stroke, radiusDp);
+        if (on) M.chipOn(v, radiusDp); else Press.chip(v, fill, stroke, radiusDp);
     }
 
     /**

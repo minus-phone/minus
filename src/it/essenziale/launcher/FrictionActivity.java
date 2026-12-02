@@ -83,12 +83,12 @@ public class FrictionActivity extends Activity {
         count = U.text(this, "", scope ? 24 : 40, U.ON_DARK, false);
         count.setTypeface(U.SERIF);
         count.setGravity(Gravity.CENTER);
-        count.setBackground(U.box(this, U.DARK, 0xFF62625C, 60));
+        count.setBackground(U.box(this, U.DARK, 0, 60)); // 0.29: l'anello che si consuma basta, niente bordo in più
         int size = U.dp(this, scope ? 64 : 120);
         if (!scope) {
             body.addView(U.text(this, demo ? "Anteprima · stai aprendo" : "Stai aprendo", 15, U.ON_DARK_MUTED, false));
-            TextView name = U.text(this, app.label, 28, U.ON_DARK, true);
-            name.setPadding(0, U.dp(this, 6), 0, U.dp(this, 30));
+            TextView name = U.title(this, app.label, 34, U.ON_DARK); // 0.29 (design system): «display» in Literata
+            name.setPadding(0, U.dp(this, 4), 0, U.dp(this, 32));
             body.addView(name);
             // 0.20 (Evolutiva 016): l'anello è 6 dp fuori dal cerchio; i margini negativi lasciano la pagina com'era
             FrameLayout ringWrap = new FrameLayout(this);
@@ -99,10 +99,15 @@ public class FrictionActivity extends Activity {
             rwlp.topMargin = -U.dp(this, 6);
             rwlp.bottomMargin = -U.dp(this, 6);
             body.addView(ringWrap, rwlp);
-            TextView q = U.text(this, "Un respiro. Ti serve adesso?", 18, U.ON_DARK, false);
+            // 0.29: la domanda in due tempi, come sulla tela
+            TextView q = U.title(this, "Un respiro.", 22, U.ON_DARK);
             q.setGravity(Gravity.CENTER);
-            q.setPadding(0, U.dp(this, 30), 0, 0);
+            q.setPadding(0, U.dp(this, 32), 0, 0);
             body.addView(q, U.full());
+            TextView q2 = U.text(this, "Ti serve adesso?", 16, U.ON_DARK_MUTED, false);
+            q2.setGravity(Gravity.CENTER);
+            q2.setPadding(0, U.dp(this, 4), 0, 0);
+            body.addView(q2, U.full());
         } else {
             String when = night ? String.format(java.util.Locale.ITALY, "%d:%02d", Calendar.getInstance().get(Calendar.HOUR_OF_DAY), Calendar.getInstance().get(Calendar.MINUTE)) : null;
             TextView sub = U.text(this, (demo ? "Anteprima · " : "") + "Stai aprendo " + app.label, 13, U.ON_DARK_MUTED, false);
@@ -124,13 +129,13 @@ public class FrictionActivity extends Activity {
             own = new EditText(this);
             own.setHint("Scrivilo: «messaggio a Giulia»");
             own.setContentDescription("Per cosa ti serve? Scrivilo");
-            own.setHintTextColor(0xFF6F6E69);
+            own.setHintTextColor(U.ON_DARK_MUTED); // 0.29: 5,5:1 sulla superficie (prima circa 3:1)
             own.setTextColor(U.ON_DARK);
             own.setTextSize(15);
             own.setSingleLine(true);
             own.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-            own.setBackground(U.box(this, U.DARK, 0xFF62625C, 20));
-            own.setPadding(U.dp(this, 14), U.dp(this, 10), U.dp(this, 14), U.dp(this, 10));
+            own.setBackground(U.box(this, android.graphics.Color.parseColor(Tokens.PAUSE_SURFACE[0]), 0, Tokens.RADIUS_MD)); // 0.29: campo tonale
+            own.setPadding(U.dp(this, 16), U.dp(this, 14), U.dp(this, 16), U.dp(this, 14));
             own.addTextChangedListener(new TextWatcher() {
                 public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
                 public void onTextChanged(CharSequence s, int a, int b, int c) {}

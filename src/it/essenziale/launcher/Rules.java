@@ -384,7 +384,7 @@ public final class Rules {
             if (ch == null && n.fresh) return WAITING;
         }
 
-        // 1. Persone del gruppo "Sempre", solo nei messaggi diretti e solo dalle app scelte per loro
+        // 1. Persone del gruppo "Sempre", solo nei messaggi diretti, da qualsiasi app di messaggi o chiamate (0.29)
         if (!n.group) {
             String t = title.toLowerCase(Locale.ITALY);
             for (Person p : cfg.people) {
@@ -438,16 +438,12 @@ public final class Rules {
         return waitingApp ? WAITING : OTHER;
     }
 
-    /** Senza app indicate (o con un codice sconosciuto) vale come nella v0.2: qualsiasi app. */
+    /** 0.29: l'app di contatto non si sceglie più: un preferito passa da WhatsApp, Telegram, SMS, telefono e mail. */
+    static final String[] CHAT_CODES = {"WA", "TG", "SMS", "TEL", "MAIL"};
+
     static boolean fromChosenApp(Person p, String pkg) {
-        boolean known = false;
-        for (String code : p.apps) {
-            if (code.equals("WA") || code.equals("TG") || code.equals("SMS") || code.equals("TEL") || code.equals("MAIL")) {
-                known = true;
-                if (pkgMatches(code, pkg)) return true;
-            }
-        }
-        return !known;
+        for (String code : CHAT_CODES) if (pkgMatches(code, pkg)) return true;
+        return false;
     }
 
     // ---------- Conversazioni (0.4) ----------

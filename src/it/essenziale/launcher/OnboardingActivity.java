@@ -726,12 +726,20 @@ public class OnboardingActivity extends PageActivity {
     private void footRow(String left, String leftDesc, final Runnable leftAction, float leftSp, float leftWeight, String s, final Runnable r, boolean enabled) {
         LinearLayout row = U.row(this);
         if (left != null) {
-            TextView b = U.text(this, left, leftSp, U.INK, false);
-            b.setGravity(Gravity.CENTER);
-            b.setMinHeight(U.dp(this, 52));
-            b.setIncludeFontPadding(false);
+            View b;
+            android.widget.ImageView ic = "‹".equals(left) ? Ic.view(this, "ic_indietro", U.INK, 24) : null;
+            if (ic != null) { // 0.29: «Indietro» è l'icona, non il carattere
+                ic.setScaleType(android.widget.ImageView.ScaleType.CENTER);
+                b = ic;
+            } else {
+                TextView bt = U.text(this, left, leftSp, U.INK, true);
+                bt.setGravity(Gravity.CENTER);
+                bt.setMinHeight(U.dp(this, Tokens.BUTTON_H));
+                bt.setIncludeFontPadding(false);
+                b = bt;
+            }
             b.setContentDescription(leftDesc);
-            Press.outlined(b, U.BG, U.BORDER, 26);
+            Press.box(b, U.CHIP, 0, 26, U.BADGE); // 0.29: il secondario è tonale
             b.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { leftAction.run(); } });
             LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(0, U.dp(this, 52), leftWeight);
             blp.rightMargin = U.dp(this, 10);
@@ -850,12 +858,14 @@ public class OnboardingActivity extends PageActivity {
     /** La scheda di un obiettivo: la casella a sinistra, il nome in grassetto e una riga sotto. */
     private void goalCard(String title, String subtitle, boolean on, final Runnable r) {
         LinearLayout c = U.row(this);
-        c.setMinimumHeight(U.dp(this, 64));
-        c.setPadding(U.dp(this, 15), U.dp(this, 12), U.dp(this, 15), U.dp(this, 12));
-        PressB.card(c, again && !on ? U.CHIP : U.SURFACE, on ? U.INK : U.LINE, 14);
-        TextView mark = U.text(this, on ? "✓" : "", 12, U.BG, true);
+        c.setMinimumHeight(U.dp(this, Tokens.ROW_2));
+        c.setPadding(U.dp(this, 16), U.dp(this, 14), U.dp(this, 16), U.dp(this, 14));
+        PressB.card(c, again && !on ? U.CHIP : U.SURFACE, on ? U.INK : U.LINE, Tokens.RADIUS_LG); // 0.29: come le schede di livello
+        TextView mark = U.text(this, on ? "✓" : "", 13, U.BG, true);
         mark.setGravity(Gravity.CENTER);
-        mark.setBackground(U.box(this, on ? U.INK : U.SURFACE, U.INK, 4));
+        android.graphics.drawable.GradientDrawable mb = U.box(this, on ? U.INK : U.SURFACE, 0, 6);
+        mb.setStroke(U.dp(this, 2), on ? U.INK : U.BORDER);
+        mark.setBackground(mb);
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(U.dp(this, 22), U.dp(this, 22));
         mlp.rightMargin = U.dp(this, 14);
         mlp.gravity = Gravity.TOP;
@@ -863,7 +873,9 @@ public class OnboardingActivity extends PageActivity {
         c.addView(mark, mlp);
         LinearLayout tx = U.col(this);
         tx.addView(U.text(this, title, 16, U.INK, true));
-        tx.addView(U.text(this, subtitle, 13, U.MUTED, false));
+        TextView st = U.text(this, subtitle, 14, U.MUTED, false);
+        st.setPadding(0, U.dp(this, 2), 0, 0);
+        tx.addView(st);
         c.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         c.setContentDescription(title + ", " + subtitle + (on ? ", scelto" : ", non scelto"));
         c.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { r.run(); } });
@@ -977,7 +989,12 @@ public class OnboardingActivity extends PageActivity {
         });
         List<String> apps = new ArrayList<String>();
         for (String[] a : (U.prefs(this).contains(SearchActivity.K_PORTATA) ? SearchActivity.portata(this) : portataSel)) apps.add(a[1]);
-        body.addView(U.text(this, apps.isEmpty() ? "Nessuna ancora" : android.text.TextUtils.join(" · ", apps), 15, U.INK, false));
+        if (apps.isEmpty()) body.addView(U.text(this, "Nessuna ancora", 15, U.MUTED, false));
+        else {
+            ViewGroup fl = M.flow(this);
+            for (String x : apps) fl.addView(M.chip(this, x, true));
+            body.addView(fl, U.full());
+        }
         TextView ns = U.text(this, "Niente social: li apri cercandoli, con la pausa.", 13, U.MUTED, false);
         ns.setPadding(0, U.dp(this, 6), 0, 0);
         body.addView(ns);
@@ -990,7 +1007,26 @@ public class OnboardingActivity extends PageActivity {
             });
         } else {
             List<String> people = new ArrayList<String>(Scegli.peopleOn(this));
-            body.addView(U.text(this, people.isEmpty() ? "Nessuno ancora: tocca «Cambia»" : listNames(people, 5), 15, U.INK, false));
+            if (people.isEmpty()) body.addView(U.text(this, "Nessuno ancora: tocca «Cambia»", 15, U.MUTED, false));
+            else {
+                // 0.29 (design system): l'iniziale in un cerchio tonale, il nome sotto
+                ViewGroup fl = M.flow(this);
+                int k = 0;
+                for (String name : people) {
+                    if (k++ == 8) break;
+                    LinearLayout cell = U.col(this);
+                    cell.setGravity(Gravity.CENTER_HORIZONTAL);
+                    cell.addView(U.initial(this, name, false, 40), new LinearLayout.LayoutParams(U.dp(this, 40), U.dp(this, 40)));
+                    TextView nm = U.text(this, name.length() > 9 ? name.substring(0, 8) + "…" : name, 12, U.INK, false);
+                    nm.setGravity(Gravity.CENTER);
+                    cell.addView(nm);
+                    cell.setMinimumWidth(U.dp(this, 56));
+                    cell.setContentDescription(name);
+                    fl.addView(cell);
+                }
+                body.addView(fl, U.full());
+                if (people.size() > 8) body.addView(U.text(this, "e altri " + (people.size() - 8), 13, U.MUTED, false));
+            }
         }
         primary("Avanti", new Runnable() {
             public void run() {
@@ -1384,6 +1420,29 @@ public class OnboardingActivity extends PageActivity {
     private void perms() {
         title("Per far passare solo chi conta");
         sub(U.NAME + " lascia passare i preferiti; il resto ti aspetta in Notifiche. Si danno una volta, si tolgono da Android.");
+        // 0.29 (E029): cosa toccare nella pagina che si apre
+        LinearLayout pv = U.col(this);
+        pv.setPadding(U.dp(this, 16), U.dp(this, 12), U.dp(this, 16), U.dp(this, 12));
+        pv.setBackground(U.box(this, U.SURFACE, 0, Tokens.RADIUS_LG));
+        pv.addView(U.label(this, "Nella pagina che si apre"));
+        LinearLayout pr = U.row(this);
+        pr.setMinimumHeight(U.dp(this, 48));
+        pr.addView(U.text(this, "Accendi " + U.NAME, 16, U.INK, true), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        pr.addView(U.toggle(this, true), new LinearLayout.LayoutParams(U.dp(this, 52), U.dp(this, 32)));
+        pv.addView(pr);
+        pv.setContentDescription("Nella pagina che si apre, accendi " + U.NAME);
+        body.addView(pv, U.full());
+        List<String> sv = new ArrayList<String>();
+        for (U.AppInfo x : ServiziActivity.installed(this)) sv.add(x.label);
+        if (!sv.isEmpty()) {
+            body.addView(U.label(this, "Passano sempre anche"));
+            ViewGroup fl = M.flow(this);
+            for (String x : sv) fl.addView(M.chip(this, x, true));
+            body.addView(fl, U.full());
+            TextView sn = U.text(this, "Banca, identità e codici di accesso non si fermano mai.", 13, U.MUTED, false);
+            sn.setPadding(0, U.dp(this, 8), 0, U.dp(this, 8));
+            body.addView(sn);
+        }
         final boolean n = U.listenerEnabled(this), d = Onboarding.policy(this);
         boolean nDenied = !n && permsTried && asked.contains("notifiche"), dDenied = !d && permsTried && asked.contains("silenzio");
         permRow("Accesso alle notifiche", nDenied ? "Senza, arriva tutto." : "Per far aspettare tutto il resto.", n, nDenied, "notifiche");
@@ -1513,10 +1572,13 @@ public class OnboardingActivity extends PageActivity {
             for (String pkg : init) { int lv = Scope.dayLevel(this, pkg); doomLevel.put(pkg, lv == Scopo.SCOPE ? Scopo.SCOPE : Avvio.pauseLevel(level)); }
             pillOn = U.prefs(this).contains(Pill.K_ON) ? U.prefs(this).getBoolean(Pill.K_ON, false) : true; // il design lo mostra acceso
             elDoom = new Elenco(this, apps, init, true, 0, "Nessun social trovato sul telefono. Scegli qui sotto, o vai avanti.", new Elenco.Sub() {
-                public String text(String pkg) { String r = reasons.get(pkg); return (r == null ? "" : r + " · ") + levelText(levelOf(pkg)); }
+                public String text(String pkg) { return levelText(levelOf(pkg)); }
                 public void tap(String pkg, String label, Runnable refresh) { pickLevel(pkg, label, refresh); }
             }, null);
+            elDoom.reasons = reasons;
+            if (!reasons.isEmpty()) elDoom.chosenLabel = Avvio.proposalsLabel(init.size()); // «Proposte (7)» da 6 in su
         }
+        body.addView(pauseDemo(), U.full());
         body.addView(elDoom.root, U.full());
         // 0.29: la pillola del tempo ha il suo passo (solo con Deciso)
         if (!Pill.usageGranted(this)) noteBody("Senza i dati di utilizzo le proposte sono per categoria. La pausa vale aprendo le app da " + U.NAME + ".");
@@ -1524,6 +1586,32 @@ public class OnboardingActivity extends PageActivity {
     }
 
     private final java.util.Map<String, String> reasons = new java.util.HashMap<String, String>();
+
+    /** 0.29 (E029): la mini-demo della pausa, sempre scura come la pausa vera; per TalkBack è un'immagine. */
+    private View pauseDemo() {
+        LinearLayout wrap = U.row(this);
+        wrap.setGravity(Gravity.CENTER);
+        wrap.setPadding(0, U.dp(this, 8), 0, U.dp(this, 12));
+        LinearLayout ph = U.col(this);
+        ph.setGravity(Gravity.CENTER_HORIZONTAL);
+        ph.setPadding(U.dp(this, 16), U.dp(this, 12), U.dp(this, 16), U.dp(this, 12));
+        ph.setBackground(U.box(this, U.DARK, 0, 16));
+        TextView t = U.title(this, "Respira", 14, U.ON_DARK);
+        ph.addView(t);
+        TextView n = U.title(this, "8", 22, U.ON_DARK);
+        n.setGravity(Gravity.CENTER);
+        n.setBackground(U.box(this, U.DARK, U.ON_DARK, 999));
+        LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(U.dp(this, 44), U.dp(this, 44));
+        nl.topMargin = U.dp(this, 6);
+        nl.bottomMargin = U.dp(this, 6);
+        ph.addView(n, nl);
+        ph.addView(U.text(this, "Per cosa la apri?", 12, U.ON_DARK_MUTED, false));
+        wrap.addView(ph, new LinearLayout.LayoutParams(U.dp(this, 120), ViewGroup.LayoutParams.WRAP_CONTENT));
+        wrap.setContentDescription("Anteprima della pausa: un respiro di 8 secondi e la domanda «per cosa la apri?». Vale aprendo le app da " + U.NAME + ".");
+        wrap.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        for (int i = 0; i < ph.getChildCount(); i++) ph.getChildAt(i).setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        return wrap;
+    }
 
     private int levelOf(String pkg) {
         Integer v = doomLevel.get(pkg);

@@ -9,21 +9,21 @@ public final class Tokens {
 
     // Colori: {chiaro, scuro}
     public static final String[] BG = {"#F3F1EB", "#121211"};  // oggi U.BG
-    public static final String[] SURFACE_1 = {"#FBFAF6", "#1C1C1A"};  // oggi U.SURFACE
-    public static final String[] SURFACE_2 = {"#E7E4DB", "#2A2927"};  // oggi U.CHIP
+    public static final String[] SURFACE_1 = {"#FBFAF6", "#252523"};  // oggi U.SURFACE
+    public static final String[] SURFACE_2 = {"#E7E4DB", "#34332F"};  // oggi U.CHIP
     public static final String[] INK = {"#171716", "#E9E7E1"};  // oggi U.INK
     public static final String[] INK_MUTED = {"#5C5A55", "#A19F98"};  // oggi U.MUTED
-    public static final String[] INK_HINT = {"#6E6B64", "#8A8983"};  // oggi U.HINT
+    public static final String[] INK_HINT = {"#6E6B64", "#969590"};  // oggi U.HINT
     public static final String[] ON_INK = {"#F3F1EB", "#121211"};  // oggi U.BG
-    public static final String[] LINE = {"#D8D5CC", "#33322F"};  // oggi U.LINE
-    public static final String[] OUTLINE = {"#8A877F", "#6E6D68"};  // oggi U.BORDER
-    public static final String[] BADGE = {"#DEDBD1", "#3A3935"};  // oggi U.BADGE
+    public static final String[] LINE = {"#D8D5CC", "#3E3D39"};  // oggi U.LINE
+    public static final String[] OUTLINE = {"#8A877F", "#7B7A74"};  // oggi U.BORDER
+    public static final String[] BADGE = {"#DEDBD1", "#46453F"};  // oggi U.BADGE
     public static final String[] URGENT = {"#B3261E", "#F2766B"};  // oggi U.URGENT
     public static final String[] ALERT = {"#A4461C", "#E39A72"};  // oggi U.ALERT
     public static final String[] PAUSE_BG = {"#121211", "#121211"};  // oggi U.DARK
     public static final String[] PAUSE_INK = {"#E9E7E1", "#E9E7E1"};  // oggi U.ON_DARK
     public static final String[] PAUSE_MUTED = {"#A19F98", "#A19F98"};  // oggi U.ON_DARK_MUTED
-    public static final String[] PAUSE_SURFACE = {"#2A2927", "#2A2927"};
+    public static final String[] PAUSE_SURFACE = {"#302F2C", "#302F2C"};
 
     // Testo: dimensione in sp, interlinea in sp; SERIF = Literata, SANS = Atkinson Hyperlegible
     public static final float DISPLAY_SP = 34f, DISPLAY_LH = 40f;  // serif 500 · oggi U.title(…, 34)

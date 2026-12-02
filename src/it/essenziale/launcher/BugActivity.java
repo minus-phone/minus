@@ -77,7 +77,7 @@ public class BugActivity extends PageActivity {
             t.setGravity(Gravity.CENTER);
             t.setMinHeight(U.dp(this, 44));
             t.setPadding(U.dp(this, 12), 0, U.dp(this, 12), 0);
-            if (on) Press.chipOn(t, 19); else Press.chip(t, U.BG, U.BORDER, 19);
+            if (on) M.chipOn(t, 19); else Press.chip(t, U.BG, U.BORDER, 19);
             t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { kind = k; render(); } });
             LinearLayout.LayoutParams lp = U.wrap();
             lp.rightMargin = U.dp(this, 6);

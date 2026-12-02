@@ -43,6 +43,7 @@ public final class Changes {
         JSONObject before = snapshot(a, keys);
         change.run();
         if (sameAsNow(a, before)) { if (refresh != null) refresh.run(); return; }
+        byHand(a, keys); // 0.29: un cambio a mano di ciò che il livello aveva deciso
         final Change c = new Change();
         c.time = System.currentTimeMillis();
         c.desc = desc;
@@ -88,6 +89,21 @@ public final class Changes {
         ch.desc = desc;
         ch.before = snapshot(c, keys);
         save(c, ch);
+        byHand(c, keys);
+    }
+
+    /** Le chiavi che il livello di «Quanto vuoi staccare?» decide: cambiarle a mano vuol dire «Configurato da te». */
+    private static final String[] LEVEL_KEYS = {U.K_PAUSE, Scope.K_LEVEL, Pill.K_ON, Night.K_REACH, U.K_CONTACTS};
+
+    /** 0.29 (E029): fuori dal primo avvio, un cambio a mano di una di quelle chiavi porta il livello a «Configurato da te». */
+    static void byHand(Context c, String[] keys) {
+        if (keys == null || OnboardingActivity.running || !U.prefs(c).getBoolean(Onboarding.K_DONE, false)) return;
+        int lv = U.prefs(c).getInt(OnboardingActivity.K_LEVEL, -1);
+        if (lv < 0 || lv == Avvio.DA_TE) return;
+        for (String k : keys) for (String l : LEVEL_KEYS) if (l.equals(k)) {
+            U.prefs(c).edit().putInt(OnboardingActivity.K_LEVEL, Avvio.DA_TE).apply();
+            return;
+        }
     }
 
     /** Rimette i valori di prima; anche questo finisce in Modifiche recenti. */

@@ -135,7 +135,7 @@ public class CheckActivity extends BaseActivity {
             TextView t = U.text(this, a, 14, on ? U.BG : U.INK, true);
             t.setGravity(Gravity.CENTER);
             t.setMinHeight(U.dp(this, 44));
-            if (on) Press.chipOn(t, 22); else Press.outlined(t, U.BG, U.INK, 22);
+            if (on) M.chipOn(t, 22); else Press.outlined(t, U.BG, U.INK, 22);
             t.setContentDescription(a + (on ? ", scelto" : ""));
             t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { answer = a; renderChips(); } });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);

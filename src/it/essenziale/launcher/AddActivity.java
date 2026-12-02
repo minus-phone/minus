@@ -152,7 +152,7 @@ public class AddActivity extends PageActivity {
         titleLabel = U.label(this, "Titolo");
         c.addView(titleLabel);
         LinearLayout tf = U.row(this);
-        tf.setBackground(U.box(this, U.SURFACE, U.BORDER, 12));
+        tf.setBackground(U.box(this, U.SURFACE, U.BORDER, Tokens.RADIUS_MD));
         tf.setPadding(U.dp(this, 14), U.dp(this, 2), U.dp(this, 6), U.dp(this, 2));
         // 0.16: con Urgente acceso un «!» rosso fisso davanti al titolo: non si cancella da tastiera
         bangView = U.text(this, "!", 16, U.URGENT, true);
@@ -217,7 +217,7 @@ public class AddActivity extends PageActivity {
         note.setTextColor(U.INK);
         note.setHint("Facoltative");
         note.setHintTextColor(U.HINT);
-        note.setBackground(U.box(this, U.SURFACE, U.BORDER, 12));
+        note.setBackground(U.box(this, U.SURFACE, U.BORDER, Tokens.RADIUS_MD));
         note.setPadding(U.dp(this, 14), U.dp(this, 10), U.dp(this, 14), U.dp(this, 10));
         note.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         note.setMinLines(2);
@@ -240,7 +240,7 @@ public class AddActivity extends PageActivity {
         taskNote.setTextColor(U.INK);
         taskNote.setHint("Esempio: portare il libretto, chiedere del richiamo");
         taskNote.setHintTextColor(U.HINT);
-        taskNote.setBackground(U.box(this, U.SURFACE, U.BORDER, 12));
+        taskNote.setBackground(U.box(this, U.SURFACE, U.BORDER, Tokens.RADIUS_MD));
         taskNote.setPadding(U.dp(this, 14), U.dp(this, 10), U.dp(this, 14), U.dp(this, 10));
         taskNote.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         taskNote.setMinHeight(U.dp(this, 104));
@@ -438,11 +438,13 @@ public class AddActivity extends PageActivity {
     }
 
     private void chip(String label, boolean on, final long value) {
-        TextView t = U.text(this, label, 14, on ? U.BG : U.INK, false);
+        TextView t = U.text(this, label, 14, U.INK, false); // 0.29: sul chip tonale il testo resta ink
         t.setGravity(Gravity.CENTER);
-        t.setMinHeight(U.dp(this, 44));
+        t.setMinHeight(U.dp(this, Tokens.TOUCH_MIN));
         t.setPadding(U.dp(this, 14), 0, U.dp(this, 14), 0);
-        if (on) Press.chipOn(t, 21); else Press.chip(t, U.BG, U.LINE, 21);
+        // 0.29 (design system): chip scelto tonale, gli altri contornati con un bordo che si vede (3:1)
+        if (on) Press.box(t, U.CHIP, 0, 18, U.BADGE); else Press.chip(t, U.BG, U.BORDER, 18);
+        t.setTypeface(on ? U.SANS_B : U.SANS);
         t.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 if (value == -1) pickDate();
@@ -535,7 +537,7 @@ public class AddActivity extends PageActivity {
     private View appCombo() {
         LinearLayout wrap = U.col(this);
         LinearLayout box = U.row(this);
-        box.setBackground(U.box(this, U.SURFACE, U.BORDER, 12));
+        box.setBackground(U.box(this, U.SURFACE, U.BORDER, Tokens.RADIUS_MD));
         box.setPadding(U.dp(this, 14), 0, U.dp(this, 4), 0);
         appField = new android.widget.EditText(this) {
             // 0.18: Indietro chiude insieme tendina e tastiera (prima chiudeva solo la tastiera)
@@ -570,7 +572,7 @@ public class AddActivity extends PageActivity {
         wrap.addView(box, U.full());
         appSugg = U.col(this);
         appSugg.setVisibility(View.GONE);
-        appSugg.setBackground(U.box(this, U.SURFACE, U.BORDER, 12));
+        appSugg.setBackground(U.box(this, U.SURFACE, U.BORDER, Tokens.RADIUS_MD));
         LinearLayout.LayoutParams lp = U.full();
         lp.topMargin = U.dp(this, 4);
         wrap.addView(appSugg, lp);

@@ -41,10 +41,11 @@ public class NightActivity extends BaseActivity {
         root.addView(q);
         root.addView(U.label(this, "La tua alternativa"));
         TextView alt = U.text(this, Night.alternative(this), 16, U.INK, false);
-        alt.setMinHeight(U.dp(this, 58));
+        alt.setMinHeight(U.dp(this, Tokens.ROW_2));
         alt.setGravity(Gravity.CENTER_VERTICAL);
         alt.setPadding(U.dp(this, 16), 0, U.dp(this, 16), 0);
-        alt.setBackground(U.box(this, U.SURFACE, U.INK, 14));
+        Press.box(alt, U.SURFACE, 0, Tokens.RADIUS_LG, U.CHIP); // 0.29: scheda di superficie, senza bordo
+        alt.setContentDescription("La tua alternativa: " + Night.alternative(this));
         alt.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 Night.count(NightActivity.this, Night.K_ALTS, 1);
@@ -77,15 +78,15 @@ public class NightActivity extends BaseActivity {
     private TextView btn(String s, final Runnable r) {
         TextView t = U.text(this, s, 15, U.INK, true);
         t.setGravity(Gravity.CENTER);
-        t.setMinHeight(U.dp(this, 52));
-        Press.outlined(t, U.BG, U.INK, 26);
+        t.setMinHeight(U.dp(this, Tokens.BUTTON_H));
+        Press.box(t, U.CHIP, 0, 26, U.BADGE); // 0.29: pulsanti tonali
         t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { r.run(); } });
         return t;
     }
 
     private TextView link(String s, final Runnable r) {
-        TextView t = U.text(this, s, 15, U.INK, false);
-        t.setMinHeight(U.dp(this, 48));
+        TextView t = U.text(this, s, 15, U.INK, true);
+        t.setMinHeight(U.dp(this, Tokens.TOUCH_MIN));
         t.setGravity(Gravity.CENTER_VERTICAL);
         t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { r.run(); } });
         return t;

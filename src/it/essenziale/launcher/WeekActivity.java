@@ -139,7 +139,7 @@ public class WeekActivity extends PageActivity {
         }
         for (int d = base; d < base + 7; d++) {
             long day = U.startOfDay(d);
-            list.addView(U.divider(this));
+            // 0.29 (design system): niente linea tra i giorni: ogni giorno ha la sua scheda
             String name = d == 0 ? "Oggi · " + U.dayLabel(day) : d == 1 ? "Domani · " + U.dayLabel(day) : U.dayLabel(day);
             // 0.6: un + per ogni giorno, che apre Aggiungi con quel giorno già scelto
             LinearLayout head = U.row(this);
@@ -156,8 +156,13 @@ public class WeekActivity extends PageActivity {
                 head.addView(cw, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             }
             final long dayF = day;
-            TextView plus = U.text(this, "+", 22, U.INK, false);
-            plus.setGravity(Gravity.CENTER);
+            View plusIc = Ic.view(this, "ic_aggiungi", U.INK, 22);
+            final View plus = plusIc != null ? plusIc : U.text(this, "+", 22, U.INK, false);
+            if (plusIc != null) {
+                int pp = U.dp(this, (Tokens.TOUCH_MIN - 22) / 2f);
+                plus.setPadding(pp, pp, pp, pp);
+                plus.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+            } else ((TextView) plus).setGravity(Gravity.CENTER);
             plus.setContentDescription("Aggiungi a " + name);
             PressB.icon(plus);
             plus.setOnClickListener(new View.OnClickListener() {
@@ -167,14 +172,19 @@ public class WeekActivity extends PageActivity {
                     startActivity(i);
                 }
             });
-            head.addView(plus, new LinearLayout.LayoutParams(U.dp(this, 44), U.dp(this, 44)));
-            list.addView(head, U.full());
+            head.addView(plus, new LinearLayout.LayoutParams(U.dp(this, Tokens.TOUCH_MIN), U.dp(this, Tokens.TOUCH_MIN)));
+            LinearLayout.LayoutParams hlp = U.full();
+            hlp.topMargin = U.dp(this, Tokens.SPACE_3);
+            list.addView(head, hlp);
+            LinearLayout card = U.col(this);
+            card.setBackground(U.box(this, U.SURFACE, 0, Tokens.RADIUS_LG));
+            card.setPadding(U.dp(this, Tokens.SPACE_4), U.dp(this, Tokens.SPACE_2), U.dp(this, Tokens.SPACE_4), U.dp(this, Tokens.SPACE_2));
             // 0.15: da fare con scadenza quel giorno (oggi anche gli scaduti), più i completati in quel giorno
             List<Tasks.Task> tasks = new java.util.ArrayList<Tasks.Task>();
             if (d == 0) { for (Tasks.Task k : Tasks.forToday(this, false, false)) tasks.add(k); }
             else if (d > 0) tasks.addAll(Tasks.forDay(this, day));
             // E001: in ogni giorno gli urgenti vanno in cima, prima degli impegni
-            for (Tasks.Task k : tasks) if (k.urgent && !hiddenDone.contains(k.id)) list.addView(taskRow(k));
+            for (Tasks.Task k : tasks) if (k.urgent && !hiddenDone.contains(k.id)) card.addView(taskRow(k));
             List<U.Event> ev = new java.util.ArrayList<U.Event>();
             for (U.Event e : allEv) if (!e.allDay) ev.add(e);
             for (final U.Event e : ev) {
@@ -197,11 +207,17 @@ public class WeekActivity extends PageActivity {
                 ti.setEllipsize(TextUtils.TruncateAt.END);
                 r.addView(ti, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
                 if (e.repeats()) r.addView(U.text(this, "↻", 13, U.MUTED, false));
-                list.addView(r);
+                card.addView(r);
             }
-            for (Tasks.Task k : tasks) if (!k.urgent && !hiddenDone.contains(k.id)) list.addView(taskRow(k));
+            for (Tasks.Task k : tasks) if (!k.urgent && !hiddenDone.contains(k.id)) card.addView(taskRow(k));
             tasks.addAll(Tasks.doneOn(this, day));
-            for (Tasks.Task k : tasks) if (k.done && !hiddenDone.contains(k.id)) list.addView(taskRow(k));
+            for (Tasks.Task k : tasks) if (k.done && !hiddenDone.contains(k.id)) card.addView(taskRow(k));
+            if (card.getChildCount() > 0) {
+                LinearLayout.LayoutParams clp = U.full();
+                clp.leftMargin = -U.dp(this, 4);
+                clp.rightMargin = -U.dp(this, 4);
+                list.addView(card, clp);
+            }
             if (allEv.isEmpty() && tasks.isEmpty()) {
                 TextView n = U.text(this, "Niente in programma", 14, U.MUTED, false);
                 n.setPadding(0, 0, 0, U.dp(this, 6));
