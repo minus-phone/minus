@@ -54,7 +54,7 @@ public class PeopleActivity extends PageActivity {
         root.setPadding(U.dp(this, 20), U.dp(this, 16), U.dp(this, 20), U.dp(this, 16));
         LinearLayout head = U.row(this);
         back = U.text(this, "Annulla", 16, U.INK, false);
-        back.setMinHeight(U.dp(this, 44));
+        back.setMinHeight(U.dp(this, Tokens.TOUCH_MIN));
         back.setGravity(Gravity.CENTER_VERTICAL);
         back.setPadding(0, 0, U.dp(this, 12), 0);
         PressB.link(back); // 0.21: «Annulla» / «‹ Indietro» sono link: anello di 6 dp, solo attorno al testo
@@ -80,14 +80,14 @@ public class PeopleActivity extends PageActivity {
         search.setTextSize(16);
         search.setSingleLine(true);
         search.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PERSON_NAME);
-        search.setBackground(U.box(this, U.SURFACE, U.BORDER, 22));
+        search.setBackground(U.box(this, U.CHIP, 0, 24)); // 0.29: campo tonale, come la ricerca
         search.setPadding(U.dp(this, 16), 0, U.dp(this, 16), 0);
         search.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
             public void onTextChanged(CharSequence s, int a, int b, int c) {}
             public void afterTextChanged(Editable s) { filter = s.toString().trim().toLowerCase(Locale.ITALY); renderList(); }
         });
-        root.addView(search, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, U.dp(this, 46)));
+        root.addView(search, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, U.dp(this, Tokens.TOUCH_MIN)));
 
         ScrollView sv = new ScrollView(this);
         list = U.col(this);
@@ -96,7 +96,7 @@ public class PeopleActivity extends PageActivity {
 
         cta = U.text(this, "", 16, U.BG, true);
         cta.setGravity(Gravity.CENTER);
-        cta.setMinHeight(U.dp(this, 52));
+        cta.setMinHeight(U.dp(this, Tokens.BUTTON_H));
         Press.primary(cta, U.INK, 26);
         cta.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
@@ -181,15 +181,16 @@ public class PeopleActivity extends PageActivity {
             if (chosen.isEmpty()) list.addView(U.text(this, "Nessuna persona scelta: con «Fatto» nessuno è tra i preferiti, salvo i servizi e le chiamate ripetute.", 15, U.MUTED, false));
             for (final Rules.Person p : chosen.values()) {
                 list.addView(U.label(this, p.name));
-                LinearLayout chips = U.row(this);
+                ViewGroup chips = M.flow(this); // 0.29: i chip vanno a capo invece di schiacciarsi
                 for (final String code : CODES) {
                     final boolean on = p.apps.contains(code);
-                    TextView t = U.text(this, Rules.appName(code), 14, on ? U.BG : U.INK, false);
+                    TextView t = U.text(this, Rules.appName(code), 14, U.INK, false);
                     t.setGravity(Gravity.CENTER);
-                    t.setMinHeight(U.dp(this, 44));
-                    t.setPadding(U.dp(this, 12), 0, U.dp(this, 12), 0);
-                    if (on) M.chipOn(t, 20); else Press.chip(t, U.BG, U.BORDER, 20);
-                    AppIcons.beside(t, AppIcons.pkgOfCode(this, code), on ? U.BG : U.INK); // 0.13: dove si sceglie, icona e nome
+                    t.setMinHeight(U.dp(this, Tokens.TOUCH_MIN));
+                    t.setPadding(U.dp(this, 14), 0, U.dp(this, 14), 0);
+                    if (on) M.chipOn(t, 24); else Press.chip(t, U.BG, U.BORDER, 24);
+                    AppIcons.beside(t, AppIcons.pkgOfCode(this, code), U.INK);
+                    t.setContentDescription(Rules.appName(code) + (on ? ", scelto" : ", non scelto")); // 0.13: dove si sceglie, icona e nome
                     t.setOnClickListener(new View.OnClickListener() {
                         public void onClick(View v) {
                             if (on) { if (p.apps.size() > 1) p.apps.remove(code); else U.toast(PeopleActivity.this, "Almeno un'app"); }
@@ -197,14 +198,12 @@ public class PeopleActivity extends PageActivity {
                             renderList();
                         }
                     });
-                    LinearLayout.LayoutParams lp = U.wrap();
-                    lp.rightMargin = U.dp(this, 6);
-                    chips.addView(t, lp);
+                    chips.addView(t, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                 }
                 list.addView(chips, U.full());
                 if (p.target.length() > 0) {
-                    TextView num = U.text(this, p.target, 12, U.MUTED, false);
-                    num.setPadding(0, U.dp(this, 4), 0, U.dp(this, 4));
+                    TextView num = U.text(this, p.target, 13, U.MUTED, false);
+                    num.setPadding(0, U.dp(this, 6), 0, U.dp(this, 4));
                     list.addView(num);
                 }
             }

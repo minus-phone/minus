@@ -86,10 +86,10 @@ public class SelectorActivity extends PageActivity implements Scegli.Host {
         c.setGravity(Gravity.CENTER);
         c.setMinimumHeight(U.dp(this, 52));
         if (on) M.chipOn(c, 14); else Press.chip(c, U.BG, U.BORDER, 14);
-        TextView t = U.text(this, title, 15, on ? U.BG : U.INK, true);
+        TextView t = U.text(this, title, 15, U.INK, true);
         t.setGravity(Gravity.CENTER);
         c.addView(t);
-        TextView s = U.text(this, sub, 12, on ? U.BG : U.MUTED, false);
+        TextView s = U.text(this, sub, 13, on ? U.INK : U.MUTED, false);
         s.setGravity(Gravity.CENTER);
         c.addView(s);
         c.setContentDescription(Rules.appName(code) + ": " + title + (on ? ", scelto" : ""));
