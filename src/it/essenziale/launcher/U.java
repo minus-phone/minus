@@ -763,6 +763,18 @@ public final class U {
         }
     }
 
+    /** 0.29: per avere una risposta (la finestra dei file di Android). */
+    public static boolean start(Activity a, Intent i, int req) {
+        try {
+            a.startActivityForResult(i, req);
+            return true;
+        } catch (ActivityNotFoundException e) {
+            return false;
+        } catch (SecurityException e) {
+            return false;
+        }
+    }
+
     public static boolean start(Context c, Intent i) {
         try {
             if (!(c instanceof Activity)) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);

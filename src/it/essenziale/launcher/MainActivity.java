@@ -323,6 +323,7 @@ public class MainActivity extends BaseActivity implements Store.Listener {
         observer = U.calendarObserver(new Runnable() { public void run() { buildToday(); buildTomorrow(); } });
         // 0.6: al primo avvio l'onboarding chiede i permessi nel passo che li usa
         // 0.13.5: se la configurazione è già aperta (sei diventata home a metà), torna quella, non una nuova da capo
+        if (Copia.trialActive(this) && !OnboardingActivity.running) Copia.endTrial(this); // 0.29: una prova interrotta: torna tutto com'era
         if (Onboarding.firstRun(this)) OnboardingActivity.bringBack(this);
         else if (!U.hasCalendar(this)) requestPermissions(new String[]{android.Manifest.permission.READ_CALENDAR}, REQ_CAL);
     }

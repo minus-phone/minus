@@ -185,8 +185,12 @@ public class OnboardingActivity extends PageActivity {
     @Override
     public void finish() {
         running = false; // prima che la home riprenda, sennò la riporterebbe davanti
+        if (Copia.trialActive(this)) Copia.endTrial(this); // 0.29: fine della prova da zero, torna tutto com'era
         super.finish();
     }
+
+    /** La stella in rubrica ai preferiti; non durante «Prova il primo avvio da zero» (la rubrica non si tocca). */
+    private void star() { if (!Copia.trialActive(this)) Stars.starAlways(this); }
 
     @Override
     protected void onDestroy() {
@@ -407,7 +411,7 @@ public class OnboardingActivity extends PageActivity {
         calSub = false;
         usageDenied = false;
         int s = step();
-        if (s == PEOPLE) Stars.starAlways(this); // 0.24: chi conta prende la stella in rubrica
+        if (s == PEOPLE) star(); // 0.24: chi conta prende la stella in rubrica
         if (onlyStep) { finish(); return; }
         if (idx >= path.length - 1) { endFlow(); return; }
         if (s == QUANTO && onlyGoal == null) {
@@ -449,7 +453,7 @@ public class OnboardingActivity extends PageActivity {
         usageDenied = false;
         if (idx == 0 && hadSplash && !splash) { splash = true; showStep(); return; } // da A1 si torna allo splash
         if (idx == 0) { finish(); return; }
-        if (step() == PEOPLE) Stars.starAlways(this);
+        if (step() == PEOPLE) star();
         idx--;
         showStep();
     }
@@ -991,7 +995,7 @@ public class OnboardingActivity extends PageActivity {
         primary("Avanti", new Runnable() {
             public void run() {
                 if (!U.prefs(OnboardingActivity.this).contains(SearchActivity.K_PORTATA)) SearchActivity.savePortata(OnboardingActivity.this, portataSel);
-                Stars.starAlways(OnboardingActivity.this);
+                star();
                 Onboarding.seen(OnboardingActivity.this, "portata");
                 next();
             }
