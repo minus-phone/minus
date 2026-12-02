@@ -85,7 +85,7 @@ final class Aspetto {
         tx.addView(U.text(a, "Schermata di blocco −minus", 16, U.INK, on));
         tx.addView(U.text(a, Impost.lockSub(on), 13, U.MUTED, false));
         r.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        r.addView(U.toggle(a, on, "settings:lock"), new LinearLayout.LayoutParams(U.dp(a, 44), U.dp(a, 26)));
+        r.addView(U.toggle(a, on, "settings:lock"), new LinearLayout.LayoutParams(U.dp(a, 52), U.dp(a, 32)));
         r.setContentDescription("Schermata di blocco −minus, interruttore, " + (on ? "acceso" : "spento"));
         PressB.row(r);
         r.setOnClickListener(new View.OnClickListener() {

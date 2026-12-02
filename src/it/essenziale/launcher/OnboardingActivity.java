@@ -762,7 +762,7 @@ public class OnboardingActivity extends PageActivity {
         tx.addView(U.text(this, title, 15, U.INK, Boolean.TRUE.equals(toggle))); // 0.16: grassetto se acceso
         if (subtitle != null) tx.addView(U.text(this, subtitle, 12, U.MUTED, false));
         row.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        if (toggle != null) row.addView(U.toggle(this, toggle, "onb:" + title), new LinearLayout.LayoutParams(U.dp(this, 44), U.dp(this, 26))); // 0.21: il pallino scorre
+        if (toggle != null) row.addView(U.toggle(this, toggle, "onb:" + title), new LinearLayout.LayoutParams(U.dp(this, 52), U.dp(this, 32))); // 0.21: il pallino scorre
         else if (right != null) {
             TextView rt = U.text(this, right, 14, U.INK, false);
             rt.setPadding(U.dp(this, 10), 0, 0, 0);

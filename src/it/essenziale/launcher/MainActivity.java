@@ -242,20 +242,17 @@ public class MainActivity extends BaseActivity implements Store.Listener {
         LinearLayout add = U.row(this);
         add.setMinimumHeight(U.dp(this, 48));
         add.setPadding(U.dp(this, 10), 0, U.dp(this, 10), 0);
-        Press.dashed(add, 8, 1.5f, 5, 4, U.BORDER); // 0.20: premuto, il bordo scurisce (il tratteggio non si muove)
+        Press.box(add, U.CHIP, 0, 24, U.BADGE); // 0.29 (design system): pulsante tonale, non più tratteggiato
         LinearLayout addBoxWrap = U.row(this);
         addBoxWrap.setMinimumWidth(U.dp(this, 30));
         TextView addBox = U.text(this, "+", 14, U.MUTED, false);
         addBox.setGravity(Gravity.CENTER);
         addBox.setIncludeFontPadding(false);
-        android.graphics.drawable.GradientDrawable addBoxBg = new android.graphics.drawable.GradientDrawable();
-        addBoxBg.setColor(0);
-        addBoxBg.setCornerRadius(U.dp(this, 4));
-        addBoxBg.setStroke(U.dp(this, 1.5f), U.MUTED, U.dp(this, 3), U.dp(this, 2));
-        addBox.setBackground(addBoxBg);
-        addBoxWrap.addView(addBox, new LinearLayout.LayoutParams(U.dp(this, 18), U.dp(this, 18)));
+        android.widget.ImageView plus = Ic.view(this, "ic_aggiungi", U.INK, 20);
+        if (plus != null) addBoxWrap.addView(plus, new LinearLayout.LayoutParams(U.dp(this, 20), U.dp(this, 20)));
+        else addBoxWrap.addView(addBox, new LinearLayout.LayoutParams(U.dp(this, 18), U.dp(this, 18)));
         add.addView(addBoxWrap);
-        add.addView(U.text(this, "Nuovo", 16, U.INK, false));
+        add.addView(U.text(this, "Nuovo", 14, U.INK, true));
         add.setContentDescription("Nuovo task o impegno");
         add.setClickable(true);
         add.setOnClickListener(new View.OnClickListener() {
@@ -265,10 +262,11 @@ public class MainActivity extends BaseActivity implements Store.Listener {
                 startActivity(i);
             }
         });
-        LinearLayout.LayoutParams alp = U.full();
+        add.setPadding(U.dp(this, 16), 0, U.dp(this, 20), 0);
+        LinearLayout.LayoutParams alp = U.wrap(); // 0.29: un pulsante tonale piccolo, a destra, sopra la barra
         alp.topMargin = U.dp(this, 8);
-        alp.leftMargin = U.dp(this, 10); // la casella «+» sta in colonna con le caselle dei task (20 dp di pagina - 10 dp)
-        alp.rightMargin = U.dp(this, 10);
+        alp.rightMargin = U.dp(this, 16);
+        alp.gravity = Gravity.END;
         root.addView(add, alp);
 
         // Barra in basso
@@ -276,13 +274,13 @@ public class MainActivity extends BaseActivity implements Store.Listener {
         bar.setPadding(0, U.dp(this, 12), 0, 0);
         bar.addView(Telefono.button(this), Telefono.buttonLp(this)); // 0.19 (Evolutiva 014): il telefono a sinistra della ricerca
         final LinearLayout field = U.row(this);
-        Press.box(field, U.BG, U.INK, 28, U.CHIP).ring(28, MotionLogic.ALONE_DP); // 0.20: premuta, la barra prende il colore dei chip; 0.21: e un alone esterno di 8 dp
+        Press.box(field, U.CHIP, 0, 28, U.BADGE).ring(28, MotionLogic.ALONE_DP); // 0.29 (design system): superficie tonale, senza contorno; premuta si scurisce
         field.setPadding(U.dp(this, 22), U.dp(this, 6), U.dp(this, 6), U.dp(this, 6));
         query = new TextView(this);
         query.setHint("Cerca o chiedi");
-        query.setHintTextColor(U.HINT);
+        query.setHintTextColor(U.MUTED); // 0.29: su surface-2 il segnaposto è ink-muted
         query.setTextColor(U.INK);
-        query.setTextSize(17);
+        query.setTextSize(16);
         query.setTypeface(U.SANS);
         query.setBackground(null);
         query.setSingleLine(true);
@@ -710,11 +708,13 @@ public class MainActivity extends BaseActivity implements Store.Listener {
         List<U.Event> ev = new java.util.ArrayList<U.Event>();
         for (U.Event e : all) if (!e.allDay && e.end >= now) ev.add(e); // 0.17: tutto il giorno sta accanto alla data
         boolean nextMarked = false;
+        LinearLayout evCard = dayCard(); // 0.29 (design system): gli impegni in una scheda surface-1
         for (U.Event e : ev) {
             boolean isNext = !nextMarked && !e.allDay;
             if (isNext) nextMarked = true;
-            today.addView(eventRow(e, isNext, false, 16));
+            evCard.addView(eventRow(e, isNext, false, 16));
         }
+        if (!ev.isEmpty()) today.addView(evCard);
         // 0.15: prima i task da fare, nell'ordine scelto; i completati sbiaditi fino allo sblocco successivo,
         // oppure, da 3 in su, tutti in un elenco chiuso «n task completati» che resta
         // E001: «TASK» in ordine di scadenza: urgenti di oggi, oggi, urgenti della settimana, scaduti, senza scadenza
@@ -725,19 +725,14 @@ public class MainActivity extends BaseActivity implements Store.Listener {
         // 0.20: un task appena spuntato si è chiuso e non ricompare tra i da fare; da 3 completati in su restano nell'elenco chiuso
         if (!Ordine.accordion(doneToday.size())) for (int i = doneToday.size() - 1; i >= 0; i--) if (hiddenDone.contains(doneToday.get(i).id)) doneToday.remove(i);
         if (!todo.isEmpty() || !doneToday.isEmpty()) {
-            if (!ev.isEmpty()) {
-                View line = new View(this); // una linea piena separa gli eventi dai task
-                line.setBackgroundColor(U.LINE);
-                LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, U.dp(this, 1)));
-                llp.topMargin = U.dp(this, 12);
-                today.addView(line, llp);
-            }
             TextView th = U.label(this, "Task");
             taskHead = th;
             th.setTextSize(12 * U.textScale);
-            th.setPadding(0, U.dp(this, 12), 0, U.dp(this, 2));
+            th.setPadding(0, U.dp(this, Tokens.SPACE_5), 0, U.dp(this, Tokens.SPACE_2));
             today.addView(th);
         }
+        LinearLayout taskCard = dayCard(); // 0.29: i task in una seconda scheda
+        if (!todo.isEmpty() || !doneToday.isEmpty()) today.addView(taskCard);
         boolean anyToday = false, split = false;
         int urgentToday = 0;
         String lastHead = null;
@@ -752,14 +747,14 @@ public class MainActivity extends BaseActivity implements Store.Listener {
                     line.setBackgroundColor(U.LINE);
                     LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(U.dp(this, 64), Math.max(1, U.dp(this, 1)));
                     llp.setMargins(U.dp(this, 30), U.dp(this, 4), 0, 0);
-                    today.addView(line, llp);
+                    taskCard.addView(line, llp);
                 }
                 TextView h = U.text(this, hd, 12, U.MUTED, false);
                 int st = g == Urgenti.URG_WEEK ? android.graphics.Typeface.BOLD : g == Urgenti.OVERDUE ? android.graphics.Typeface.BOLD_ITALIC : android.graphics.Typeface.NORMAL;
                 h.setTypeface(android.graphics.Typeface.create(h.getTypeface(), st));
                 h.setPadding(0, U.dp(this, 10), 0, 0);
                 U.heading(h);
-                today.addView(h);
+                taskCard.addView(h);
             }
             lastHead = hd;
             if (Urgenti.isToday(g)) anyToday = true;
@@ -769,18 +764,18 @@ public class MainActivity extends BaseActivity implements Store.Listener {
                 line.setBackgroundColor(U.LINE);
                 LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, U.dp(this, 1)));
                 llp.setMargins(U.dp(this, 30), U.dp(this, 4), 0, U.dp(this, 4));
-                today.addView(line, llp);
+                taskCard.addView(line, llp);
             }
             if (g == Urgenti.URG_TODAY) urgentToday++;
             List<Tasks.Task> same = new java.util.ArrayList<Tasks.Task>();
             for (Tasks.Task x : todo) if (Tasks.group(x) == g) same.add(x);
-            today.addView(taskRow(t, 16, false, same));
+            taskCard.addView(taskRow(t, 16, false, same));
         }
         String many = Urgenti.tooMany(urgentToday);
         if (many != null) {
             TextView m = U.text(this, many, 13, U.MUTED, false);
             m.setPadding(0, U.dp(this, 6), 0, U.dp(this, 6));
-            today.addView(m);
+            taskCard.addView(m);
         }
         long lastUnlock = Tasks.lastUnlock(this), midnight = U.startOfDay(0);
         boolean acc = Ordine.accordion(doneToday.size());
@@ -793,13 +788,25 @@ public class MainActivity extends BaseActivity implements Store.Listener {
             Press.link(head, U.MUTED);
             head.setContentDescription(Ordine.accordionTitle(doneToday.size()) + (doneOpen ? ", aperto. Tocca per chiudere" : ", chiuso. Tocca per aprire"));
             head.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { doneOpen = !doneOpen; buildToday(); } });
-            today.addView(head, U.full());
-            if (doneOpen) for (Tasks.Task t : doneToday) today.addView(taskRow(t, 15, false, null));
+            taskCard.addView(head, U.full());
+            if (doneOpen) for (Tasks.Task t : doneToday) taskCard.addView(taskRow(t, 15, false, null));
         } else for (Tasks.Task t : doneToday)
-            if (Ordine.doneVisibleInHome(t.doneAt, lastUnlock, midnight, doneToday.size())) { today.addView(taskRow(t, 16, false, null)); doneShown++; }
+            if (Ordine.doneVisibleInHome(t.doneAt, lastUnlock, midnight, doneToday.size())) { taskCard.addView(taskRow(t, 16, false, null)); doneShown++; }
         todayEmpty = ev.isEmpty() && todo.isEmpty() && doneShown == 0;
         if (todayEmpty && U.hasCalendar(this))
             today.addView(U.text(this, all.isEmpty() ? "Niente in programma oggi" : "Niente più in programma oggi", 16, U.MUTED, false));
+    }
+
+    /** 0.29 (design system): la scheda della giornata, surface-1 con raggio radius-lg; i bordi della pagina restano 20 dp. */
+    private LinearLayout dayCard() {
+        LinearLayout c = U.col(this);
+        c.setBackground(U.box(this, U.SURFACE, 0, Tokens.RADIUS_LG));
+        c.setPadding(U.dp(this, Tokens.SPACE_4), U.dp(this, Tokens.SPACE_2), U.dp(this, Tokens.SPACE_4), U.dp(this, Tokens.SPACE_2));
+        LinearLayout.LayoutParams lp = U.full();
+        lp.leftMargin = -U.dp(this, 4);
+        lp.rightMargin = -U.dp(this, 4);
+        c.setLayoutParams(lp);
+        return c;
     }
 
     /** E002: «È l'ora di staccare» con «Va bene» e «Ancora 15 min»; dopo «Va bene» resta il solo consiglio. */
@@ -809,7 +816,7 @@ public class MainActivity extends BaseActivity implements Store.Listener {
         if (!pending && tip == null) return null;
         LinearLayout c = U.col(this);
         c.setPadding(U.dp(this, 16), U.dp(this, 14), U.dp(this, 16), U.dp(this, 14));
-        c.setBackground(U.box(this, U.SURFACE, U.LINE, 14));
+        c.setBackground(U.box(this, U.SURFACE, 0, Tokens.RADIUS_LG)); // 0.29: scheda senza bordo
         if (pending) {
             TextView t = U.text(this, "È l'ora di staccare", 20, U.INK, false);
             t.setTypeface(U.SERIF_M);

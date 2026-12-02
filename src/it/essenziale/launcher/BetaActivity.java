@@ -71,7 +71,7 @@ public class BetaActivity extends PageActivity {
         tx.addView(U.text(this, "Registro per la beta", 16, U.INK, false));
         tx.addView(U.text(this, on ? sinceText() : "Spento · non conta niente", 13, U.MUTED, false));
         r.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        r.addView(U.toggle(this, on, "beta:on"), new LinearLayout.LayoutParams(U.dp(this, 44), U.dp(this, 26))); // 0.21: il pallino scorre
+        r.addView(U.toggle(this, on, "beta:on"), new LinearLayout.LayoutParams(U.dp(this, 52), U.dp(this, 32))); // 0.21: il pallino scorre
         r.setContentDescription("Registro per la beta, " + (on ? "acceso" : "spento"));
         PressB.row(r); // 0.21: riga senza bordo: si scurisce il fondo
         r.setOnClickListener(new View.OnClickListener() {

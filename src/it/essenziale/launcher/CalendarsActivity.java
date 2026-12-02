@@ -75,7 +75,7 @@ public class CalendarsActivity extends PageActivity {
             if (!r.sync) note = (note.length() > 0 ? note + " · " : "") + "Non sincronizzato";
             if (note.length() > 0) tx.addView(U.text(this, note, 12, U.MUTED, false));
             row.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            row.addView(U.toggle(this, on, "cal:" + r.id), new LinearLayout.LayoutParams(U.dp(this, 44), U.dp(this, 26))); // 0.21: lo stesso interruttore di Impostazioni: il pallino scorre
+            row.addView(U.toggle(this, on, "cal:" + r.id), new LinearLayout.LayoutParams(U.dp(this, 52), U.dp(this, 32))); // 0.21: lo stesso interruttore di Impostazioni: il pallino scorre
             row.setContentDescription(r.name + (on ? ", mostrato" : ", nascosto"));
             row.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) {

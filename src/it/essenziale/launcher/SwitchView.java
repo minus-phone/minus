@@ -12,7 +12,7 @@ import java.util.Map;
 
 /**
  * Evolutiva 016 · l'interruttore delle impostazioni: il pallino scorre in BASE (decelera), il colore della pista
- * si scioglie in RAPIDO. Stesse misure e colori di prima (pallino 20 dp, margine 3 dp). Con «Rimuovi animazioni»
+ * si scioglie in RAPIDO. 0.29: disegno del design system (52 x 32, pallino 16 → 24). Con «Rimuovi animazioni»
  * il pallino è immediato e la pista cambia in 80 ms. Non ha stato proprio: lo disegna chi lo costruisce; per
  * animare dopo che la pagina si è ridisegnata, si ricorda l'ultimo stato per chiave (la stessa riga, lo stesso interruttore).
  */
@@ -68,12 +68,24 @@ final class SwitchView extends View {
 
     @Override
     protected void onDraw(Canvas cv) {
-        float w = getWidth(), h = getHeight();
-        track.setColor(MotionLogic.mix(off, on, trackPos));
+        // 0.29 (design system): spento, pista vuota con bordo outline da 2 dp e pallino da 16/32 dell'altezza;
+        // acceso, pista ink piena e pallino on-ink da 24/32. Movimento e durate di Evolutiva 016.
+        float w = getWidth(), h = getHeight(), sw = U.dp(getContext(), 2);
+        r.set(sw / 2f, sw / 2f, w - sw / 2f, h - sw / 2f);
+        track.setStyle(Paint.Style.STROKE);
+        track.setStrokeWidth(sw);
+        track.setColor(off);
+        track.setAlpha(Math.round(255 * (1f - trackPos)));
+        cv.drawRoundRect(r, h / 2f, h / 2f, track);
+        track.setStyle(Paint.Style.FILL);
+        track.setColor(on);
+        track.setAlpha(Math.round(255 * trackPos));
         r.set(0, 0, w, h);
         cv.drawRoundRect(r, h / 2f, h / 2f, track);
-        float travel = Math.max(0f, w - 2 * m - d);
-        float cx = m + d / 2f + travel * knobPos, cy = h / 2f;
-        cv.drawCircle(cx, cy, d / 2f, knob);
+        float dOff = h * 16f / 32f, dOn = h * 24f / 32f, dd = dOff + (dOn - dOff) * knobPos;
+        float left = h / 2f, right = w - h / 2f;
+        float cx = left + (right - left) * knobPos, cy = h / 2f;
+        knob.setColor(MotionLogic.mix(off, U.BG, trackPos));
+        cv.drawCircle(cx, cy, dd / 2f, knob);
     }
 }

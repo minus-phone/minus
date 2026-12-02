@@ -67,6 +67,7 @@ public class SettingsActivity extends PageActivity {
             case MORE: more(); break;
             default: main();
         }
+        M.groupRows(this, body); // 0.29: le righe in gruppi tonali arrotondati
     }
 
     // ---------- 198 · Radice ----------
@@ -556,7 +557,7 @@ public class SettingsActivity extends PageActivity {
         }
         r.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { action.run(); } });
         body.addView(r, U.full());
-        body.addView(U.divider(this));
+        body.addView(M.rowDivider(this));
     }
 
     /** 0.12: interruttore legato a una preferenza, con «Annulla». */
@@ -602,7 +603,7 @@ public class SettingsActivity extends PageActivity {
         lp.topMargin = U.dp(this, 8);
         r.addView(seg, lp);
         body.addView(r, U.full());
-        body.addView(U.divider(this));
+        body.addView(M.rowDivider(this));
     }
 
     private void toggle(String title, String sub, boolean on, final Runnable action) { toggle(title, sub, on, title, action); }
@@ -616,12 +617,12 @@ public class SettingsActivity extends PageActivity {
         tx.addView(U.text(this, title, 16, U.INK, on)); // 0.16: grassetto se acceso
         if (sub != null) tx.addView(U.text(this, sub, 13, U.MUTED, false));
         r.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        r.addView(U.toggle(this, on, "settings:" + key), new LinearLayout.LayoutParams(U.dp(this, 44), U.dp(this, 26)));
+        r.addView(U.toggle(this, on, "settings:" + key), new LinearLayout.LayoutParams(U.dp(this, 52), U.dp(this, 32)));
         r.setContentDescription(title + ", interruttore, " + (on ? "acceso" : "spento"));
         PressB.row(r); // 0.20: tutta la riga prende lo stato premuto; 0.21: almeno 240 ms
         r.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { Motion.scatto(v); action.run(); } }); // lo stesso scatto, acceso o spento
         body.addView(r, U.full());
-        body.addView(U.divider(this));
+        body.addView(M.rowDivider(this));
     }
 
     private void perm(String title, String sub, boolean done, final Runnable action) {

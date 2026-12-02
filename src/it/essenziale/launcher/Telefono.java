@@ -73,8 +73,7 @@ final class Telefono {
         Icon b = new Icon(a);
         GradientDrawable g = new GradientDrawable();
         g.setShape(GradientDrawable.OVAL);
-        g.setColor(android.graphics.Color.TRANSPARENT);
-        g.setStroke(Math.max(1, U.dp(a, 1)), U.INK);
+        g.setColor(U.CHIP); // 0.29 (design system): pulsante icona tonale, senza contorno
         Press.circle(b, g); // 0.21: nessun movimento dell'icona (sta sotto il dito): premuto, compare l'alone esterno di 8 dp
         b.setClickable(true);
         b.setFocusable(true);
@@ -93,7 +92,7 @@ final class Telefono {
     }
 
     static LinearLayout.LayoutParams buttonLp(Context c) {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(U.dp(c, 62), U.dp(c, 62));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(U.dp(c, 56), U.dp(c, 56)); // 0.29: alto come la barra
         lp.rightMargin = U.dp(c, 8);
         lp.gravity = Gravity.CENTER_VERTICAL;
         return lp;

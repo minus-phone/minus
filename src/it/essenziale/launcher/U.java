@@ -149,9 +149,9 @@ public final class U {
     }
 
     public static TextView label(Context c, String s) {
-        TextView t = text(c, s.toUpperCase(Locale.ITALY), 12, MUTED, false);
+        TextView t = text(c, s.toUpperCase(Locale.ITALY), 12, MUTED, true); // 0.29: «overline», in grassetto
         t.setLetterSpacing(0.06f);
-        t.setPadding(0, dp(c, 14), 0, dp(c, 4));
+        t.setPadding(0, dp(c, Tokens.SPACE_6), 0, dp(c, Tokens.SPACE_2));
         return t;
     }
 
@@ -198,15 +198,23 @@ public final class U {
         root.setPadding(dp(a, 20), dp(a, 16), dp(a, 20), dp(a, 16));
         // 0.6: la freccia dice dove torna (dalle aree di Impostazioni, il nome dell'area)
         String bl = a.getIntent() == null ? null : a.getIntent().getStringExtra("back");
-        TextView back = text(a, "‹  " + (bl == null ? "Home" : bl), 16, INK, false);
-        back.setMinHeight(dp(a, 44));
-        back.setGravity(Gravity.CENTER_VERTICAL);
-        back.setPadding(0, 0, dp(a, 12), 0);
-        PressB.link(back); // 0.21: «‹ Home» è un link: premuto, anello di 6 dp e testo a pieno inchiostro
+        // 0.29 (design system): la freccia è un'icona da 48 dp con l'etichetta «Torna a …»; il titolo grande sotto
+        android.widget.ImageView back = Ic.view(a, "ic_indietro", INK, 24);
+        if (back == null) back = new android.widget.ImageView(a);
+        int bp = dp(a, (Tokens.TOUCH_MIN - 24) / 2f);
+        back.setPadding(bp, bp, bp, bp);
+        back.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        back.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        back.setContentDescription("Torna a " + (bl == null ? "Home" : bl));
+        back.setClickable(true);
+        back.setFocusable(true);
+        Press.icon(back, null);
         back.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { a.finish(); }
         });
-        root.addView(back, wrap());
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(dp(a, Tokens.TOUCH_MIN), dp(a, Tokens.TOUCH_MIN));
+        blp.leftMargin = -dp(a, 12);
+        root.addView(back, blp);
         TextView t = title(a, title, 28, INK);
         t.setPadding(0, dp(a, 4), 0, dp(a, 6));
         root.addView(t);
@@ -961,8 +969,8 @@ public final class U {
         TextView b = text(c, done ? "✓" : "", 12, done ? BG : color, true);
         b.setGravity(Gravity.CENTER);
         GradientDrawable g = new GradientDrawable();
-        g.setCornerRadius(dp(c, 4));
-        g.setStroke(dp(c, 1.5f), color);
+        g.setCornerRadius(dp(c, 6)); // 0.29 (design system): casella con raggio 6 e bordo da 2 dp
+        g.setStroke(dp(c, 2), done ? color : (color == INK ? BORDER : color));
         g.setColor(done ? color : 0);
         b.setBackground(g);
         return b;
