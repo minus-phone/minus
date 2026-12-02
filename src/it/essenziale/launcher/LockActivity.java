@@ -122,7 +122,7 @@ public class LockActivity extends Activity {
         // Torcia · Sblocca · Fotocamera
         LinearLayout actions = U.row(this);
         // 0.21: torcia e fotocamera sono icone (tratto 1,5 su 24, ON_DARK), bersaglio 48 dp, alone di 56 dp chiaro da premute
-        torchBg = U.box(this, 0xFF2A2A28, 0, 24);
+        torchBg = U.box(this, 0xFF34332F, 0, 24);
         torchBtn = iconButton("ic_torcia", "Torcia, spenta", torchBg);
         torchBtn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { toggleTorch(); } });
         LinearLayout.LayoutParams tbl = new LinearLayout.LayoutParams(U.dp(this, 48), U.dp(this, 48));
@@ -134,7 +134,7 @@ public class LockActivity extends Activity {
         Press.rowOnDark(unlock); // 0.21: borderless, solo il fondo si schiarisce
         unlock.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { unlockThen((Intent) null); } });
         actions.addView(unlock, new LinearLayout.LayoutParams(0, U.dp(this, 64), 1f));
-        android.widget.ImageView cam = iconButton("ic_fotocamera", "Fotocamera", U.box(this, 0xFF2A2A28, 0, 24));
+        android.widget.ImageView cam = iconButton("ic_fotocamera", "Fotocamera", U.box(this, 0xFF34332F, 0, 24));
         cam.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { camera(); } });
         LinearLayout.LayoutParams cbl = new LinearLayout.LayoutParams(U.dp(this, 48), U.dp(this, 48));
         cbl.setMargins(U.dp(this, 8), U.dp(this, 8), U.dp(this, 8), U.dp(this, 8));
@@ -245,7 +245,7 @@ public class LockActivity extends Activity {
         List<U.Event> all = U.events(this, U.startOfDay(0), U.startOfDay(1));
         for (U.Event e : all) if (!e.allDay && e.end >= now) ev.add(e);
         dateChips.removeAllViews();
-        View chips = U.allDayChips(this, all, U.ON_DARK, 0xFF2A2A28, false);
+        View chips = U.allDayChips(this, all, U.ON_DARK, 0xFF34332F, false);
         if (chips != null) dateChips.addView(chips, U.full());
         dateChips.setVisibility(chips != null ? View.VISIBLE : View.GONE);
         List<Tasks.Task> tasks = Tasks.forToday(this, false, false);
@@ -273,7 +273,7 @@ public class LockActivity extends Activity {
             next.addView(MainActivity.dayRow(this, "Domani · " + U.dayLabel(U.startOfDay(1)), alTomorrow, U.ON_DARK_MUTED, U.ON_DARK,
                     null), U.full());
             // 0.25: come oggi, gli eventi di tutto il giorno vanno sotto la riga di Domani, sopra quelli con l'ora
-            View tomChips = U.allDayChips(this, tomAll, U.ON_DARK, 0xFF2A2A28, false);
+            View tomChips = U.allDayChips(this, tomAll, U.ON_DARK, 0xFF34332F, false);
             if (tomChips != null) next.addView(tomChips, U.full());
             if (tomAll.isEmpty()) next.addView(U.text(this, "Niente in programma", 16, U.ON_DARK_MUTED, false));
             for (int i = 0; i < tom.size() && i < room; i++) next.addView(eventRow(tom.get(i), false));
@@ -431,7 +431,7 @@ public class LockActivity extends Activity {
             ((CameraManager) getSystemService(CAMERA_SERVICE)).setTorchMode(torchId, on);
             torchOn = on;
             torchBtn.setColorFilter(on ? U.DARK : U.ON_DARK, android.graphics.PorterDuff.Mode.SRC_IN);
-            torchBg.setColor(on ? U.ON_DARK : 0xFF2A2A28);
+            torchBg.setColor(on ? U.ON_DARK : 0xFF34332F);
             torchBtn.invalidate();
             torchBtn.setContentDescription(on ? "Torcia, accesa" : "Torcia, spenta");
         } catch (Exception e) {
@@ -458,7 +458,7 @@ public class LockActivity extends Activity {
             return;
         }
         c.setVisibility(View.VISIBLE);
-        c.setBackground(U.box(this, 0xFF1C1C1A, 0, Tokens.RADIUS_LG));
+        c.setBackground(U.box(this, 0xFF252523, 0, Tokens.RADIUS_LG));
         int h = U.dp(this, Tokens.SPACE_4);
         c.setPadding(h, c == todo ? U.dp(this, 4) : 0, h, U.dp(this, c == todo ? 4 : 12));
     }

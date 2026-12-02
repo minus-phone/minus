@@ -12,9 +12,12 @@ import android.widget.ImageView;
 final class Ic {
     private Ic() {}
 
+    /** 0.29: il pacchetto delle risorse resta questo anche nella build «−minus prova», che cambia solo quello dell'app. */
+    static final String RES = "it.essenziale.launcher";
+
     /** L'icona {@code name} (es. «ic_notte») di {@code sizeDp}, nel colore dato; null se la risorsa non c'è. */
     static ImageView view(Context c, String name, int color, int sizeDp) {
-        int id = c.getResources().getIdentifier(name, "drawable", c.getPackageName());
+        int id = c.getResources().getIdentifier(name, "drawable", RES);
         if (id == 0) return null;
         ImageView v = new ImageView(c);
         v.setImageResource(id);
