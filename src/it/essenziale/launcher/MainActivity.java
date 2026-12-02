@@ -1075,32 +1075,32 @@ public class MainActivity extends BaseActivity implements Store.Listener {
         boolean night = check == 0 && Night.trialOver(this);
         // 0.14 (197): «Da completare» sostituisce «Continua la configurazione»
         java.util.List<String[]> todo = Onboarding.todo(this);
-        setupLine.setVisibility(check > 0 || night || Onboarding.showTodo(this) ? View.VISIBLE : View.GONE);
-        View setupX = setupLine.findViewWithTag("setupX");
-        if (setupX != null) setupX.setVisibility(check > 0 ? View.GONE : View.VISIBLE);
+        // 0.29: la ResumeCard, una cosa alla volta: il controllo, la configurazione a metà, «Da completare». Niente ✕.
+        boolean half = OnboardingActivity.halfway(this) && U.prefs(this).getBoolean(Onboarding.K_DONE, false);
+        setupLine.setVisibility(check > 0 || night || half || Onboarding.showTodo(this) ? View.VISIBLE : View.GONE);
         if (setupLine.getVisibility() == View.VISIBLE) {
-            TextView t = (TextView) setupLine.findViewWithTag("setup");
+            LinearLayout card = (LinearLayout) setupLine;
             String[] when = {"Due settimane", "Un mese", "Tre mesi"};
-            if (check > 0) t.setText(U.brand(when[check - 1] + " con −minus\nCom'è andata? · controllo " + check + " di 3  ›"));
-            else if (night) t.setText("Una settimana di sonno: com'è andata ›");
-            else t.setText(U.brand("Da completare · " + todo.size() + "\n" + todo.get(0)[1] + (todo.size() > 1 ? " e altro" : "") + "  ›"));
+            if (check > 0) M.fillResume(card, "Controllo " + check + " di 3", U.brand(when[check - 1] + " con −minus: com'è andata?"), -1, "Rispondi", null);
+            else if (night) M.fillResume(card, "Una settimana di sonno", "Com'è andata? Il resoconto è pronto.", -1, "Guarda", "Non ora");
+            else if (half) {
+                String prog = OnboardingActivity.halfwayProgress(this);
+                float f = -1;
+                try { String[] pp = prog.split(" di "); f = Integer.parseInt(pp[0]) / (float) Integer.parseInt(pp[1]); } catch (Exception ignored) {}
+                M.fillResume(card, "Configurazione a metà", prog + " · riparti da dove eri", f, "Riprendi", "Lascia così");
+            } else M.fillResume(card, "Da completare", U.brand(todo.get(0)[1] + (todo.size() > 1 ? " e altro" : "")), -1, todo.size() == 1 ? "Completa" : "Vedi", "Non ora");
         }
     }
 
+    /** 0.29: la ResumeCard del design system al posto della riga con la ✕. */
     private View setupRow() {
-        LinearLayout r = U.row(this);
-        r.setMinimumHeight(U.dp(this, 46));
-        r.setPadding(U.dp(this, 14), 0, U.dp(this, 4), 0);
-        r.setBackground(U.box(this, U.SURFACE, U.LINE, 12));
-        TextView t = U.text(this, "Continua la configurazione", 14, U.INK, false);
-        t.setTag("setup");
-        Press.row(t);
-        r.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        t.setOnClickListener(new View.OnClickListener() {
+        LinearLayout r = M.resumeCard(this);
+        r.findViewWithTag("go").setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 int check = Checks.current(MainActivity.this);
                 if (check > 0) startActivity(new Intent(MainActivity.this, CheckActivity.class).putExtra("n", check));
                 else if (Night.trialOver(MainActivity.this)) startActivity(new Intent(MainActivity.this, NightReportActivity.class));
+                else if (OnboardingActivity.halfway(MainActivity.this)) startActivity(new Intent(MainActivity.this, OnboardingActivity.class));
                 else {
                     java.util.List<String[]> todo = Onboarding.todo(MainActivity.this);
                     if (todo.size() == 1) Onboarding.fix(MainActivity.this, todo.get(0)[0]);
@@ -1108,22 +1108,20 @@ public class MainActivity extends BaseActivity implements Store.Listener {
                 }
             }
         });
-        TextView x = U.text(this, "✕", 14, U.MUTED, false);
-        x.setTag("setupX");
-        x.setGravity(Gravity.CENTER);
-        x.setContentDescription("Non mostrare più");
-        Press.icon(x, null);
-        x.setOnClickListener(new View.OnClickListener() {
+        r.findViewWithTag("later").setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 if (Night.trialOver(MainActivity.this)) { Night.closeWeek(MainActivity.this); U.prefs(MainActivity.this).edit().putBoolean(Night.K_REPORT_SEEN, true).putLong(Night.K_TRIAL, 0).apply(); }
+                else if (OnboardingActivity.halfway(MainActivity.this)) OnboardingActivity.clearResume(MainActivity.this); // «Lascia così»: il resto è in Da completare
                 else Onboarding.dismissTodo(MainActivity.this);
                 refreshNotif();
             }
         });
-        r.addView(x, new LinearLayout.LayoutParams(U.dp(this, 44), U.dp(this, 44)));
+        LinearLayout.LayoutParams lp = U.full();
+        r.setLayoutParams(lp);
         r.setVisibility(View.GONE);
         return r;
     }
+
 
     // ---------- Cerca o chiedi ----------
 

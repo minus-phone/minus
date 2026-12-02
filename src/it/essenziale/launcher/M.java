@@ -8,6 +8,7 @@ import android.view.View;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.ImageView;
+import android.view.ViewGroup;
 import android.widget.LinearLayout;
 
 /**
@@ -56,5 +57,77 @@ final class M {
     /** Parametri per la ✕ in una riga: un quadrato da 48 dp. */
     static LinearLayout.LayoutParams touchSquare(Context c) {
         return new LinearLayout.LayoutParams(U.dp(c, Tokens.TOUCH_MIN), U.dp(c, Tokens.TOUCH_MIN));
+    }
+
+    /**
+     * La ResumeCard (design system): in cima alla home, riporta a qualcosa lasciato a metà. Superficie surface-2, raggio
+     * radius-lg, etichetta, una frase, la barra di avanzamento facoltativa, un pulsante primario piccolo e un pulsante
+     * testo. Niente ✕: la seconda azione ha sempre un nome. I pezzi si trovano per tag: over, text, prog, go, later.
+     */
+    static LinearLayout resumeCard(Activity a) {
+        LinearLayout c = U.col(a);
+        c.setPadding(U.dp(a, Tokens.SPACE_4), U.dp(a, Tokens.SPACE_4), U.dp(a, Tokens.SPACE_4), U.dp(a, Tokens.SPACE_2));
+        c.setBackground(U.box(a, U.CHIP, 0, Tokens.RADIUS_LG));
+        android.widget.TextView over = U.label(a, "");
+        over.setPadding(0, 0, 0, U.dp(a, 4));
+        over.setTag("over");
+        c.addView(over);
+        android.widget.TextView text = U.text(a, "", Tokens.BODY_SP, U.INK, false);
+        text.setTag("text");
+        c.addView(text);
+        android.widget.FrameLayout track = new android.widget.FrameLayout(a);
+        track.setTag("prog");
+        track.setBackground(U.box(a, U.SURFACE, 0, 2));
+        View fill = new View(a);
+        fill.setBackground(U.box(a, U.INK, 0, 2));
+        track.addView(fill, new android.widget.FrameLayout.LayoutParams(0, U.dp(a, 4)));
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, U.dp(a, 4));
+        tl.topMargin = U.dp(a, Tokens.SPACE_3);
+        c.addView(track, tl);
+        LinearLayout row = U.row(a);
+        android.widget.TextView go = U.text(a, "", 14, U.BG, true);
+        go.setTag("go");
+        go.setGravity(android.view.Gravity.CENTER);
+        go.setMinHeight(U.dp(a, 40));
+        go.setPadding(U.dp(a, Tokens.SPACE_4), 0, U.dp(a, Tokens.SPACE_4), 0);
+        Press.primary(go, U.INK, 20);
+        LinearLayout.LayoutParams gl = U.wrap();
+        gl.topMargin = U.dp(a, Tokens.SPACE_3);
+        gl.bottomMargin = U.dp(a, 4);
+        row.addView(go, gl);
+        android.widget.TextView later = U.text(a, "", 14, U.INK, true);
+        later.setTag("later");
+        later.setGravity(android.view.Gravity.CENTER);
+        later.setMinHeight(U.dp(a, Tokens.TOUCH_MIN));
+        later.setPadding(U.dp(a, Tokens.SPACE_4), 0, U.dp(a, Tokens.SPACE_4), 0);
+        PressB.link(later);
+        LinearLayout.LayoutParams ll = U.wrap();
+        ll.topMargin = U.dp(a, Tokens.SPACE_2);
+        row.addView(later, ll);
+        c.addView(row);
+        return c;
+    }
+
+    /** Riempie la ResumeCard; {@code progress} tra 0 e 1, o negativo per nasconderla. */
+    static void fillResume(LinearLayout card, String over, CharSequence text, float progress, String go, String later) {
+        ((android.widget.TextView) card.findViewWithTag("over")).setText(over.toUpperCase(java.util.Locale.ITALY));
+        ((android.widget.TextView) card.findViewWithTag("text")).setText(text);
+        final android.widget.FrameLayout track = (android.widget.FrameLayout) card.findViewWithTag("prog");
+        track.setVisibility(progress < 0 ? View.GONE : View.VISIBLE);
+        if (progress >= 0) {
+            final float f = Math.min(1f, progress);
+            track.post(new Runnable() {
+                public void run() {
+                    View fill = track.getChildAt(0);
+                    fill.getLayoutParams().width = Math.round(track.getWidth() * f);
+                    fill.requestLayout();
+                }
+            });
+        }
+        ((android.widget.TextView) card.findViewWithTag("go")).setText(go);
+        android.widget.TextView l = (android.widget.TextView) card.findViewWithTag("later");
+        l.setText(later);
+        l.setVisibility(later == null ? View.GONE : View.VISIBLE);
+        card.setContentDescription(over + ". " + text);
     }
 }

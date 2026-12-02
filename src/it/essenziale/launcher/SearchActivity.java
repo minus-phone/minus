@@ -1165,6 +1165,7 @@ public class SearchActivity extends BaseActivity {
         // impostazioni di −minus
         for (Cerca.Cand s : Cerca.settingCands(q)) {
             final String dest = Cerca.SETTINGS[s.order][2];
+            if ("resume".equals(dest) && !OnboardingActivity.halfway(this)) continue; // 0.29: «Riprendi» solo con la configurazione a metà
             Item it = iconRow(s.key, "ic_impostazioni", s.label, new Runnable() { public void run() { openSetting(dest); } });
             it.q = q;
             ent.put(it.key, it);
@@ -1455,7 +1456,9 @@ public class SearchActivity extends BaseActivity {
             i = new Intent(this, SettingsActivity.class);
             i.putExtra("area", Integer.parseInt(dest.substring(5)));
             i.putExtra("back", "Cerca");
-        } else if ("people".equals(dest)) i = SettingsActivity.peopleIntent(this, "Cerca");
+        } else if ("resume".equals(dest)) i = new Intent(this, OnboardingActivity.class); // 0.29: riparte dal passo esatto
+        else if ("again".equals(dest)) i = new Intent(this, OnboardingActivity.class).putExtra("again", true);
+        else if ("people".equals(dest)) i = SettingsActivity.peopleIntent(this, "Cerca");
         else if ("groups".equals(dest)) i = SettingsActivity.peopleIntent(this, "Cerca").putExtra("tab", 1);
         else if ("servizi".equals(dest)) i = SelectorActivity.intent(this, Scegli.SERVICES, null);
         else if ("waiting".equals(dest)) { i = new Intent(this, ContainerActivity.class); i.putExtra("tab", ContainerActivity.TAB_WAITING); }

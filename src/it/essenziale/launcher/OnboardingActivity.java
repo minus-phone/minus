@@ -36,6 +36,10 @@ public class OnboardingActivity extends PageActivity {
     static final int GOALS = Flusso.GOALS, HOME = Flusso.HOME, APP = Flusso.APP, PEOPLE = Flusso.PEOPLE, SERV = Flusso.SERV,
             PERMS = Flusso.PERMS, DOOM = Flusso.DOOM, SLEEP = Flusso.SLEEP, READY = Flusso.READY;
 
+    // 0.29 (Evolutiva 029): i passi nuovi, dalla logica pura di Avvio
+    static final int QUANTO = Avvio.QUANTO, PREFS = Avvio.PREFS, USAGE = Avvio.USAGE, PILL = Avvio.PILL;
+    static final String K_LEVEL = "onb_livello", K_RESUME = "onb_resume", K_RESUME_IDX = "onb_resume_idx";
+
     private static final int REQ_CAL = 4, REQ_CONTACTS = 3;
 
     /** I sottotitoli brevi di «Di cosa hai bisogno?» (E025 · A1). */
@@ -51,6 +55,10 @@ public class OnboardingActivity extends PageActivity {
     private LinearLayout root, body, foot;
     private LogoView logo; // 0.13: una sola istanza, così l'animazione non riparte
     private final Set<String> chosenGoals = new LinkedHashSet<String>();
+    private boolean simple = false;            // 0.29: «Per ora, solo un telefono più semplice», scelta come le altre
+    private int level = Avvio.LEGGERO;         // 0.29: «Quanto vuoi staccare?»
+    private int savedLevel = -1;               // il livello di prima (Rifai)
+    private int sleepMinutes = -1;             // 0.29: «Ore di sonno» della sera
 
     // stato dei passi
     private boolean askedHome = false, askedCal = false;
@@ -87,6 +95,17 @@ public class OnboardingActivity extends PageActivity {
             // 0.28: nessun obiettivo preselezionato; rifatta, le scelte di oggi sono già spuntate (R1)
             if (U.prefs(this).contains(Onboarding.K_GOALS)) { for (String g : Goals.ALL) if (Goals.on(this, g)) chosenGoals.add(g); }
             else splash = hadSplash = true;
+            savedLevel = U.prefs(this).getInt(K_LEVEL, -1);
+            if (savedLevel >= 0) level = again ? savedLevel : savedLevel;
+            // 0.29: una configurazione interrotta riparte dal passo esatto, con le scelte già fatte
+            if (!again && U.prefs(this).contains(K_RESUME)) {
+                int[] old = Avvio.load(U.prefs(this).getString(K_RESUME, ""));
+                if (old.length > 1) {
+                    splash = hadSplash = false;
+                    path = buildPath();
+                    idx = Math.max(1, Avvio.resumeIndex(old, U.prefs(this).getInt(K_RESUME_IDX, 1), path));
+                }
+            }
         }
         root = U.col(this);
         root.setBackgroundColor(U.BG);
@@ -312,6 +331,7 @@ public class OnboardingActivity extends PageActivity {
      * focus di TalkBack va al titolo del passo. Gli aggiornamenti dello stesso passo (render) non spostano niente.
      */
     private void showStep() {
+        saveResume();
         if (scroll != null) scroll.scrollTo(0, 0);
         render();
         if (scroll != null) scroll.scrollTo(0, 0); // render rifà il contenuto: ancora in cima
@@ -338,7 +358,37 @@ public class OnboardingActivity extends PageActivity {
 
     /** Il percorso intero per gli obiettivi scelti: lo ricalcola con i permessi com'è adesso (la schermata dei due permessi, solo se ne manca uno). */
     private int[] buildPath() {
-        return Flusso.steps(chosenGoals.contains(Goals.NOTIF), chosenGoals.contains(Goals.DOOM), chosenGoals.contains(Goals.SLEEP), Onboarding.permsMissing(this));
+        // 0.29 (Evolutiva 029): il percorso dipende anche dal livello; Notifiche (PERMS) si toglie in next() se i permessi ci sono
+        return Avvio.steps(chosenGoals.contains(Goals.NOTIF), chosenGoals.contains(Goals.DOOM), chosenGoals.contains(Goals.SLEEP),
+                level == Avvio.DA_TE ? Avvio.CONFIGURA : level, Pill.usageGranted(this), Pill.canDraw(this));
+    }
+
+    /** 0.29: dove ripartire se la configurazione si interrompe (a ogni passo mostrato). */
+    private void saveResume() {
+        if (onlyGoal != null || onlyStep || again || splash || idx < 1) return; // Rifai abbandonato: la configurazione c'è già
+        U.prefs(this).edit().putString(K_RESUME, Avvio.save(path)).putInt(K_RESUME_IDX, idx).apply();
+    }
+
+    static void clearResume(android.content.Context c) {
+        U.prefs(c).edit().remove(K_RESUME).remove(K_RESUME_IDX).apply();
+    }
+
+    /** 0.29: la configurazione è a metà (per la scheda in home e «riprendi» nella ricerca). */
+    static boolean halfway(android.content.Context c) { return U.prefs(c).contains(K_RESUME); }
+
+    /** «15 di 19», per la scheda in home. */
+    static String halfwayProgress(android.content.Context c) {
+        int[] p = Avvio.load(U.prefs(c).getString(K_RESUME, ""));
+        return p.length == 0 ? "" : Avvio.progress(p, U.prefs(c).getInt(K_RESUME_IDX, 1));
+    }
+
+    /** «Finisci dopo»: la home funziona già; il resto si riprende dalla scheda in home o da «riprendi» nella ricerca. */
+    private void finishLater() {
+        saveResume();
+        applySilenceNow();
+        U.prefs(this).edit().putInt(K_LEVEL, level).apply();
+        Onboarding.finish(this, "obiettivi");
+        finish();
     }
 
     private static int indexOf(int[] a, int s) {
@@ -360,6 +410,13 @@ public class OnboardingActivity extends PageActivity {
         if (s == PEOPLE) Stars.starAlways(this); // 0.24: chi conta prende la stella in rubrica
         if (onlyStep) { finish(); return; }
         if (idx >= path.length - 1) { endFlow(); return; }
+        if (s == QUANTO && onlyGoal == null) {
+            U.prefs(this).edit().putInt(K_LEVEL, level).apply();
+            path = buildPath();
+            idx = indexOf(path, QUANTO);
+            boolean contacts = Avvio.needsContacts(chosenGoals.contains(Goals.NOTIF), chosenGoals.contains(Goals.SLEEP), level == Avvio.DA_TE ? Avvio.CONFIGURA : level);
+            if (contacts && !Onboarding.hasContacts(this)) askContactsOnce(); // subito dopo il livello
+        }
         int pi = indexOf(path, PERMS);
         if (onlyGoal == null && (pi < 0 || idx < pi)) {
             // prima dei due permessi il percorso si rifà: se nel frattempo li hai dati da Android, la schermata non c'è più
@@ -415,6 +472,11 @@ public class OnboardingActivity extends PageActivity {
      */
     private void prepare() {
         int s = step();
+        if (s == PREFS) {
+            adoptPending = !U.prefs(this).contains(U.K_CONTACTS);
+            maybeAdoptStars();
+            if (portataSel == null) loadPortata();
+        }
         if (s == PEOPLE) {
             adoptPending = !U.prefs(this).contains(U.K_CONTACTS); // gli scelti partono dalle stelle in rubrica, solo la prima volta
             askContactsOnce();
@@ -491,6 +553,10 @@ public class OnboardingActivity extends PageActivity {
             case PERMS: perms(); break;
             case DOOM: doom(); break;
             case SLEEP: sleep(); break;
+            case QUANTO: quanto(); break;
+            case PREFS: prefs(); break;
+            case USAGE: usage(); break;
+            case PILL: pillStep(); break;
             default: ready();
         }
     }
@@ -513,6 +579,7 @@ public class OnboardingActivity extends PageActivity {
      * (tanti quanti i passi) e, nel gruppo Preferiti, il sottocontatore «1 di 3 · App». Pronto dice «Fatto».
      */
     private void header() {
+        if (onlyGoal == null && !onlyStep) { header029(); return; }
         int s = step();
         String group = Flusso.group(path, s);
         LinearLayout h = U.row(this);
@@ -563,6 +630,44 @@ public class OnboardingActivity extends PageActivity {
             r.setContentDescription(Flusso.subCounter(path, s));
             body.addView(r, U.full());
         }
+    }
+
+    /** 0.29 (Evolutiva 029): una barra continua che dice quanto manca e, dal passo 3, «Finisci dopo». */
+    private void header029() {
+        int total = Math.max(1, Avvio.count(path)), pos = step() == READY ? total : Math.max(1, Flusso.position(path, idx));
+        LinearLayout h = U.row(this);
+        h.setMinimumHeight(U.dp(this, Tokens.TOUCH_MIN));
+        android.widget.FrameLayout track = new android.widget.FrameLayout(this);
+        track.setBackground(U.box(this, U.LINE, 0, 2));
+        View fill = new View(this);
+        fill.setBackground(U.box(this, U.INK, 0, 2));
+        track.addView(fill, new android.widget.FrameLayout.LayoutParams(0, U.dp(this, 4)));
+        final View ff = fill;
+        final float frac = pos / (float) total;
+        track.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
+                int w = Math.round((r - l) * frac);
+                if (ff.getLayoutParams().width != w) { ff.getLayoutParams().width = w; ff.requestLayout(); }
+            }
+        });
+        track.setContentDescription("Passo " + pos + " di " + total);
+        track.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        h.addView(track, new LinearLayout.LayoutParams(0, U.dp(this, 4), 1f));
+        if (Avvio.canFinishLater(path, idx) && !again) {
+            TextView later = skipLink();
+            later.setText("Finisci dopo");
+            later.setContentDescription("Finisci dopo: la home funziona già, il resto lo riprendi quando vuoi");
+            later.setTextColor(U.INK);
+            later.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { finishLater(); } });
+            h.addView(later);
+        } else if (canSkip(step())) {
+            TextView skip = skipLink();
+            skip.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { skip(); } });
+            h.addView(skip);
+        }
+        LinearLayout.LayoutParams hlp = U.full();
+        hlp.bottomMargin = U.dp(this, 16);
+        body.addView(h, hlp);
     }
 
     private void title(String s) {
@@ -715,25 +820,24 @@ public class OnboardingActivity extends PageActivity {
     // ---------- E025 · A1 · Di cosa hai bisogno? ----------
 
     private void goals() {
-        title("Di cosa hai bisogno?");
-        TextView st = U.text(this, again ? "Le scelte di oggi sono già fatte: cambia solo quello che vuoi." : "Scegli i tuoi obiettivi per configurare il tuo " + U.NAME + " phone", 15, U.MUTED, false);
+        title("Cosa vuoi cambiare?");
+        TextView st = U.text(this, again ? "Le scelte di oggi sono già fatte: cambia solo quello che vuoi." : "Scegli quello che ti pesa: anche più di uno.", 15, U.MUTED, false);
         st.setPadding(0, 0, 0, U.dp(this, 14));
         body.addView(st);
         for (int i = 0; i < Goals.ALL.length; i++) {
             final String g = Goals.ALL[i];
             final boolean on = chosenGoals.contains(g);
             goalCard(Goals.NAMES[i], A1_SUBS[i], on, new Runnable() {
-                public void run() { if (on) chosenGoals.remove(g); else chosenGoals.add(g); render(); }
+                public void run() { if (on) chosenGoals.remove(g); else { chosenGoals.add(g); simple = false; } render(); }
             });
         }
-        // la scorciatoia: «Per ora voglio solo un telefono più semplice» (nessun obiettivo). Rifatta, solo se non ne resta nessuno
-        if (!again || chosenGoals.isEmpty()) {
-            link("Per ora voglio solo un telefono più semplice", new Runnable() {
-                public void run() { chosenGoals.clear(); start(); }
-            });
-        }
-        final boolean none = chosenGoals.isEmpty();
-        String go = none ? "Scegli almeno un obiettivo" : "Avanti";
+        // 0.29: la quarta scelta si seleziona come le altre ed esclude gli obiettivi
+        body.addView(U.label(this, "Oppure"));
+        goalCard("Per ora, solo un telefono più semplice", "La tua home e le app preferite, niente obiettivi.", simple, new Runnable() {
+            public void run() { simple = !simple; if (simple) chosenGoals.clear(); render(); }
+        });
+        final boolean none = chosenGoals.isEmpty() && !simple;
+        String go = none ? "Scegli almeno una cosa" : "Avanti";
         Runnable doStart = new Runnable() { public void run() { start(); } };
         if (again) footRow("Annulla", "Annulla", new Runnable() { public void run() { finish(); } }, 16, 1.35f, go, doStart, !none);
         else footRow(null, null, null, 0, 0, go, doStart, !none);
@@ -779,6 +883,178 @@ public class OnboardingActivity extends PageActivity {
         idx = 1;
         prepare();
         showStep();
+    }
+
+    // ---------- 0.29 · E029 · 3 · Quanto vuoi staccare? ----------
+
+    private void quanto() {
+        title("Quanto vuoi staccare?");
+        sub("Lo cambi quando vuoi, da Impostazioni.");
+        boolean n = chosenGoals.contains(Goals.NOTIF), d = chosenGoals.contains(Goals.DOOM), z = chosenGoals.contains(Goals.SLEEP);
+        List<String> lg = new ArrayList<String>(), dc = new ArrayList<String>();
+        if (d) { lg.add("Una pausa di 8 secondi prima delle app che ti catturano di più"); dc.add("Pausa e «per cosa?» prima di social e video, e il tempo sopra queste app"); }
+        if (n) { lg.add("Le notifiche restano come sono"); dc.add("Ti raggiungono subito solo i preferiti"); }
+        if (z) { lg.add("Mezz'ora prima di dormire, la home passa alla sera"); dc.add("Mezz'ora prima di dormire la sera; di notte solo i preferiti"); }
+        boolean contacts = Avvio.needsContacts(n, z, Avvio.DECISO) && !Onboarding.hasContacts(this);
+        levelCard(Avvio.LEGGERO, "il minimo", lg, null);
+        levelCard(Avvio.DECISO, "più silenzio", dc, contacts ? "Subito dopo ti chiediamo la rubrica, per trovare i tuoi preferiti." : null);
+        List<String> cf = new ArrayList<String>();
+        cf.add("Scegli tu app, preferiti, orari e livello della pausa");
+        if (again && savedLevel == Avvio.DA_TE) levelCard(Avvio.DA_TE, "le tue scelte", java.util.Collections.singletonList("Come l'hai configurato a mano"), null);
+        levelCard(Avvio.CONFIGURA, "3–5 passi in più", cf, null);
+        primary("Avanti", new Runnable() { public void run() { next(); } });
+    }
+
+    /** Una scheda di livello: il radio, il nome, cosa cambia in concreto; scelta = bordo pieno e testo a pieno inchiostro. */
+    private void levelCard(final int lv, String tag, List<String> points, String note) {
+        final boolean on = level == lv;
+        LinearLayout c = U.col(this);
+        c.setPadding(U.dp(this, 16), U.dp(this, 14), U.dp(this, 16), U.dp(this, 14));
+        PressB.card(c, U.SURFACE, on ? U.INK : U.LINE, Tokens.RADIUS_LG);
+        LinearLayout top = U.row(this);
+        View radio = new View(this);
+        radio.setBackground(U.box(this, U.SURFACE, U.BORDER, 999));
+        if (on) {
+            android.widget.FrameLayout fr = new android.widget.FrameLayout(this);
+            fr.setBackground(U.box(this, U.SURFACE, U.INK, 999));
+            View dot = new View(this);
+            dot.setBackground(U.box(this, U.INK, 0, 999));
+            android.widget.FrameLayout.LayoutParams dl = new android.widget.FrameLayout.LayoutParams(U.dp(this, 10), U.dp(this, 10), Gravity.CENTER);
+            fr.addView(dot, dl);
+            radio = fr;
+        }
+        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(U.dp(this, 20), U.dp(this, 20));
+        rl.rightMargin = U.dp(this, 16);
+        top.addView(radio, rl);
+        top.addView(U.text(this, Avvio.LIVELLI[lv], on ? 17 : 16, U.INK, on), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        top.addView(U.text(this, tag, 13, U.MUTED, false));
+        c.addView(top);
+        StringBuilder desc = new StringBuilder(Avvio.LIVELLI[lv] + ", " + tag);
+        for (String pt : points) {
+            TextView t = U.text(this, pt, 14, on ? U.INK : U.MUTED, false);
+            t.setPadding(U.dp(this, 36), U.dp(this, 6), 0, 0);
+            c.addView(t);
+            desc.append(". ").append(pt);
+        }
+        if (note != null) {
+            TextView t = U.text(this, note, 13, U.MUTED, false);
+            t.setPadding(U.dp(this, 36), U.dp(this, 10), 0, 0);
+            c.addView(t);
+            desc.append(". ").append(note);
+        }
+        c.setContentDescription(desc + (on ? ", scelto" : ", non scelto"));
+        c.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                if (level == lv) return;
+                if (Avvio.confirmChange(level, lv)) {
+                    U.show(U.dlg(OnboardingActivity.this).setTitle("Passare a " + Avvio.LIVELLI[lv] + "?")
+                            .setMessage("Le scelte fatte a mano tornano quelle del livello.")
+                            .setPositiveButton("Passa", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) { level = lv; render(); } })
+                            .setNegativeButton("Annulla", null));
+                    return;
+                }
+                level = lv;
+                render();
+            }
+        });
+        LinearLayout.LayoutParams lp = U.full();
+        lp.bottomMargin = U.dp(this, 12);
+        body.addView(c, lp);
+    }
+
+    // ---------- 0.29 · E029 · 4 · Imposta i tuoi preferiti ----------
+
+    private void prefs() {
+        title("Imposta i tuoi preferiti");
+        sub("Li ritrovi in cima alla ricerca. Cambiali quando vuoi.");
+        if (portataSel == null) loadPortata();
+        sectionWithChange("App preferite", new Runnable() {
+            public void run() { startActivity(new Intent(OnboardingActivity.this, AppPreferiteActivity.class).putExtra("back", "Preferiti")); }
+        });
+        List<String> apps = new ArrayList<String>();
+        for (String[] a : (U.prefs(this).contains(SearchActivity.K_PORTATA) ? SearchActivity.portata(this) : portataSel)) apps.add(a[1]);
+        body.addView(U.text(this, apps.isEmpty() ? "Nessuna ancora" : android.text.TextUtils.join(" · ", apps), 15, U.INK, false));
+        TextView ns = U.text(this, "Niente social: li apri cercandoli, con la pausa.", 13, U.MUTED, false);
+        ns.setPadding(0, U.dp(this, 6), 0, 0);
+        body.addView(ns);
+        sectionWithChange("Ti raggiungono sempre", new Runnable() {
+            public void run() { startActivity(new Intent(OnboardingActivity.this, ContattiGruppiActivity.class).putExtra("back", "Preferiti")); }
+        });
+        if (!Onboarding.hasContacts(this)) {
+            valueRow(body, "Senza rubrica non possiamo proporti nessuno", null, false, "Riprova ›", "Senza rubrica non possiamo proporti nessuno. Riprova", new Runnable() {
+                public void run() { grantContacts(); }
+            });
+        } else {
+            List<String> people = new ArrayList<String>(Scegli.peopleOn(this));
+            body.addView(U.text(this, people.isEmpty() ? "Nessuno ancora: tocca «Cambia»" : listNames(people, 5), 15, U.INK, false));
+        }
+        primary("Avanti", new Runnable() {
+            public void run() {
+                if (!U.prefs(OnboardingActivity.this).contains(SearchActivity.K_PORTATA)) SearchActivity.savePortata(OnboardingActivity.this, portataSel);
+                Stars.starAlways(OnboardingActivity.this);
+                Onboarding.seen(OnboardingActivity.this, "portata");
+                next();
+            }
+        });
+    }
+
+    private void sectionWithChange(String label, final Runnable change) {
+        LinearLayout r = U.row(this);
+        r.setPadding(0, U.dp(this, 18), 0, U.dp(this, 4));
+        r.addView(U.label(this, label), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView c = U.text(this, "Cambia ›", 14, U.INK, true);
+        c.setMinHeight(U.dp(this, Tokens.TOUCH_MIN));
+        c.setGravity(Gravity.CENTER_VERTICAL);
+        c.setContentDescription("Cambia " + label);
+        PressB.link(c);
+        c.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { change.run(); } });
+        r.addView(c);
+        body.addView(r, U.full());
+    }
+
+    // ---------- 0.29 · E029 · 6 · Dati di utilizzo ----------
+
+    private void usage() {
+        title("Per scegliere quali app limitare");
+        sub(U.NAME + " guarda come e quanto usi ogni app. I dati restano sul telefono.");
+        noteBody("Ti proponiamo le app che ti catturano di più: aperture, sessioni brevi, uso dopo lo sblocco e di notte.");
+        footRow("Non ora", "Non ora", new Runnable() { public void run() { usageDenied = true; next(); } }, 16, 1.35f, "Concedi", new Runnable() {
+            public void run() {
+                List<Perm> p = new ArrayList<Perm>();
+                p.add(usagePerm());
+                askThen(p, new Runnable() { public void run() { next(); } });
+            }
+        }, true);
+    }
+
+    // ---------- 0.29 · E029 · 7 · Il tempo, sopra queste app (solo Deciso) ----------
+
+    private void pillStep() {
+        title("Il tempo, sopra queste app");
+        sub("Una piccola pillola ti dice da quanto sei dentro. Serve un permesso.");
+        TextView prev = U.text(this, "18 min · Instagram", 14, U.BG, true);
+        prev.setGravity(Gravity.CENTER);
+        prev.setPadding(U.dp(this, 16), U.dp(this, 8), U.dp(this, 16), U.dp(this, 8));
+        prev.setBackground(U.box(this, U.INK, 0, 999));
+        prev.setContentDescription("Anteprima della pillola: 18 minuti su Instagram");
+        LinearLayout.LayoutParams pl = U.wrap();
+        pl.gravity = Gravity.CENTER_HORIZONTAL;
+        pl.topMargin = U.dp(this, 16);
+        body.addView(prev, pl);
+        footRow("Non ora", "Non ora", new Runnable() {
+            public void run() { U.prefs(OnboardingActivity.this).edit().putBoolean(Pill.K_ON, false).apply(); next(); }
+        }, 16, 1.35f, "Concedi", new Runnable() {
+            public void run() {
+                List<Perm> p = new ArrayList<Perm>();
+                p.add(overlayPerm());
+                askThen(p, new Runnable() {
+                    public void run() {
+                        U.prefs(OnboardingActivity.this).edit().putBoolean(Pill.K_ON, Pill.canDraw(OnboardingActivity.this)).apply();
+                        next();
+                    }
+                });
+            }
+        }, true);
     }
 
     // ---------- E025 · A2 · La tua home ----------
@@ -1102,8 +1378,8 @@ public class OnboardingActivity extends PageActivity {
     // ---------- E025 · A6 · Due permessi di Android ----------
 
     private void perms() {
-        title("Due permessi di Android");
-        sub("Si danno una volta. Si tolgono da Android.");
+        title("Per far passare solo chi conta");
+        sub(U.NAME + " lascia passare i preferiti; il resto ti aspetta in Notifiche. Si danno una volta, si tolgono da Android.");
         final boolean n = U.listenerEnabled(this), d = Onboarding.policy(this);
         boolean nDenied = !n && permsTried && asked.contains("notifiche"), dDenied = !d && permsTried && asked.contains("silenzio");
         permRow("Accesso alle notifiche", nDenied ? "Senza, arriva tutto." : "Per far aspettare tutto il resto.", n, nDenied, "notifiche");
@@ -1179,8 +1455,8 @@ public class OnboardingActivity extends PageActivity {
     // ---------- E025 · A7 · App da inibire (Meno doomscrolling) ----------
 
     private void doom() {
-        title("App da inibire");
-        sub("Puoi accedere dopo una breve pausa per respirare o - se lo vuoi - dopo aver specificato il motivo dell'apertura.");
+        title("Scegli le app da inibire");
+        sub("Nessun limite di tempo: una pausa per riflettere prima di aprirle.");
         if (usageDenied) {
             // V7_noutilizzo: senza l'accesso ai dati di utilizzo, la schermata dice solo questo
             LinearLayout c = U.col(this);
@@ -1215,6 +1491,12 @@ public class OnboardingActivity extends PageActivity {
             if (U.prefs(this).contains(U.K_PAUSE)) {
                 Set<String> paused = U.pausedPkgs(this);
                 for (U.AppInfo a : apps) if (paused.contains(a.pkg)) init.add(a.pkg);
+            } else if (Pill.usageGranted(this)) {
+                // 0.29 (Evolutiva 029): le proposte vengono dai segnali d'uso; sotto il nome, il segnale più forte
+                for (Avvio.Uso u : Avvio.proposals(UsoApp.read(this, apps), level == Avvio.DA_TE ? Avvio.CONFIGURA : level)) {
+                    init.add(u.pkg);
+                    reasons.put(u.pkg, Avvio.reason(u));
+                }
             } else {
                 List<Proposte.Cand> cs = new ArrayList<Proposte.Cand>();
                 for (U.AppInfo a : apps) {
@@ -1224,37 +1506,24 @@ public class OnboardingActivity extends PageActivity {
                 }
                 for (Proposte.Cand c : Proposte.top(cs, Proposte.MAX)) init.add(c.key);
             }
-            for (String pkg : init) { int lv = Scope.dayLevel(this, pkg); doomLevel.put(pkg, lv == Scopo.SCOPE ? Scopo.SCOPE : Scopo.proposalLevel()); }
+            for (String pkg : init) { int lv = Scope.dayLevel(this, pkg); doomLevel.put(pkg, lv == Scopo.SCOPE ? Scopo.SCOPE : Avvio.pauseLevel(level)); }
             pillOn = U.prefs(this).contains(Pill.K_ON) ? U.prefs(this).getBoolean(Pill.K_ON, false) : true; // il design lo mostra acceso
             elDoom = new Elenco(this, apps, init, true, 0, "Nessun social trovato sul telefono. Scegli qui sotto, o vai avanti.", new Elenco.Sub() {
-                public String text(String pkg) { return levelText(levelOf(pkg)); }
+                public String text(String pkg) { String r = reasons.get(pkg); return (r == null ? "" : r + " · ") + levelText(levelOf(pkg)); }
                 public void tap(String pkg, String label, Runnable refresh) { pickLevel(pkg, label, refresh); }
             }, null);
         }
         body.addView(elDoom.root, U.full());
-        // 0.28.1: la riga della pillola sta sotto la lista e scorre con lei; fissi in basso solo ‹ e «Avanti». «Mostra sopra le altre app» se manca (V7_nooverlay)
-        final boolean canDraw = Pill.canDraw(this);
-        if (overlayDenied && !canDraw) {
-            lineIn(body, false, "Pillola del tempo", "Serve «Mostra sopra le altre app»", null, "Concedi ›", new Runnable() {
-                public void run() {
-                    asked.remove("sopra");
-                    List<Perm> p = new ArrayList<Perm>();
-                    p.add(overlayPerm());
-                    askThen(p, new Runnable() { public void run() { afterOverlay(); } });
-                }
-            });
-        } else {
-            lineIn(body, false, "Pillola del tempo", "Il tempo passato, sopra queste app", pillOn, null, new Runnable() {
-                public void run() { pillOn = !pillOn; render(); }
-            });
-        }
-        if (!Pill.usageGranted(this)) noteBody("Poi Android chiede l'accesso ai dati di utilizzo.");
+        // 0.29: la pillola del tempo ha il suo passo (solo con Deciso)
+        if (!Pill.usageGranted(this)) noteBody("Senza i dati di utilizzo le proposte sono per categoria. La pausa vale aprendo le app da " + U.NAME + ".");
         primary("Avanti", new Runnable() { public void run() { doomNext(); } });
     }
 
+    private final java.util.Map<String, String> reasons = new java.util.HashMap<String, String>();
+
     private int levelOf(String pkg) {
         Integer v = doomLevel.get(pkg);
-        return v == null ? Scopo.proposalLevel() : v;
+        return v == null ? Avvio.pauseLevel(level) : v;
     }
 
     private static String levelText(int lv) { return lv == Scopo.SCOPE ? "pausa e scopo" : "pausa"; }
@@ -1282,15 +1551,11 @@ public class OnboardingActivity extends PageActivity {
         if (!U.prefs(this).contains(U.K_PAUSE)) U.setPaused(this, getPackageName(), false); // anche senza app scelte, la scelta è fatta: niente predefiniti
         // «Quando lo sblocchi senza motivo»: acceso con l'obiettivo (E025, escono i passi dedicati)
         if (!U.prefs(this).contains(Sblocco.K_ON)) U.prefs(this).edit().putBoolean(Sblocco.K_ON, true).apply();
-        U.prefs(this).edit().putBoolean(Pill.K_ON, pillOn).apply();
+        // 0.29: la pillola dipende dal livello; con Deciso il suo passo chiede «sopra le altre app» se manca
+        int lv = level == Avvio.DA_TE ? Avvio.CONFIGURA : level;
+        if (!U.prefs(this).contains(Pill.K_ON) || !again) U.prefs(this).edit().putBoolean(Pill.K_ON, Avvio.pill(lv) && Pill.canDraw(this)).apply();
         Onboarding.unseen(this, "doom_saltato");
-        if (pillOn && !Pill.canDraw(this) && !asked.contains("sopra") && !overlayDenied) {
-            List<Perm> p = new ArrayList<Perm>();
-            p.add(overlayPerm());
-            askThen(p, new Runnable() { public void run() { afterOverlay(); } });
-            return;
-        }
-        doomUsage();
+        next();
     }
 
     /** Tornata da «sopra le altre app»: negato, la pillola si spegne e la schermata lo dice (V7_nooverlay); si resta qui. */
@@ -1327,71 +1592,77 @@ public class OnboardingActivity extends PageActivity {
     // ---------- E025 · A8 · Quando dormi ----------
 
     private void sleep() {
-        title("Quando dormi");
-        sub("Dall'ora di staccare il telefono si fa da parte.");
+        title("La tua sera");
+        sub("Dalla tua sveglia contiamo all'indietro.");
         final android.content.SharedPreferences p = U.prefs(this);
         if (!p.contains(Night.K_WAKE)) {
             int a = Night.alarmMin(this);
             if (a >= 0) p.edit().putInt(Night.K_WAKE, a).apply();
         }
-        final int wake = Night.wakeMin(this), off = Night.offMin(this);
-        valueRow(body, "Sveglia", null, false, Notte.hhmm(wake), "Sveglia, " + Notte.hhmm(wake) + ". Tocca per cambiare", new Runnable() {
+        boolean noAlarm = !p.contains(Night.K_WAKE);
+        if (sleepMinutes < 0) sleepMinutes = Night.sleepMin(this);
+        final int wake = Night.wakeMin(this);
+        valueRow(body, noAlarm ? "A che ora ti svegli di solito?" : "Sveglia di domani", null, false, Notte.hhmm(wake),
+                "Sveglia, " + Notte.hhmm(wake) + ". Tocca per cambiare", new Runnable() {
             public void run() {
                 timeDialog("Sveglia", wake, new TimeSet() { public void set(int min) { p.edit().putInt(Night.K_WAKE, min).apply(); } });
             }
         });
-        valueRow(body, "Ora di staccare", null, false, Notte.hhmm(off), "Ora di staccare, " + Notte.hhmm(off) + ". Tocca per cambiare", new Runnable() {
-            public void run() {
-                timeDialog("Ora di staccare", off, new TimeSet() {
-                    public void set(int min) {
-                        int[] sp = Flusso.offToParams(Night.wakeMin(OnboardingActivity.this), Night.sleepMin(OnboardingActivity.this), Night.leadMin(OnboardingActivity.this), min);
-                        p.edit().putInt(Night.K_SLEEP, sp[0]).putInt(Night.K_LEAD, sp[1]).apply();
-                    }
-                });
-            }
-        });
-        final String reach = Night.reach(this);
-        boolean noDnd = !Onboarding.policy(this) && asked.contains("silenzio") && !Night.REACH_ALL.equals(reach);
-        if (noDnd) {
-            // V8_nodnd: senza Non disturbare squillano tutti
-            valueRow(body, "Di notte ti raggiungono", "Senza Non disturbare squillano tutti", false, "Concedi ›", "Di notte ti raggiungono. Senza Non disturbare squillano tutti. Concedi", new Runnable() {
-                public void run() {
-                    asked.remove("silenzio");
-                    List<Perm> ps = new ArrayList<Perm>();
-                    ps.add(policyPerm());
-                    askThen(ps, new Runnable() { public void run() { render(); } });
-                }
-            });
-        } else {
-            valueRow(body, "Di notte ti raggiungono", null, false, reachLabel(reach), "Di notte ti raggiungono " + reachLabel(reach) + ". Tocca per cambiare", new Runnable() {
-                public void run() { pickReach(); }
-            });
-        }
-        TextView cap = U.label(this, "Invece di scrollare, la sera (facoltativo)");
-        body.addView(cap);
-        final EditText alt = new EditText(this);
-        alt.setHint("Esempio: leggo due pagine");
-        alt.setHintTextColor(U.HINT);
-        alt.setTextColor(U.INK);
-        alt.setTextSize(15 * U.textScale);
-        alt.setTypeface(U.SANS);
-        alt.setSingleLine(true);
-        alt.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        alt.setBackground(U.box(this, U.SURFACE, U.BORDER, 14));
-        alt.setPadding(U.dp(this, 16), U.dp(this, 12), U.dp(this, 16), U.dp(this, 12));
-        alt.setContentDescription("Invece di scrollare, la sera. Facoltativo");
-        if (altText == null) altText = p.contains(Night.K_ALT) ? p.getString(Night.K_ALT, "") : "";
-        alt.setText(altText);
-        alt.addTextChangedListener(new android.text.TextWatcher() {
-            public void beforeTextChanged(CharSequence s, int st, int c, int af) {}
-            public void onTextChanged(CharSequence s, int st, int b, int c) {}
-            public void afterTextChanged(android.text.Editable e) { altText = e.toString(); }
-        });
-        LinearLayout.LayoutParams alp = U.full();
-        alp.topMargin = U.dp(this, 4);
-        body.addView(alt, alp);
-        note("La prima settimana è di prova: lunedì un resoconto.");
+        // «Ore di sonno»: − e + di mezz'ora; gli orari sotto si ricalcolano subito
+        LinearLayout r = U.row(this);
+        r.setMinimumHeight(U.dp(this, Tokens.ROW_1));
+        r.addView(U.text(this, "Ore di sonno", 16, U.INK, false), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        r.addView(stepper("−", "Meno mezz'ora", -1));
+        TextView v = U.title(this, (sleepMinutes / 60) + " h" + (sleepMinutes % 60 == 0 ? "" : " " + sleepMinutes % 60), 16, U.INK);
+        v.setGravity(Gravity.CENTER);
+        v.setMinWidth(U.dp(this, 64));
+        v.setContentDescription("Ore di sonno: " + Avvio.durata(sleepMinutes));
+        r.addView(v);
+        r.addView(stepper("+", "Più mezz'ora", 1));
+        body.addView(r, U.full());
+        body.addView(U.divider(this));
+        int lv = level == Avvio.DA_TE ? Avvio.CONFIGURA : level;
+        int[] ev = Avvio.evening(wake, sleepMinutes);
+        boolean fav = Avvio.nightOnlyFavorites(lv);
+        LinearLayout plan = U.col(this);
+        plan.setPadding(U.dp(this, 16), U.dp(this, 8), U.dp(this, 16), U.dp(this, 8));
+        plan.setBackground(U.box(this, U.SURFACE, 0, Tokens.RADIUS_LG));
+        planRow(plan, ev[0], "La home passa alla sera");
+        if (fav) planRow(plan, ev[1], "Ora di dormire: ti raggiungono solo i preferiti");
+        planRow(plan, ev[2], "Suona la sveglia");
+        planRow(plan, ev[3], fav ? "Torna tutto, dopo mezz'ora di calma" : "La home torna al giorno");
+        LinearLayout.LayoutParams plp = U.full();
+        plp.topMargin = U.dp(this, 12);
+        body.addView(plan, plp);
+        if (!fav) note("Con Leggero di notte arriva tutto. Lo cambi da Impostazioni.");
         primary("Avanti", new Runnable() { public void run() { sleepNext(); } });
+    }
+
+    private TextView stepper(String sign, String desc, final int dir) {
+        TextView b = U.text(this, sign, 18, U.INK, false);
+        b.setGravity(Gravity.CENTER);
+        b.setContentDescription(desc);
+        android.graphics.drawable.GradientDrawable og = new android.graphics.drawable.GradientDrawable();
+        og.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        og.setColor(android.graphics.Color.TRANSPARENT);
+        og.setStroke(Math.max(1, U.dp(this, 1)), U.BORDER);
+        Press.circle(b, og);
+        b.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { sleepMinutes = Avvio.sleepStep(sleepMinutes, dir); render(); }
+        });
+        b.setLayoutParams(new LinearLayout.LayoutParams(U.dp(this, Tokens.TOUCH_MIN), U.dp(this, Tokens.TOUCH_MIN)));
+        return b;
+    }
+
+    private void planRow(LinearLayout into, int min, String text) {
+        LinearLayout r = U.row(this);
+        r.setMinimumHeight(U.dp(this, 36));
+        TextView t = U.title(this, Notte.hhmm(min), 15, U.INK);
+        t.setMinWidth(U.dp(this, 56));
+        r.addView(t);
+        r.addView(U.text(this, text, 14, U.INK, false), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        r.setContentDescription(Notte.hhmm(min) + ", " + text);
+        into.addView(r, U.full());
     }
 
     interface TimeSet { void set(int min); }
@@ -1426,13 +1697,19 @@ public class OnboardingActivity extends PageActivity {
     /** Avanti: si salva (orari, prova di una settimana, la tua alternativa), poi Non disturbare se manca e non lasci passare tutti. */
     private void sleepNext() {
         android.content.SharedPreferences p = U.prefs(this);
+        // 0.29: ore di sonno scelte qui; la home passa alla sera mezz'ora prima di dormire; di notte i preferiti (o tutti, con Leggero)
+        int lv0 = level == Avvio.DA_TE ? Avvio.CONFIGURA : level;
+        p.edit().putInt(Night.K_SLEEP, sleepMinutes < 0 ? Night.sleepMin(this) : sleepMinutes).putInt(Night.K_LEAD, 30)
+                .putString(Night.K_REACH, Avvio.nightOnlyFavorites(lv0) ? Night.REACH_FAV : Night.REACH_ALL).apply();
         String alt = altText == null ? "" : altText.trim();
         Changes.record(this, "Ora di staccare: " + Notte.hhmm(Night.offMin(this)), new String[]{Night.K_WAKE, Night.K_SLEEP, Night.K_LEAD, Night.K_MODE, Night.K_REACH, Night.K_ALT, Night.K_ON, Night.K_TRIAL});
         p.edit().putString(Night.K_MODE, Notte.SCHED).apply();
         if (alt.length() > 0) p.edit().putString(Night.K_ALT, alt).apply();
         if (!(p.contains(Night.K_TRIAL) && Night.on(this))) Night.startTrial(this); // la prova di una settimana parte una volta sola
         List<Perm> ps = new ArrayList<Perm>();
-        if (!Night.REACH_ALL.equals(Night.reach(this)) && !Onboarding.policy(this) && !asked.contains("silenzio")) ps.add(policyPerm());
+        // 0.29: Non disturbare qui solo se non c'era il passo Notifiche (e mai con Leggero)
+        boolean dndHere = Avvio.dndInSleep(chosenGoals.contains(Goals.NOTIF), lv0) || indexOf(path, PERMS) < 0;
+        if (dndHere && !Night.REACH_ALL.equals(Night.reach(this)) && !Onboarding.policy(this) && !asked.contains("silenzio")) ps.add(policyPerm());
         if (ps.isEmpty()) { next(); return; }
         askThen(ps, new Runnable() {
             public void run() {
@@ -1445,37 +1722,35 @@ public class OnboardingActivity extends PageActivity {
     // ---------- E025 · A9 · Pronto ----------
 
     private void ready() {
-        title("Pronto");
-        sub("Tutto si cambia da Impostazioni.");
-        List<String[]> todo = Onboarding.todo(this);
+        title("Da adesso");
+        sub("Ecco cosa cambia, già oggi.");
+        int lv = level == Avvio.DA_TE ? Avvio.CONFIGURA : level;
         boolean any = false;
-        for (int i = 0; i < Goals.ALL.length; i++) {
-            if (!chosenGoals.contains(Goals.ALL[i])) continue;
-            any = true;
-            String g = Goals.ALL[i], text;
-            boolean ok = true;
-            if (Goals.NOTIF.equals(g)) {
-                int n = Scegli.peopleOn(this).size(), sv = Onboarding.wasSeen(this, "servizi_saltato") ? -1 : ServiziActivity.installed(this).size();
-                text = Flusso.summaryNotif(n, sv);
-                ok = n > 0 || sv > 0;
-            } else if (Goals.DOOM.equals(g)) {
-                int n = U.prefs(this).contains(U.K_PAUSE) ? U.pausedPkgs(this).size() : 0;
-                text = Flusso.summaryDoom(n, Pill.on(this) && Pill.canDraw(this));
-                ok = n > 0;
-            } else {
-                text = Flusso.summarySleep(Night.offMin(this));
-                ok = Night.on(this);
+        if (chosenGoals.contains(Goals.DOOM)) {
+            List<String> names = new ArrayList<String>();
+            if (U.prefs(this).contains(U.K_PAUSE)) for (String pkg : U.pausedPkgs(this)) if (!getPackageName().equals(pkg)) names.add(U.appLabel(this, pkg));
+            if (!names.isEmpty()) { summaryRow(listNames(names, 3) + (names.size() == 1 ? " ti chiede" : " ti chiedono") + " un respiro", null, true); any = true; }
+        }
+        if (chosenGoals.contains(Goals.NOTIF)) {
+            if (Avvio.notifPaused(lv)) summaryRow("Le notifiche restano come sono", null, true);
+            else {
+                List<String> people = new ArrayList<String>(Scegli.peopleOn(this));
+                summaryRow(people.isEmpty() ? "Il resto ti aspetta in Notifiche" : "Ti raggiungono subito " + listNames(people, 2), null, true);
             }
-            summaryRow(Goals.NAMES[i], text, ok);
+            any = true;
         }
-        if (!any) {
-            TextView t = U.text(this, "Hai la tua home e le tue app a portata. Gli obiettivi si accendono quando vuoi da Impostazioni.", 15, U.INK, false);
-            t.setPadding(0, U.dp(this, 4), 0, U.dp(this, 10));
-            body.addView(t);
+        if (chosenGoals.contains(Goals.SLEEP)) {
+            int[] ev = Avvio.evening(Night.wakeMin(this), Night.sleepMin(this));
+            summaryRow("Dalle " + Notte.hhmm(ev[0]) + " la sera" + (Avvio.nightOnlyFavorites(lv) ? ", di notte solo i preferiti" : " in home"), null, true);
+            any = true;
         }
+        if (!any) summaryRow("La tua home e le tue app preferite, senza obiettivi. Si accendono quando vuoi da Impostazioni.", null, true);
+        List<String[]> todo = Onboarding.todo(this);
         if (!todo.isEmpty()) {
-            body.addView(U.label(this, "Da completare"));
+            body.addView(U.label(this, "Quando vuoi"));
+            int n = 0;
             for (final String[] t : todo) {
+                if (n++ == 3) break; // al massimo 3 righe
                 boolean choose = "portata".equals(t[0]) || "servizi".equals(t[0]) || "doomapps".equals(t[0]);
                 final String key = t[0];
                 valueRow(body, todoName(key, t[1]), null, false, choose ? "Scegli ›" : "Concedi ›", todoName(key, t[1]) + ". " + (choose ? "Scegli" : "Concedi"), new Runnable() {
@@ -1483,13 +1758,30 @@ public class OnboardingActivity extends PageActivity {
                 });
             }
         }
+        noteBody("Cambi tutto da Impostazioni. E se vuoi smettere, la home di prima torna con un tocco.");
         primary("Vai alla home", new Runnable() {
             public void run() {
                 applySilenceNow();
+                U.prefs(OnboardingActivity.this).edit().putInt(K_LEVEL, level).apply();
+                clearResume(OnboardingActivity.this);
                 Onboarding.finish(OnboardingActivity.this, "obiettivi");
                 finish();
             }
         }, false);
+    }
+
+    /** «Instagram, TikTok e YouTube», «Mamma, Filippo e altri 3». */
+    static String listNames(List<String> n, int max) {
+        if (n.isEmpty()) return "";
+        if (n.size() == 1) return n.get(0);
+        if (n.size() <= max) {
+            StringBuilder b = new StringBuilder();
+            for (int i = 0; i < n.size(); i++) b.append(i == 0 ? "" : i == n.size() - 1 ? " e " : ", ").append(n.get(i));
+            return b.toString();
+        }
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < max; i++) b.append(i == 0 ? "" : ", ").append(n.get(i));
+        return b + " e altri " + (n.size() - max);
     }
 
     private static String todoName(String key, String name) {
@@ -1512,10 +1804,10 @@ public class OnboardingActivity extends PageActivity {
         mlp.topMargin = U.dp(this, 2);
         row.addView(mark, mlp);
         LinearLayout tx = U.col(this);
-        tx.addView(U.text(this, title, 16, U.INK, true));
-        tx.addView(U.text(this, text, 13, U.MUTED, false));
+        tx.addView(U.text(this, title, 16, U.INK, text != null));
+        if (text != null) tx.addView(U.text(this, text, 13, U.MUTED, false));
         row.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        row.setContentDescription(title + ". " + text + (ok ? "" : ". Da completare"));
+        row.setContentDescription(title + (text == null ? "" : ". " + text) + (ok ? "" : ". Da completare"));
         body.addView(row, U.full());
         body.addView(U.divider(this));
     }
