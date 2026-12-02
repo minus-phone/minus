@@ -977,7 +977,12 @@ public class OnboardingActivity extends PageActivity {
         });
         List<String> apps = new ArrayList<String>();
         for (String[] a : (U.prefs(this).contains(SearchActivity.K_PORTATA) ? SearchActivity.portata(this) : portataSel)) apps.add(a[1]);
-        body.addView(U.text(this, apps.isEmpty() ? "Nessuna ancora" : android.text.TextUtils.join(" · ", apps), 15, U.INK, false));
+        if (apps.isEmpty()) body.addView(U.text(this, "Nessuna ancora", 15, U.MUTED, false));
+        else {
+            ViewGroup fl = M.flow(this);
+            for (String x : apps) fl.addView(M.chip(this, x, true));
+            body.addView(fl, U.full());
+        }
         TextView ns = U.text(this, "Niente social: li apri cercandoli, con la pausa.", 13, U.MUTED, false);
         ns.setPadding(0, U.dp(this, 6), 0, 0);
         body.addView(ns);
@@ -990,7 +995,26 @@ public class OnboardingActivity extends PageActivity {
             });
         } else {
             List<String> people = new ArrayList<String>(Scegli.peopleOn(this));
-            body.addView(U.text(this, people.isEmpty() ? "Nessuno ancora: tocca «Cambia»" : listNames(people, 5), 15, U.INK, false));
+            if (people.isEmpty()) body.addView(U.text(this, "Nessuno ancora: tocca «Cambia»", 15, U.MUTED, false));
+            else {
+                // 0.29 (design system): l'iniziale in un cerchio tonale, il nome sotto
+                ViewGroup fl = M.flow(this);
+                int k = 0;
+                for (String name : people) {
+                    if (k++ == 8) break;
+                    LinearLayout cell = U.col(this);
+                    cell.setGravity(Gravity.CENTER_HORIZONTAL);
+                    cell.addView(U.initial(this, name, false, 40), new LinearLayout.LayoutParams(U.dp(this, 40), U.dp(this, 40)));
+                    TextView nm = U.text(this, name.length() > 9 ? name.substring(0, 8) + "…" : name, 12, U.INK, false);
+                    nm.setGravity(Gravity.CENTER);
+                    cell.addView(nm);
+                    cell.setMinimumWidth(U.dp(this, 56));
+                    cell.setContentDescription(name);
+                    fl.addView(cell);
+                }
+                body.addView(fl, U.full());
+                if (people.size() > 8) body.addView(U.text(this, "e altri " + (people.size() - 8), 13, U.MUTED, false));
+            }
         }
         primary("Avanti", new Runnable() {
             public void run() {
@@ -1384,6 +1408,29 @@ public class OnboardingActivity extends PageActivity {
     private void perms() {
         title("Per far passare solo chi conta");
         sub(U.NAME + " lascia passare i preferiti; il resto ti aspetta in Notifiche. Si danno una volta, si tolgono da Android.");
+        // 0.29 (E029): cosa toccare nella pagina che si apre
+        LinearLayout pv = U.col(this);
+        pv.setPadding(U.dp(this, 16), U.dp(this, 12), U.dp(this, 16), U.dp(this, 12));
+        pv.setBackground(U.box(this, U.SURFACE, 0, Tokens.RADIUS_LG));
+        pv.addView(U.label(this, "Nella pagina che si apre"));
+        LinearLayout pr = U.row(this);
+        pr.setMinimumHeight(U.dp(this, 48));
+        pr.addView(U.text(this, "Accendi " + U.NAME, 16, U.INK, true), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        pr.addView(U.toggle(this, true), new LinearLayout.LayoutParams(U.dp(this, 52), U.dp(this, 32)));
+        pv.addView(pr);
+        pv.setContentDescription("Nella pagina che si apre, accendi " + U.NAME);
+        body.addView(pv, U.full());
+        List<String> sv = new ArrayList<String>();
+        for (U.AppInfo x : ServiziActivity.installed(this)) sv.add(x.label);
+        if (!sv.isEmpty()) {
+            body.addView(U.label(this, "Passano sempre anche"));
+            ViewGroup fl = M.flow(this);
+            for (String x : sv) fl.addView(M.chip(this, x, true));
+            body.addView(fl, U.full());
+            TextView sn = U.text(this, "Banca, identità e codici di accesso non si fermano mai.", 13, U.MUTED, false);
+            sn.setPadding(0, U.dp(this, 8), 0, U.dp(this, 8));
+            body.addView(sn);
+        }
         final boolean n = U.listenerEnabled(this), d = Onboarding.policy(this);
         boolean nDenied = !n && permsTried && asked.contains("notifiche"), dDenied = !d && permsTried && asked.contains("silenzio");
         permRow("Accesso alle notifiche", nDenied ? "Senza, arriva tutto." : "Per far aspettare tutto il resto.", n, nDenied, "notifiche");
@@ -1513,10 +1560,13 @@ public class OnboardingActivity extends PageActivity {
             for (String pkg : init) { int lv = Scope.dayLevel(this, pkg); doomLevel.put(pkg, lv == Scopo.SCOPE ? Scopo.SCOPE : Avvio.pauseLevel(level)); }
             pillOn = U.prefs(this).contains(Pill.K_ON) ? U.prefs(this).getBoolean(Pill.K_ON, false) : true; // il design lo mostra acceso
             elDoom = new Elenco(this, apps, init, true, 0, "Nessun social trovato sul telefono. Scegli qui sotto, o vai avanti.", new Elenco.Sub() {
-                public String text(String pkg) { String r = reasons.get(pkg); return (r == null ? "" : r + " · ") + levelText(levelOf(pkg)); }
+                public String text(String pkg) { return levelText(levelOf(pkg)); }
                 public void tap(String pkg, String label, Runnable refresh) { pickLevel(pkg, label, refresh); }
             }, null);
+            elDoom.reasons = reasons;
+            if (!reasons.isEmpty()) elDoom.chosenLabel = Avvio.proposalsLabel(init.size()); // «Proposte (7)» da 6 in su
         }
+        body.addView(pauseDemo(), U.full());
         body.addView(elDoom.root, U.full());
         // 0.29: la pillola del tempo ha il suo passo (solo con Deciso)
         if (!Pill.usageGranted(this)) noteBody("Senza i dati di utilizzo le proposte sono per categoria. La pausa vale aprendo le app da " + U.NAME + ".");
@@ -1524,6 +1574,32 @@ public class OnboardingActivity extends PageActivity {
     }
 
     private final java.util.Map<String, String> reasons = new java.util.HashMap<String, String>();
+
+    /** 0.29 (E029): la mini-demo della pausa, sempre scura come la pausa vera; per TalkBack è un'immagine. */
+    private View pauseDemo() {
+        LinearLayout wrap = U.row(this);
+        wrap.setGravity(Gravity.CENTER);
+        wrap.setPadding(0, U.dp(this, 8), 0, U.dp(this, 12));
+        LinearLayout ph = U.col(this);
+        ph.setGravity(Gravity.CENTER_HORIZONTAL);
+        ph.setPadding(U.dp(this, 16), U.dp(this, 12), U.dp(this, 16), U.dp(this, 12));
+        ph.setBackground(U.box(this, U.DARK, 0, 16));
+        TextView t = U.title(this, "Respira", 14, U.ON_DARK);
+        ph.addView(t);
+        TextView n = U.title(this, "8", 22, U.ON_DARK);
+        n.setGravity(Gravity.CENTER);
+        n.setBackground(U.box(this, U.DARK, U.ON_DARK, 999));
+        LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(U.dp(this, 44), U.dp(this, 44));
+        nl.topMargin = U.dp(this, 6);
+        nl.bottomMargin = U.dp(this, 6);
+        ph.addView(n, nl);
+        ph.addView(U.text(this, "Per cosa la apri?", 12, U.ON_DARK_MUTED, false));
+        wrap.addView(ph, new LinearLayout.LayoutParams(U.dp(this, 120), ViewGroup.LayoutParams.WRAP_CONTENT));
+        wrap.setContentDescription("Anteprima della pausa: un respiro di 8 secondi e la domanda «per cosa la apri?». Vale aprendo le app da " + U.NAME + ".");
+        wrap.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        for (int i = 0; i < ph.getChildCount(); i++) ph.getChildAt(i).setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        return wrap;
+    }
 
     private int levelOf(String pkg) {
         Integer v = doomLevel.get(pkg);

@@ -106,6 +106,11 @@ final class Elenco {
 
     void clearQuery() { q.setText(""); }
 
+    /** 0.29: intestazione delle scelte al posto di «Scelte · n» (es. «Proposte (7)»); null = quella di sempre. */
+    String chosenLabel;
+    /** 0.29: una riga sotto il nome (es. il segnale d'uso più forte), per pacchetto. */
+    java.util.Map<String, String> reasons;
+
     private boolean full() { return max > 0 && chosen.size() >= max; }
 
     void refresh() {
@@ -129,7 +134,7 @@ final class Elenco {
         List<U.AppInfo> on = new ArrayList<U.AppInfo>(), rest = new ArrayList<U.AppInfo>();
         for (String k : chosen) for (U.AppInfo x : all) if (x.pkg.equals(k)) { on.add(x); break; }
         for (U.AppInfo x : all) if (!chosen.contains(x.pkg)) rest.add(x);
-        heading(Preferiti.count(female, on.size(), max));
+        heading(chosenLabel != null ? chosenLabel : Preferiti.count(female, on.size(), max));
         if (full() && !reorder) hintFull();
         if (on.isEmpty() && emptyText != null) hint(emptyText);
         if (reorder && !on.isEmpty()) {
@@ -187,18 +192,25 @@ final class Elenco {
         t.setSingleLine(true);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         tx.addView(t);
+        String why = now && reasons != null ? reasons.get(it.pkg) : null;
+        if (why != null) tx.addView(U.text(a, why, 13, U.MUTED, false)); // 0.29: il segnale d'uso più forte
         String s = now && sub != null ? sub.text(it.pkg) : null;
         if (s != null && s.length() > 0) {
-            TextView st = U.text(a, s, 13, U.MUTED, false);
-            st.setPaintFlags(st.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
-            st.setPadding(0, U.dp(a, 2), U.dp(a, 24), U.dp(a, 2));
-            st.setMinHeight(U.dp(a, 28));
+            // 0.29 (design system): il livello è un chip tonale che si tocca
+            TextView st = U.text(a, s + "  ▾", 13, U.INK, false);
+            st.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            st.setPadding(U.dp(a, 12), 0, U.dp(a, 12), 0);
+            st.setMinHeight(U.dp(a, 32));
+            PressB.pill(st, U.CHIP, 0, 16);
+            LinearLayout.LayoutParams slp = U.wrap();
+            slp.topMargin = U.dp(a, 6);
+            st.setLayoutParams(slp);
             st.setContentDescription(it.label + ": " + s + ". Tocca per cambiare");
             PressB.link(st);
             st.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) { sub.tap(it.pkg, it.label, new Runnable() { public void run() { refresh(); if (listener != null) listener.changed(); } }); }
             });
-            tx.addView(st, U.wrap());
+            tx.addView(st);
         }
         r.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         final TaskBox cb = disabled ? null : PressB.box(a, now);
