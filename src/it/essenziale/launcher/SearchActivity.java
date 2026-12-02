@@ -82,6 +82,7 @@ public class SearchActivity extends BaseActivity {
     private ScrollView scroll;
     private EditText query;
     private View clear;
+    private View mic;
     private List<U.AppInfo> apps;
     private Runnable best;                 // ciò che apre Invio; null senza risultati
     private boolean scheduled;             // un solo ridisegno per frame
@@ -108,39 +109,24 @@ public class SearchActivity extends BaseActivity {
         final LinearLayout root = U.col(this);
         root.setBackgroundColor(U.BG);
 
-        // intestazione: Impostazioni (cerchio da 56 dp, contorno 1 dp) e il campo a pillola da 56 dp con ‹ dentro
+        // 0.29: il campo a pillola da 56 dp con ‹ dentro e, fuori a destra, il pulsante Impostazioni da 48 dp
         LinearLayout bar = U.row(this);
-        bar.setPadding(U.dp(this, 12), U.dp(this, 12), U.dp(this, 12), 0);
-        ImageView set = Ic.view(this, "ic_impostazioni", U.INK, 24);
-        if (set == null) set = new ImageView(this);
-        set.setScaleType(ImageView.ScaleType.CENTER);
-        GradientDrawable og = new GradientDrawable();
-        og.setShape(GradientDrawable.OVAL);
-        og.setColor(android.graphics.Color.TRANSPARENT);
-        og.setStroke(Math.max(1, U.dp(this, 1)), U.INK);
-        Press.circle(set, og);
-        set.setClickable(true);
-        set.setFocusable(true);
-        set.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
-        set.setContentDescription("Impostazioni");
+        bar.setPadding(U.dp(this, 12), U.dp(this, 12), U.dp(this, 4), 0);
+        final ImageView set = iconButton("ic_impostazioni", "Impostazioni", U.INK, 24, Tokens.TOUCH_MIN);
         set.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { startActivity(new Intent(SearchActivity.this, SettingsActivity.class).putExtra("back", "Cerca")); }
         });
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(U.dp(this, 56), U.dp(this, 56));
-        slp.rightMargin = U.dp(this, 8);
-        bar.addView(set, slp);
-
         LinearLayout field = U.row(this);
-        Press.box(field, U.BG, U.INK, 28, U.CHIP).ring(28, MotionLogic.ALONE_DP);
+        Press.box(field, U.CHIP, 0, 28, U.BADGE).ring(28, MotionLogic.ALONE_DP); // 0.29: superficie tonale, senza contorno
         field.setPadding(U.dp(this, 6), U.dp(this, 6), U.dp(this, 6), U.dp(this, 6));
         ImageView back = iconButton("ic_indietro", "Indietro, chiude la ricerca", U.INK, 24, 44);
         back.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { finish(); } });
         field.addView(back, new LinearLayout.LayoutParams(U.dp(this, 44), U.dp(this, 44)));
         query = new EditText(this);
         query.setHint("Cerca o chiedi");
-        query.setHintTextColor(U.HINT);
+        query.setHintTextColor(U.MUTED); // 0.29: su surface-2 il segnaposto è ink-muted (ink-hint non arriva a 4,5:1)
         query.setTextColor(U.INK);
-        query.setTextSize(17);
+        query.setTextSize(16);
         query.setTypeface(U.SANS);
         query.setBackground(null);
         query.setPadding(U.dp(this, 4), 0, 0, 0);
@@ -150,16 +136,20 @@ public class SearchActivity extends BaseActivity {
         query.setImeOptions(EditorInfo.IME_ACTION_GO);
         query.setId(View.generateViewId());
         field.addView(query, new LinearLayout.LayoutParams(0, U.dp(this, 44), 1f));
-        ImageView cl = iconButton("ic_chiudi", "Cancella", U.MUTED, 20, 44);
+        ImageView cl = iconButton("ic_chiudi", "Cancella la ricerca", U.INK, 20, 44);
         cl.setVisibility(View.GONE);
         cl.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { query.setText(""); } });
         clear = cl;
         field.addView(clear, new LinearLayout.LayoutParams(U.dp(this, 44), U.dp(this, 44)));
         MicView mic = new MicView(this, true); // 0.19 (Evolutiva 014): microfono a contorno, 44 x 44 come in home
+        this.mic = mic; // 0.29: con del testo la ✕ prende il suo posto
         mic.setContentDescription("Microfono, comando vocale");
         mic.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { voice(); } });
         field.addView(mic, new LinearLayout.LayoutParams(U.dp(this, 44), U.dp(this, 44)));
         bar.addView(field, new LinearLayout.LayoutParams(0, U.dp(this, 56), 1f));
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(U.dp(this, Tokens.TOUCH_MIN), U.dp(this, Tokens.TOUCH_MIN));
+        slp.leftMargin = U.dp(this, 4);
+        bar.addView(set, slp);
         root.addView(bar, U.full());
         // TalkBack: il campo viene letto per primo
         back.setAccessibilityTraversalAfter(query.getId());
@@ -385,7 +375,9 @@ public class SearchActivity extends BaseActivity {
         if (apps == null) { apps = AppCache.peek(); if (apps == null) return; } // arriva da onResume appena l'elenco è pronto
         String q = query.getText().toString().trim();
         // ✕ del campo: c'è solo quando c'è testo
-        clear.setVisibility(query.getText().length() > 0 ? View.VISIBLE : View.GONE);
+        boolean typed = query.getText().length() > 0;
+        clear.setVisibility(typed ? View.VISIBLE : View.GONE);
+        if (mic != null) mic.setVisibility(typed ? View.GONE : View.VISIBLE); // 0.29: la ✕ al posto del microfono
         // lo scorrimento si azzera solo se il testo diventa vuoto o cambia la prima lettera
         if (Cerca.resetsScroll(lastQ, q)) { programmatic = true; scroll.scrollTo(0, 0); programmatic = false; }
         lastQ = q;

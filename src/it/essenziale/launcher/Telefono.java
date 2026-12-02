@@ -15,8 +15,8 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.LinearLayout;
 
 /**
- * 0.19 (Evolutiva 014): il telefono in home. Il pulsante tondo accanto alla ricerca apre il tastierino di Android
- * (ACTION_DIAL: nessun permesso di chiamata); tenuto premuto, «Nuovo contatto». Stesso pulsante nella ricerca.
+ * 0.19 (Evolutiva 014): il telefono in home. 0.29: il pulsante tondo accanto alla ricerca apre le chiamate recenti
+ * (nessun permesso); tenuto premuto, «Nuovo contatto». Nessun pallino per le chiamate perse (principio «Nessun richiamo»).
  */
 final class Telefono {
     private Telefono() {}
@@ -28,6 +28,24 @@ final class Telefono {
         Intent i = new Intent(Intent.ACTION_DIAL, number == null || number.length() == 0 ? null : Uri.fromParts("tel", number, null));
         if (!U.start(c, i)) { U.toast(c, "Non trovo l'app Telefono"); return false; }
         return true;
+    }
+
+    /**
+     * 0.29: la cornetta apre le chiamate recenti dell'app Telefono (da lì tastierino, ricevute, fatte e perse).
+     * Nessun permesso: −minus non legge il registro. Se il telefono non accetta la richiesta, si apre l'app Telefono
+     * predefinita (riparte dall'ultima scheda usata); come ultima scelta, il tastierino.
+     */
+    static boolean recents(Context c) {
+        Intent log = new Intent(Intent.ACTION_VIEW);
+        log.setType(android.provider.CallLog.Calls.CONTENT_TYPE);
+        if (U.start(c, log)) return true;
+        try {
+            android.telecom.TelecomManager tm = (android.telecom.TelecomManager) c.getSystemService(Context.TELECOM_SERVICE);
+            String pkg = tm == null ? null : tm.getDefaultDialerPackage();
+            Intent app = pkg == null ? null : c.getPackageManager().getLaunchIntentForPackage(pkg);
+            if (app != null && U.start(c, app)) return true;
+        } catch (Exception ignored) {}
+        return dial(c, null);
     }
 
     /** La rubrica di Android su «Nuovo contatto», con il numero già scritto se c'è. */
@@ -60,8 +78,8 @@ final class Telefono {
         Press.circle(b, g); // 0.21: nessun movimento dell'icona (sta sotto il dito): premuto, compare l'alone esterno di 8 dp
         b.setClickable(true);
         b.setFocusable(true);
-        b.setContentDescription("Telefono, apre il tastierino");
-        b.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { dial(a, null); } });
+        b.setContentDescription("Telefono, apre le chiamate recenti");
+        b.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { recents(a); } });
         b.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { newContact(a, null); return true; } });
         // TalkBack: l'azione della pressione lunga si chiama «Nuovo contatto»
         b.setAccessibilityDelegate(new View.AccessibilityDelegate() {

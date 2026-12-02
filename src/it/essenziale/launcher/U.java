@@ -75,19 +75,20 @@ public final class U {
         float sc = prefs(c).getBoolean(K_TEXT_BIG, false) ? 1.15f : 1f;
         boolean changed = d != dark || sc != textScale;
         dark = d;
+        int ti = d ? 1 : 0; // Tokens: {chiaro, scuro}
         textScale = sc;
-        BG = Color.parseColor(d ? "#121211" : "#F3F1EB");
-        INK = Color.parseColor(d ? "#E9E7E1" : "#171716");
-        MUTED = Color.parseColor(d ? "#A19F98" : "#5C5A55");
-        LINE = Color.parseColor(d ? "#33322F" : "#D8D5CC");
-        CHIP = Color.parseColor(d ? "#2A2927" : "#E7E4DB");
-        SURFACE = Color.parseColor(d ? "#1C1C1A" : "#FBFAF6");
-        BORDER = Color.parseColor(d ? "#6E6D68" : "#8A877F"); // 0.11: almeno 3:1 su fondo e campi (WCAG 1.4.11)
-        TRACK_OFF = Color.parseColor(d ? "#6E6D68" : "#8A877F");
-        ALERT = Color.parseColor(d ? "#E39A72" : "#A4461C");
-        URGENT = Color.parseColor(d ? "#F2766B" : "#B3261E");   // E001: il «!» rosso, l'unico rosso
-        HINT = Color.parseColor(d ? "#8A8983" : "#6E6B64");     // 0.16: segnaposto leggibili (4,5:1 sul fondo)
-        BADGE = Color.parseColor(d ? "#3A3935" : "#DEDBD1");    // pallino con il numero accanto a «Notifiche»
+        BG = Color.parseColor(Tokens.BG[ti]);
+        INK = Color.parseColor(Tokens.INK[ti]);
+        MUTED = Color.parseColor(Tokens.INK_MUTED[ti]);
+        LINE = Color.parseColor(Tokens.LINE[ti]);
+        CHIP = Color.parseColor(Tokens.SURFACE_2[ti]);
+        SURFACE = Color.parseColor(Tokens.SURFACE_1[ti]);
+        BORDER = Color.parseColor(Tokens.OUTLINE[ti]);
+        TRACK_OFF = Color.parseColor(Tokens.OUTLINE[ti]);
+        ALERT = Color.parseColor(Tokens.ALERT[ti]);
+        URGENT = Color.parseColor(Tokens.URGENT[ti]);
+        HINT = Color.parseColor(Tokens.INK_HINT[ti]);
+        BADGE = Color.parseColor(Tokens.BADGE[ti]);
         if (changed) themeStamp++;
         return changed;
     }

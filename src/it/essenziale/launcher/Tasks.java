@@ -31,9 +31,18 @@ public final class Tasks {
 
     public static synchronized List<Task> all(Context c) {
         List<Task> out = new ArrayList<Task>();
+        String raw = U.prefs(c).getString("tasks", "[]");
+        JSONArray a;
         try {
-            JSONArray a = new JSONArray(U.prefs(c).getString("tasks", "[]"));
-            for (int i = 0; i < a.length(); i++) {
+            a = new JSONArray(raw);
+        } catch (Exception e) {
+            keepUnreadable(c, raw); // 0.29: niente si perde in silenzio
+            return out;
+        }
+        boolean skipped = false;
+        for (int i = 0; i < a.length(); i++) {
+            // 0.29: un task alla volta: uno illeggibile non ferma più la lettura degli altri
+            try {
                 JSONObject o = a.getJSONObject(i);
                 Task t = new Task();
                 t.id = o.optString("id");
@@ -49,9 +58,23 @@ public final class Tasks {
                 // 0.15: i completati restano 35 giorni, per la vista settimana
                 if (t.done && t.doneAt < System.currentTimeMillis() - KEEP_DONE_MS) continue;
                 out.add(t);
+            } catch (Exception e) {
+                skipped = true;
             }
-        } catch (Exception ignored) {}
+        }
+        if (skipped) keepUnreadable(c, raw);
         return out;
+    }
+
+    /**
+     * 0.29: se il salvataggio dei task non si legge tutto, il testo originale resta da parte (una copia sola,
+     * la prima) prima che un nuovo salvataggio lo sostituisca. «Esporta» lo include.
+     */
+    static final String K_UNREADABLE = "tasks_unreadable";
+
+    private static void keepUnreadable(Context c, String raw) {
+        if (raw == null || U.prefs(c).contains(K_UNREADABLE)) return;
+        U.prefs(c).edit().putString(K_UNREADABLE, raw).apply();
     }
 
     private static void save(Context c, List<Task> list) {
