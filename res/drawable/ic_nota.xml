@@ -7,13 +7,13 @@
     <path
         android:pathData="M7 3.5h7.5l4 4v12a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19.5v-14.5A1.5 1.5 0 0 1 7 3.5z"
         android:strokeColor="#FF000000"
-        android:strokeWidth="1.5"
+        android:strokeWidth="1.75"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
     <path
         android:pathData="M9 12h6M9 15.5h4"
         android:strokeColor="#FF000000"
-        android:strokeWidth="1.5"
+        android:strokeWidth="1.75"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
 </vector>

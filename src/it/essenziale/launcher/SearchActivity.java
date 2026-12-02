@@ -1224,12 +1224,27 @@ public class SearchActivity extends BaseActivity {
             List<Cerca.Cand> g = plan.groups.get(k);
             if (g.isEmpty()) continue;
             addHead(Cerca.TITOLI[k]);
-            for (Cerca.Cand cd : g) results.addView(new RowView(ent.get(cd.key)));
+            LinearLayout card = groupCard();
+            for (Cerca.Cand cd : g) card.addView(new RowView(ent.get(cd.key)), U.full());
         }
         List<Cerca.Cand> az = plan.groups.get(Cerca.AZIONE), ch = plan.groups.get(Cerca.CHIEDI);
-        if (plan.anything && (!az.isEmpty() || !ch.isEmpty())) addHead("Azioni");
-        for (Cerca.Cand cd : az) results.addView(new RowView(ent.get(cd.key)));
-        for (Cerca.Cand cd : ch) results.addView(new RowView(ent.get(cd.key)));
+        if (az.isEmpty() && ch.isEmpty()) return;
+        if (plan.anything) addHead("Azioni");
+        LinearLayout card = groupCard();
+        for (Cerca.Cand cd : az) card.addView(new RowView(ent.get(cd.key)), U.full());
+        for (Cerca.Cand cd : ch) card.addView(new RowView(ent.get(cd.key)), U.full());
+    }
+
+    /** 0.29: ogni gruppo di risultati in una scheda di superficie (raggio lg), come le Impostazioni. */
+    private LinearLayout groupCard() {
+        LinearLayout g = U.col(this);
+        g.setBackground(U.box(this, U.SURFACE, 0, Tokens.RADIUS_LG));
+        g.setPadding(U.dp(this, 4), U.dp(this, 4), U.dp(this, 4), U.dp(this, 4));
+        LinearLayout.LayoutParams lp = U.full();
+        lp.leftMargin = U.dp(this, Tokens.SPACE_3);
+        lp.rightMargin = U.dp(this, Tokens.SPACE_3);
+        results.addView(g, lp);
+        return g;
     }
 
     /** Con un numero scritto (da 3 cifre): Migliore è il contatto unico o «Chiama»; poi i contatti con quel numero; Azioni: WhatsApp, Aggiungi ai contatti. */

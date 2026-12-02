@@ -102,19 +102,18 @@ public class LockActivity extends Activity {
         alarm.setGravity(Gravity.CENTER_VERTICAL);
         root.addView(alarm);
 
-        View line = new View(this);
-        line.setBackgroundColor(0xFF3A3A37);
-        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, U.dp(this, 1));
-        llp.topMargin = U.dp(this, 18);
-        root.addView(line, llp);
-
+        // 0.29: niente linea sotto la data; «Prossimi» e «Task» stanno in due schede (superficie scura, raggio lg)
         // E019 (0.24): «In corso» sopra «Prossimi», le attività avviate da te, com'è la scheda dell'app
         live = U.col(this);
         root.addView(live, U.full());
         next = U.col(this);
-        root.addView(next, U.full());
+        LinearLayout.LayoutParams nl = U.full();
+        nl.topMargin = U.dp(this, Tokens.SPACE_4);
+        root.addView(next, nl);
         todo = U.col(this);
-        root.addView(todo, U.full());
+        LinearLayout.LayoutParams tdl = U.full();
+        tdl.topMargin = U.dp(this, Tokens.SPACE_3);
+        root.addView(todo, tdl);
 
 
         View spacer = new View(this);
@@ -286,10 +285,8 @@ public class LockActivity extends Activity {
         todo.removeAllViews();
         int[] k = Tasks.counts(this);
         if (k[0] > 0 || k[1] > 0) {
-            if (next.getChildCount() > 0) todo.addView(sep(), sepLp()); // 0.25: un separatore prima di «Task»
             LinearLayout tr = U.row(this);
             tr.setMinimumHeight(U.dp(this, 44));
-            tr.setPadding(0, U.dp(this, 10), 0, 0);
             TextView tl = darkLabel("Task");
             tl.setPadding(0, 0, U.dp(this, 10), 0);
             tr.addView(tl);
@@ -315,6 +312,9 @@ public class LockActivity extends Activity {
             });
             todo.addView(tr, U.full());
         }
+
+        card(next);
+        card(todo);
 
         int n = U.listenerEnabled(this) ? Store.count(this, Store.WAITING) : 0;
         notifRow.setVisibility(U.listenerEnabled(this) && Goals.on(this, Goals.NOTIF) ? View.VISIBLE : View.GONE); // 0.27: solo con «Meno notifiche»
@@ -449,7 +449,21 @@ public class LockActivity extends Activity {
         U.start(c, i);
     }
 
-    /** 0.25: separatore sottile sul fondo scuro (prima di Domani e di Task). */
+    /** 0.29: una scheda sul fondo scuro, solo se ha qualcosa dentro. */
+    private void card(LinearLayout c) {
+        if (c.getChildCount() == 0) {
+            c.setBackground(null);
+            c.setPadding(0, 0, 0, 0);
+            c.setVisibility(View.GONE);
+            return;
+        }
+        c.setVisibility(View.VISIBLE);
+        c.setBackground(U.box(this, 0xFF1C1C1A, 0, Tokens.RADIUS_LG));
+        int h = U.dp(this, Tokens.SPACE_4);
+        c.setPadding(h, c == todo ? U.dp(this, 4) : 0, h, U.dp(this, c == todo ? 4 : 12));
+    }
+
+    /** 0.25: separatore sottile sul fondo scuro (prima di Domani, dentro la scheda). */
     private View sep() {
         View v = new View(this);
         v.setBackgroundColor(0xFF33322F);

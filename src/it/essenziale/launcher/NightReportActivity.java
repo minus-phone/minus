@@ -19,14 +19,15 @@ public class NightReportActivity extends BaseActivity {
         android.content.SharedPreferences p = U.prefs(this);
         int unlocks = p.getInt(Night.K_UNLOCKS, 0), alts = p.getInt(Night.K_ALTS, 0), opens = p.getInt(Night.K_OPENS, 0), min = p.getInt(Night.K_OPEN_MIN, 0);
         LinearLayout c = U.col(this);
-        c.setPadding(U.dp(this, 16), U.dp(this, 12), U.dp(this, 16), U.dp(this, 12));
-        c.setBackground(U.box(this, U.SURFACE, U.LINE, 14));
+        c.setPadding(U.dp(this, 16), U.dp(this, 8), U.dp(this, 16), U.dp(this, 8));
+        c.setBackground(U.box(this, U.SURFACE, 0, Tokens.RADIUS_LG)); // 0.29: superficie, senza bordo
         final TextView l1 = U.text(this, unlocksLine(unlocks), 15, U.INK, false);
         c.addView(l1);
         c.addView(U.text(this, "Di notte hai scelto la tua alternativa " + alts + (alts == 1 ? " volta" : " volte"), 15, U.INK, false));
         c.addView(U.text(this, opens == 0 ? "Non hai aperto app con la pausa" : opens + (opens == 1 ? " volta" : " volte") + " hai aperto un'app con la pausa, in tutto " + min + " min", 15, U.INK, false));
         // 0.20 (Evolutiva 016): le righe entrano una alla volta (80 ms l'una, BASE, dissolvenza e 8 dp in su);
         // se sono meno della settimana scorsa, il primo numero scende davanti a te (900 ms, ease-in-out)
+        for (int i = 0; i < c.getChildCount(); i++) c.getChildAt(i).setPadding(0, U.dp(this, 8), 0, U.dp(this, 8)); // 0.29: righe da 8 dp sopra e sotto
         boolean red = Motion.reduced(this);
         for (int i = 0; i < c.getChildCount(); i++) Motion.enter(c.getChildAt(i), MotionLogic.rowDelay(red, i), Motion.BASE, 8);
         final int prev = p.getInt(Night.K_UNLOCKS_PREV, -1);
@@ -88,8 +89,8 @@ public class NightReportActivity extends BaseActivity {
     private TextView big(String s, boolean filled, final Runnable r) {
         TextView t = U.text(this, s, 15, filled ? U.BG : U.INK, true);
         t.setGravity(Gravity.CENTER);
-        t.setMinHeight(U.dp(this, 52));
-        if (filled) Press.primary(t, U.INK, 26); else Press.outlined(t, U.BG, U.INK, 26);
+        t.setMinHeight(U.dp(this, Tokens.BUTTON_H));
+        if (filled) Press.primary(t, U.INK, 26); else Press.box(t, U.CHIP, 0, 26, U.BADGE); // 0.29: secondari tonali
         if (filled) Tick.onClick(t, r); // 0.21: la conferma positiva: la label lascia il posto a un check che si disegna, poi la scelta
         else t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { r.run(); } });
         return t;

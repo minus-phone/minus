@@ -726,12 +726,20 @@ public class OnboardingActivity extends PageActivity {
     private void footRow(String left, String leftDesc, final Runnable leftAction, float leftSp, float leftWeight, String s, final Runnable r, boolean enabled) {
         LinearLayout row = U.row(this);
         if (left != null) {
-            TextView b = U.text(this, left, leftSp, U.INK, false);
-            b.setGravity(Gravity.CENTER);
-            b.setMinHeight(U.dp(this, 52));
-            b.setIncludeFontPadding(false);
+            View b;
+            android.widget.ImageView ic = "‹".equals(left) ? Ic.view(this, "ic_indietro", U.INK, 24) : null;
+            if (ic != null) { // 0.29: «Indietro» è l'icona, non il carattere
+                ic.setScaleType(android.widget.ImageView.ScaleType.CENTER);
+                b = ic;
+            } else {
+                TextView bt = U.text(this, left, leftSp, U.INK, true);
+                bt.setGravity(Gravity.CENTER);
+                bt.setMinHeight(U.dp(this, Tokens.BUTTON_H));
+                bt.setIncludeFontPadding(false);
+                b = bt;
+            }
             b.setContentDescription(leftDesc);
-            Press.outlined(b, U.BG, U.BORDER, 26);
+            Press.box(b, U.CHIP, 0, 26, U.BADGE); // 0.29: il secondario è tonale
             b.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { leftAction.run(); } });
             LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(0, U.dp(this, 52), leftWeight);
             blp.rightMargin = U.dp(this, 10);
@@ -850,12 +858,14 @@ public class OnboardingActivity extends PageActivity {
     /** La scheda di un obiettivo: la casella a sinistra, il nome in grassetto e una riga sotto. */
     private void goalCard(String title, String subtitle, boolean on, final Runnable r) {
         LinearLayout c = U.row(this);
-        c.setMinimumHeight(U.dp(this, 64));
-        c.setPadding(U.dp(this, 15), U.dp(this, 12), U.dp(this, 15), U.dp(this, 12));
-        PressB.card(c, again && !on ? U.CHIP : U.SURFACE, on ? U.INK : U.LINE, 14);
-        TextView mark = U.text(this, on ? "✓" : "", 12, U.BG, true);
+        c.setMinimumHeight(U.dp(this, Tokens.ROW_2));
+        c.setPadding(U.dp(this, 16), U.dp(this, 14), U.dp(this, 16), U.dp(this, 14));
+        PressB.card(c, again && !on ? U.CHIP : U.SURFACE, on ? U.INK : U.LINE, Tokens.RADIUS_LG); // 0.29: come le schede di livello
+        TextView mark = U.text(this, on ? "✓" : "", 13, U.BG, true);
         mark.setGravity(Gravity.CENTER);
-        mark.setBackground(U.box(this, on ? U.INK : U.SURFACE, U.INK, 4));
+        android.graphics.drawable.GradientDrawable mb = U.box(this, on ? U.INK : U.SURFACE, 0, 6);
+        mb.setStroke(U.dp(this, 2), on ? U.INK : U.BORDER);
+        mark.setBackground(mb);
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(U.dp(this, 22), U.dp(this, 22));
         mlp.rightMargin = U.dp(this, 14);
         mlp.gravity = Gravity.TOP;
@@ -863,7 +873,9 @@ public class OnboardingActivity extends PageActivity {
         c.addView(mark, mlp);
         LinearLayout tx = U.col(this);
         tx.addView(U.text(this, title, 16, U.INK, true));
-        tx.addView(U.text(this, subtitle, 13, U.MUTED, false));
+        TextView st = U.text(this, subtitle, 14, U.MUTED, false);
+        st.setPadding(0, U.dp(this, 2), 0, 0);
+        tx.addView(st);
         c.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         c.setContentDescription(title + ", " + subtitle + (on ? ", scelto" : ", non scelto"));
         c.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { r.run(); } });
