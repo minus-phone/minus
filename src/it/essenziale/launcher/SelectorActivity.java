@@ -85,7 +85,7 @@ public class SelectorActivity extends PageActivity implements Scegli.Host {
         LinearLayout c = U.col(this);
         c.setGravity(Gravity.CENTER);
         c.setMinimumHeight(U.dp(this, 52));
-        if (on) M.chipOn(c, 14); else Press.chip(c, U.BG, U.LINE, 14);
+        if (on) M.chipOn(c, 14); else Press.chip(c, U.BG, U.BORDER, 14);
         TextView t = U.text(this, title, 15, on ? U.BG : U.INK, true);
         t.setGravity(Gravity.CENTER);
         c.addView(t);

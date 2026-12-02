@@ -188,7 +188,7 @@ public class PeopleActivity extends PageActivity {
                     t.setGravity(Gravity.CENTER);
                     t.setMinHeight(U.dp(this, 44));
                     t.setPadding(U.dp(this, 12), 0, U.dp(this, 12), 0);
-                    if (on) M.chipOn(t, 20); else Press.chip(t, U.BG, U.LINE, 20);
+                    if (on) M.chipOn(t, 20); else Press.chip(t, U.BG, U.BORDER, 20);
                     AppIcons.beside(t, AppIcons.pkgOfCode(this, code), on ? U.BG : U.INK); // 0.13: dove si sceglie, icona e nome
                     t.setOnClickListener(new View.OnClickListener() {
                         public void onClick(View v) {
