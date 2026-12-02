@@ -83,6 +83,7 @@ public class NrtTest {
         evolutiva025();
         correzioni0281();
         evolutiva028();
+        evolutiva029();
         System.out.println("\nTotale: " + pass + " superati, " + fail + " falliti");
         FileWriter w = new FileWriter(a.length > 0 ? a[0] : "nrt-report.md");
         w.write("# Essenziale 0.6 · NRT automatico\n\nSuperati: " + pass + " · Falliti: " + fail + "\n");
@@ -1760,6 +1761,72 @@ public class NrtTest {
 
         eq("Contatore delle app: «Scelte · 8 di 8»", Preferiti.count(true, 8, 8), "Scelte · 8 di 8");
         eq("Contatore senza massimo: «Scelti · 3»", Preferiti.count(false, 3, 0), "Scelti · 3");
+    }
+
+    static void evolutiva029() {
+        sec("Evolutiva 029 · primo avvio con i tre livelli");
+        int L = Avvio.LEGGERO, D = Avvio.DECISO, C = Avvio.CONFIGURA;
+        eq("Nessun obiettivo: home, app preferite, pronto", Avvio.save(Avvio.steps(false, false, false, L, true, true)), "0,1,2,8");
+        eq("Tutti e tre · Leggero: niente rubrica, niente Notifiche, niente pillola",
+                Avvio.save(Avvio.steps(true, true, true, L, false, false)), "0,1,9,2,11,6,7,8");
+        eq("Tutti e tre · Deciso: preferiti con la rubrica, notifiche, utilizzo, app, pillola, sera",
+                Avvio.save(Avvio.steps(true, true, true, D, false, false)), "0,1,9,10,5,11,6,12,7,8");
+        eq("Deciso con utilizzo e «sopra le altre app» già dati: quei passi si saltano",
+                Avvio.save(Avvio.steps(true, true, true, D, true, true)), "0,1,9,10,5,6,7,8");
+        eq("Configura da solo: le pagine di scelta, niente pillola",
+                Avvio.save(Avvio.steps(true, true, true, C, false, false)), "0,1,9,2,3,5,11,6,7,8");
+        eq("Solo sonno · Leggero: niente rubrica", Avvio.save(Avvio.steps(false, false, true, L, true, true)), "0,1,9,2,7,8");
+        eq("Solo sonno · Deciso: la rubrica serve per la notte", Avvio.save(Avvio.steps(false, false, true, D, true, true)), "0,1,9,10,7,8");
+        check("Non disturbare nella sera solo senza Meno interruzioni e non con Leggero",
+                Avvio.dndInSleep(false, D) && !Avvio.dndInSleep(true, D) && !Avvio.dndInSleep(false, L), null);
+        eq("Contatore: le schermate di −minus senza la prima", Avvio.count(Avvio.steps(true, true, true, D, false, false)), 9);
+        check("«Finisci dopo» dal passo 3, non in Pronto", !Avvio.canFinishLater(new int[]{0, 1, 9, 8}, 1)
+                && Avvio.canFinishLater(new int[]{0, 1, 9, 8}, 2) && !Avvio.canFinishLater(new int[]{0, 1, 9, 8}, 3), null);
+
+        check("Leggero: solo la pausa, niente pillola, interruzioni in pausa, di notte arriva tutto",
+                Avvio.pauseLevel(L) == Scopo.PAUSE && !Avvio.pill(L) && Avvio.notifPaused(L) && !Avvio.nightOnlyFavorites(L), null);
+        check("Deciso: pausa e scopo, pillola, di notte solo i preferiti",
+                Avvio.pauseLevel(D) == Scopo.SCOPE && Avvio.pill(D) && !Avvio.notifPaused(D) && Avvio.nightOnlyFavorites(D), null);
+        check("Configura: la pillola si accende poi da Impostazioni", !Avvio.pill(C), null);
+        check("Rifai: da «Configurato da te» a un livello chiede conferma", Avvio.confirmChange(Avvio.DA_TE, D) && !Avvio.confirmChange(L, D), null);
+
+        Avvio.Uso insta = new Avvio.Uso("ig", "Instagram", true, 38, 10, 9, 1, 60);
+        Avvio.Uso tiktok = new Avvio.Uso("tt", "TikTok", true, 12, 2, 1, 5, 50);
+        Avvio.Uso yt = new Avvio.Uso("yt", "YouTube", true, 4, 0, 0, 0, 40);
+        Avvio.Uso giochi = new Avvio.Uso("g", "Gioco", false, 20, 3, 1, 0, 30);
+        Avvio.Uso news = new Avvio.Uso("n", "Notizie", false, 6, 1, 0, 1, 20);
+        Avvio.Uso fermo = new Avvio.Uso("f", "Facebook", true, 0, 0, 0, 0, 0);
+        check("Social e video usati negli ultimi 7 giorni: proposti", Avvio.propose(insta) && Avvio.propose(yt), null);
+        check("Social mai usato: non proposto", !Avvio.propose(fermo), null);
+        check("Altre app solo con un segnale forte: 15+ aperture sì, 6 no", Avvio.propose(giochi) && !Avvio.propose(news), null);
+        check("…o 3 notti su 7 dopo l'ora di dormire",
+                Avvio.propose(new Avvio.Uso("x", "X", false, 2, 0, 0, 3, 5)), null);
+        List<Avvio.Uso> all = new ArrayList<Avvio.Uso>(Arrays.asList(yt, news, giochi, tiktok, insta, fermo));
+        List<String> order = new ArrayList<String>();
+        for (Avvio.Uso u : Avvio.proposals(all, D)) order.add(u.label);
+        eq("Proposte dalla più forte, solo quelle oltre la soglia", order.toString(), "[Instagram, TikTok, Gioco, YouTube]");
+        eq("Leggero: le 3 più forti", Avvio.proposals(all, L).size(), 3);
+        eq("Segnale più forte: aperture subito dopo lo sblocco", Avvio.reason(insta), "38 aperture al giorno · la apri appena sblocchi");
+        eq("Segnale più forte: uso notturno", Avvio.reason(tiktok), "spesso dopo l'ora di dormire");
+        eq("Segnale più forte: il tempo", Avvio.reason(yt), "40 min al giorno");
+        eq("Durata: 1 h 40 min", Avvio.durata(100), "1 h 40 min");
+        eq("Durata: 2 h", Avvio.durata(120), "2 h");
+        eq("«Proposte (7)» da 6 in su", Avvio.proposalsLabel(7), "Proposte (7)");
+        eq("«Proposte» sotto le 6", Avvio.proposalsLabel(5), "Proposte");
+
+        eq("Ore di sonno: + mezz'ora", Avvio.sleepStep(450, 1), 480);
+        eq("Ore di sonno: non sotto le 5 ore", Avvio.sleepStep(300, -1), 300);
+        int[] ev = Avvio.evening(6 * 60 + 50, 450);
+        eq("Sera dalla sveglia delle 6:50 e 7 h 30: home alla sera, dormire, sveglia, torna tutto",
+                Notte.hhmm(ev[0]) + " " + Notte.hhmm(ev[1]) + " " + Notte.hhmm(ev[2]) + " " + Notte.hhmm(ev[3]), "22:50 23:20 6:50 7:20");
+
+        int[] oldP = Avvio.load("0,1,9,10,5,11,6,12,7,8");
+        eq("Ripresa: stesso passo", Avvio.resumeIndex(oldP, 6, oldP), 6);
+        int[] newP = Avvio.load("0,1,9,10,5,6,7,8");
+        eq("Ripresa: il passo non c'è più (utilizzo dato): il primo che viene dopo", Avvio.resumeIndex(oldP, 5, newP), 5);
+        eq("Ripresa: testo dell'avanzamento", Avvio.progress(oldP, 6), "6 di 9");
+        eq("Percorso salvato e riletto", Avvio.save(Avvio.load("0,1,9")), "0,1,9");
+        eq("Percorso illeggibile: vuoto", Avvio.load("0,x").length, 0);
     }
 
     static String names(List<Preferiti.Cand> l) {
