@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """0.11: contrasto dei colori del tema, chiaro e scuro, letti da U.applyTheme (WCAG 2.1 AA)."""
 import re, sys
-src = open('src/it/essenziale/launcher/U.java', encoding='utf-8').read()
+# 0.29: i colori stanno in Tokens.java (generato dal design system); U.applyTheme li legge con i nomi di sempre.
+src = open('src/it/essenziale/launcher/Tokens.java', encoding='utf-8').read()
+tok = {k: (l, d) for k, l, d in re.findall(r'String\[\] (\w+) = \{"#(\w{6})", "#(\w{6})"\}', src)}
+U = open('src/it/essenziale/launcher/U.java', encoding='utf-8').read()
 T = {'chiaro': {}, 'scuro': {}}
-for k, d, l in re.findall(r'\n\s+(\w+) = Color\.parseColor\(d \? "#(\w{6})" : "#(\w{6})"\)', src):
-    T['scuro'][k] = d; T['chiaro'][k] = l
+for k, name in re.findall(r'\n\s+(\w+) = Color\.parseColor\(Tokens\.(\w+)\[ti\]\)', U):
+    T['chiaro'][k], T['scuro'][k] = tok[name]
 def L(h):
     c = [int(h[i:i+2], 16) / 255 for i in (0, 2, 4)]
     c = [x / 12.92 if x <= 0.03928 else ((x + .055) / 1.055) ** 2.4 for x in c]

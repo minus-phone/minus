@@ -103,17 +103,22 @@ final class Scegli {
         q.setSingleLine(true);
         q.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         q.setMinHeight(U.dp(a, 48));
-        q.setBackground(U.box(a, U.SURFACE, U.BORDER, 24));
-        q.setPadding(U.dp(a, 18), U.dp(a, 10), U.dp(a, 18), U.dp(a, 10));
+        q.setBackground(null);
+        q.setPadding(U.dp(a, 18), U.dp(a, 10), 0, U.dp(a, 10));
         q.setContentDescription("Cerca");
         q.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int st, int c, int af) {}
             public void onTextChanged(CharSequence s, int st, int b, int c) {}
             public void afterTextChanged(Editable e) { refresh(); }
         });
+        // 0.29: il campo e la sua ✕ nello stesso riquadro
+        LinearLayout qrow = U.row(a);
+        qrow.setBackground(U.box(a, U.SURFACE, U.BORDER, 24));
+        qrow.addView(q, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        qrow.addView(M.clearButton(a, q), M.touchSquare(a));
         LinearLayout.LayoutParams qlp = U.full();
         qlp.bottomMargin = U.dp(a, 6);
-        root.addView(q, qlp);
+        root.addView(qrow, qlp);
         permBox = U.col(a);
         root.addView(permBox, U.full());
         list = U.col(a);

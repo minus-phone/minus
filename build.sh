@@ -9,7 +9,16 @@ if ! javac -nowarn -Xlint:none --release 8 -encoding UTF-8 -cp "$JAR" -d build/c
   grep -v -e '^warning' -e JAVA_TOOL_OPTIONS build/javac.log; exit 1
 fi
 dalvik-exchange --dex --output=build/classes.dex build/classes
-aapt package -f -M AndroidManifest.xml -S res -A assets -I "$JAR" -F build/unsigned.apk
+# 0.29: PROVA=1 fa una build «−minus prova» con un altro pacchetto (it.essenziale.launcher.prova): si installa
+# accanto a quella vera, con dati suoi, senza disinstallare niente. È quella che esce dalle pull request.
+MANIFEST=AndroidManifest.xml; RENAME=()
+if [ "${PROVA:-0}" = "1" ]; then
+  MANIFEST=build/AndroidManifest.xml
+  sed -e 's/android:label="−minus"/android:label="−minus prova"/' \
+      -e 's/android:taskAffinity="it\.essenziale\.launcher\./android:taskAffinity="it.essenziale.launcher.prova./' AndroidManifest.xml > "$MANIFEST"
+  RENAME=(--rename-manifest-package it.essenziale.launcher.prova)
+fi
+aapt package -f -M "$MANIFEST" "${RENAME[@]}" -S res -A assets -I "$JAR" -F build/unsigned.apk
 (cd build && aapt add unsigned.apk classes.dex >/dev/null)
 zipalign -f 4 build/unsigned.apk build/aligned.apk
 # Chiave: quella indicata da KEYSTORE (le release, dai segreti di GitHub), altrimenti una di prova locale.

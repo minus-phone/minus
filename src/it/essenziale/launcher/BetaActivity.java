@@ -42,6 +42,28 @@ public class BetaActivity extends PageActivity {
         final boolean on = Beta.on(this);
         box.addView(U.text(this, "Serve solo a chi partecipa alla beta di −minus. Conta ogni giorno alcuni numeri, per capire cosa funziona e cosa no. "
                 + "Resta sul telefono finché non lo invii tu.", 15, U.INK, false));
+        // 0.29: vedere il primo avvio come una persona nuova, senza perdere niente
+        LinearLayout tr = U.col(this);
+        tr.setMinimumHeight(U.dp(this, Tokens.ROW_2));
+        tr.setGravity(Gravity.CENTER_VERTICAL);
+        tr.addView(U.text(this, "Prova il primo avvio da zero", 16, U.INK, false));
+        tr.addView(U.text(this, "Come su un telefono nuovo. Alla fine torna tutto com'era: task, scelte e preferiti.", 13, U.MUTED, false));
+        tr.setContentDescription("Prova il primo avvio da zero. Alla fine torna tutto com'era");
+        PressB.row(tr);
+        tr.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                U.show(U.dlg(BetaActivity.this).setTitle("Provare il primo avvio da zero?")
+                        .setMessage("Le tue scelte restano da parte. Quando arrivi alla fine, o chiudi la configurazione, tornano tutte.")
+                        .setPositiveButton("Prova", new DialogInterface.OnClickListener() {
+                            public void onClick(DialogInterface d, int w) { Copia.startTrial(BetaActivity.this); }
+                        })
+                        .setNegativeButton("Annulla", null));
+            }
+        });
+        LinearLayout.LayoutParams tlp = U.full();
+        tlp.topMargin = U.dp(this, 8);
+        box.addView(tr, tlp);
+        box.addView(U.divider(this));
 
         LinearLayout r = U.row(this);
         r.setMinimumHeight(U.dp(this, 64));
@@ -49,7 +71,7 @@ public class BetaActivity extends PageActivity {
         tx.addView(U.text(this, "Registro per la beta", 16, U.INK, false));
         tx.addView(U.text(this, on ? sinceText() : "Spento · non conta niente", 13, U.MUTED, false));
         r.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        r.addView(U.toggle(this, on, "beta:on"), new LinearLayout.LayoutParams(U.dp(this, 44), U.dp(this, 26))); // 0.21: il pallino scorre
+        r.addView(U.toggle(this, on, "beta:on"), new LinearLayout.LayoutParams(U.dp(this, 52), U.dp(this, 32))); // 0.21: il pallino scorre
         r.setContentDescription("Registro per la beta, " + (on ? "acceso" : "spento"));
         PressB.row(r); // 0.21: riga senza bordo: si scurisce il fondo
         r.setOnClickListener(new View.OnClickListener() {

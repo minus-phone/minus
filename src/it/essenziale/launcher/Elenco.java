@@ -88,6 +88,7 @@ final class Elenco {
             public void afterTextChanged(Editable e) { refresh(); }
         });
         field.addView(q, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        field.addView(M.clearButton(a, q), M.touchSquare(a)); // 0.29: la ✕ quando c'è del testo
         LinearLayout.LayoutParams flp = U.full();
         flp.topMargin = U.dp(a, 4);
         root.addView(field, flp);

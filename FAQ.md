@@ -63,7 +63,16 @@ Impostazioni di Android › App › App predefinite › «App Home», e scegli q
 **Se la disinstallo perdo qualcosa?**
 Le impostazioni di *−minus* e le notifiche tenute da parte. Calendario, contatti e le stelle in rubrica restano. Se avevi acceso il silenzio, controlla che «Non disturbare» di Android sia spento.
 
+**Posso tenere una copia dei miei task e delle mie scelte?**
+Sì, dalla 0.29: Impostazioni › Altro › «Esporta task e scelte» salva un file sul telefono, «Importa una copia» lo rimette. Non serve nessun permesso e il file non va in rete. Fallo prima di disinstallare o di cancellare i dati dell'app.
+
 ## La beta
+
+**Come rivedo il primo avvio senza perdere niente?**
+Impostazioni › Altro › Registro per la beta › «Prova il primo avvio da zero». Lo vedi come una persona nuova; quando arrivi alla fine, o chiudi la configurazione, torna tutto com'era. Non serve cancellare i dati dell'app.
+
+**Posso provare una versione nuova senza toccare la mia −minus?**
+Sì: l'APK delle pull request si chiama «−minus prova» e si installa accanto, con dati suoi. Per provarla come home o come filtro delle notifiche, scegli lei e poi torna a −minus: non darle l'accesso alle notifiche insieme a −minus.
 
 **Cos'è il registro per la beta?**
 Un riepilogo giornaliero di numeri (sblocchi, pause, notifiche passate e trattenute), senza nomi di persone o app e senza testi. È spento di default e serve solo a chi partecipa alla beta. Si accende in Impostazioni › Registro per la beta, si vede, si invia e si cancella da lì.

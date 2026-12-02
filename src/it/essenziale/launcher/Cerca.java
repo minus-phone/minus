@@ -110,6 +110,8 @@ public final class Cerca {
             {"La tua alternativa", "alternativa invece di scorrere scrollare leggere", "area:3"},
             {"Permessi che mancano", "permessi silenzio non disturbare home predefinita attivazione concedi", "area:6"},
             {"Da completare", "da completare configurazione mancano", "area:6"},
+            {"Riprendi la configurazione", "riprendi configura configurazione continua a metà finisci", "resume"}, // 0.29: solo se è a metà
+            {"Rifai la configurazione", "rifai configura configurazione ricomincia da capo livello quanto vuoi staccare", "again"},
             {"Modifiche recenti", "annulla ripristina storico", "changes"},
             {"Segnala un problema", "bug problema errore non funziona segnala aiuto", "bug"},
             {"App frenate di notte", "notte app chiuse frenate", "night"},

@@ -67,6 +67,7 @@ public class SettingsActivity extends PageActivity {
             case MORE: more(); break;
             default: main();
         }
+        M.groupRows(this, body); // 0.29: le righe in gruppi tonali arrotondati
     }
 
     // ---------- 198 · Radice ----------
@@ -435,7 +436,35 @@ public class SettingsActivity extends PageActivity {
         nav("Registro per la beta", Beta.on(this) ? "Acceso · " + Registro.days(Beta.log(this)) + " giorni · " + Beta.code(this) : "Spento · solo per chi partecipa alla beta",
                 new Intent(this, BetaActivity.class), "›");
         row("Cosa vede −minus", "Le ultime notifiche di chat arrivate e dove sono finite", "›", new Runnable() { public void run() { showLog(); } });
+        // 0.29: una copia di task e scelte in un file, senza rete né permessi
+        row("Esporta task e scelte", "In un file sul telefono, per tenerne una copia", "›", new Runnable() { public void run() { Copia.askExport(SettingsActivity.this); } });
+        row("Importa una copia", "Sostituisce task e scelte di oggi", "›", new Runnable() { public void run() { Copia.askImport(SettingsActivity.this); } });
         body.addView(new View(this), new LinearLayout.LayoutParams(1, U.dp(this, 90)));
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, android.content.Intent data) {
+        super.onActivityResult(req, res, data);
+        if (res != RESULT_OK || data == null || data.getData() == null) return;
+        final android.net.Uri uri = data.getData();
+        if (req == Copia.REQ_EXPORT) {
+            U.toast(this, Copia.write(this, uri) ? "Copia salvata" : "La copia non si è salvata: riprova");
+        } else if (req == Copia.REQ_IMPORT) {
+            final String text = Copia.read(this, uri);
+            if (text == null) { U.toast(this, "Non riesco a leggere il file"); return; }
+            U.show(U.dlg(this).setTitle("Importare questa copia?")
+                    .setMessage("Task e scelte di oggi vengono sostituiti da quelli del file.")
+                    .setPositiveButton("Importa", new android.content.DialogInterface.OnClickListener() {
+                        public void onClick(android.content.DialogInterface d, int w) {
+                            int n = Copia.restore(SettingsActivity.this, text);
+                            if (n < 0) { U.toast(SettingsActivity.this, "Questo file non è una copia di −minus"); return; }
+                            U.applyTheme(SettingsActivity.this);
+                            U.toast(SettingsActivity.this, "Copia importata");
+                            recreate();
+                        }
+                    })
+                    .setNegativeButton("Annulla", null));
+        }
     }
 
     /** 0.6.2: per capire se una chat arriva a Essenziale (se non c'è qui, Android o l'app non la notificano). 0.16: senza la riga del barometro. */
@@ -528,7 +557,7 @@ public class SettingsActivity extends PageActivity {
         }
         r.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { action.run(); } });
         body.addView(r, U.full());
-        body.addView(U.divider(this));
+        body.addView(M.rowDivider(this));
     }
 
     /** 0.12: interruttore legato a una preferenza, con «Annulla». */
@@ -574,7 +603,7 @@ public class SettingsActivity extends PageActivity {
         lp.topMargin = U.dp(this, 8);
         r.addView(seg, lp);
         body.addView(r, U.full());
-        body.addView(U.divider(this));
+        body.addView(M.rowDivider(this));
     }
 
     private void toggle(String title, String sub, boolean on, final Runnable action) { toggle(title, sub, on, title, action); }
@@ -588,12 +617,12 @@ public class SettingsActivity extends PageActivity {
         tx.addView(U.text(this, title, 16, U.INK, on)); // 0.16: grassetto se acceso
         if (sub != null) tx.addView(U.text(this, sub, 13, U.MUTED, false));
         r.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        r.addView(U.toggle(this, on, "settings:" + key), new LinearLayout.LayoutParams(U.dp(this, 44), U.dp(this, 26)));
+        r.addView(U.toggle(this, on, "settings:" + key), new LinearLayout.LayoutParams(U.dp(this, 52), U.dp(this, 32)));
         r.setContentDescription(title + ", interruttore, " + (on ? "acceso" : "spento"));
         PressB.row(r); // 0.20: tutta la riga prende lo stato premuto; 0.21: almeno 240 ms
         r.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { Motion.scatto(v); action.run(); } }); // lo stesso scatto, acceso o spento
         body.addView(r, U.full());
-        body.addView(U.divider(this));
+        body.addView(M.rowDivider(this));
     }
 
     private void perm(String title, String sub, boolean done, final Runnable action) {

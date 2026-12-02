@@ -75,19 +75,20 @@ public final class U {
         float sc = prefs(c).getBoolean(K_TEXT_BIG, false) ? 1.15f : 1f;
         boolean changed = d != dark || sc != textScale;
         dark = d;
+        int ti = d ? 1 : 0; // Tokens: {chiaro, scuro}
         textScale = sc;
-        BG = Color.parseColor(d ? "#121211" : "#F3F1EB");
-        INK = Color.parseColor(d ? "#E9E7E1" : "#171716");
-        MUTED = Color.parseColor(d ? "#A19F98" : "#5C5A55");
-        LINE = Color.parseColor(d ? "#33322F" : "#D8D5CC");
-        CHIP = Color.parseColor(d ? "#2A2927" : "#E7E4DB");
-        SURFACE = Color.parseColor(d ? "#1C1C1A" : "#FBFAF6");
-        BORDER = Color.parseColor(d ? "#6E6D68" : "#8A877F"); // 0.11: almeno 3:1 su fondo e campi (WCAG 1.4.11)
-        TRACK_OFF = Color.parseColor(d ? "#6E6D68" : "#8A877F");
-        ALERT = Color.parseColor(d ? "#E39A72" : "#A4461C");
-        URGENT = Color.parseColor(d ? "#F2766B" : "#B3261E");   // E001: il «!» rosso, l'unico rosso
-        HINT = Color.parseColor(d ? "#8A8983" : "#6E6B64");     // 0.16: segnaposto leggibili (4,5:1 sul fondo)
-        BADGE = Color.parseColor(d ? "#3A3935" : "#DEDBD1");    // pallino con il numero accanto a «Notifiche»
+        BG = Color.parseColor(Tokens.BG[ti]);
+        INK = Color.parseColor(Tokens.INK[ti]);
+        MUTED = Color.parseColor(Tokens.INK_MUTED[ti]);
+        LINE = Color.parseColor(Tokens.LINE[ti]);
+        CHIP = Color.parseColor(Tokens.SURFACE_2[ti]);
+        SURFACE = Color.parseColor(Tokens.SURFACE_1[ti]);
+        BORDER = Color.parseColor(Tokens.OUTLINE[ti]);
+        TRACK_OFF = Color.parseColor(Tokens.OUTLINE[ti]);
+        ALERT = Color.parseColor(Tokens.ALERT[ti]);
+        URGENT = Color.parseColor(Tokens.URGENT[ti]);
+        HINT = Color.parseColor(Tokens.INK_HINT[ti]);
+        BADGE = Color.parseColor(Tokens.BADGE[ti]);
         if (changed) themeStamp++;
         return changed;
     }
@@ -148,9 +149,9 @@ public final class U {
     }
 
     public static TextView label(Context c, String s) {
-        TextView t = text(c, s.toUpperCase(Locale.ITALY), 12, MUTED, false);
+        TextView t = text(c, s.toUpperCase(Locale.ITALY), 12, MUTED, true); // 0.29: «overline», in grassetto
         t.setLetterSpacing(0.06f);
-        t.setPadding(0, dp(c, 14), 0, dp(c, 4));
+        t.setPadding(0, dp(c, Tokens.SPACE_6), 0, dp(c, Tokens.SPACE_2));
         return t;
     }
 
@@ -197,15 +198,23 @@ public final class U {
         root.setPadding(dp(a, 20), dp(a, 16), dp(a, 20), dp(a, 16));
         // 0.6: la freccia dice dove torna (dalle aree di Impostazioni, il nome dell'area)
         String bl = a.getIntent() == null ? null : a.getIntent().getStringExtra("back");
-        TextView back = text(a, "‹  " + (bl == null ? "Home" : bl), 16, INK, false);
-        back.setMinHeight(dp(a, 44));
-        back.setGravity(Gravity.CENTER_VERTICAL);
-        back.setPadding(0, 0, dp(a, 12), 0);
-        PressB.link(back); // 0.21: «‹ Home» è un link: premuto, anello di 6 dp e testo a pieno inchiostro
+        // 0.29 (design system): la freccia è un'icona da 48 dp con l'etichetta «Torna a …»; il titolo grande sotto
+        android.widget.ImageView back = Ic.view(a, "ic_indietro", INK, 24);
+        if (back == null) back = new android.widget.ImageView(a);
+        int bp = dp(a, (Tokens.TOUCH_MIN - 24) / 2f);
+        back.setPadding(bp, bp, bp, bp);
+        back.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        back.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        back.setContentDescription("Torna a " + (bl == null ? "Home" : bl));
+        back.setClickable(true);
+        back.setFocusable(true);
+        Press.icon(back, null);
         back.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { a.finish(); }
         });
-        root.addView(back, wrap());
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(dp(a, Tokens.TOUCH_MIN), dp(a, Tokens.TOUCH_MIN));
+        blp.leftMargin = -dp(a, 12);
+        root.addView(back, blp);
         TextView t = title(a, title, 28, INK);
         t.setPadding(0, dp(a, 4), 0, dp(a, 6));
         root.addView(t);
@@ -762,6 +771,18 @@ public final class U {
         }
     }
 
+    /** 0.29: per avere una risposta (la finestra dei file di Android). */
+    public static boolean start(Activity a, Intent i, int req) {
+        try {
+            a.startActivityForResult(i, req);
+            return true;
+        } catch (ActivityNotFoundException e) {
+            return false;
+        } catch (SecurityException e) {
+            return false;
+        }
+    }
+
     public static boolean start(Context c, Intent i) {
         try {
             if (!(c instanceof Activity)) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -948,8 +969,8 @@ public final class U {
         TextView b = text(c, done ? "✓" : "", 12, done ? BG : color, true);
         b.setGravity(Gravity.CENTER);
         GradientDrawable g = new GradientDrawable();
-        g.setCornerRadius(dp(c, 4));
-        g.setStroke(dp(c, 1.5f), color);
+        g.setCornerRadius(dp(c, 6)); // 0.29 (design system): casella con raggio 6 e bordo da 2 dp
+        g.setStroke(dp(c, 2), done ? color : (color == INK ? BORDER : color));
         g.setColor(done ? color : 0);
         b.setBackground(g);
         return b;
