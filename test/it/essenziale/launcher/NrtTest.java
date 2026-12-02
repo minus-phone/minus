@@ -105,6 +105,8 @@ public class NrtTest {
         LABELS.put("it.bnl.apps.banking", "BNL"); LABELS.put("com.google.android.calendar", "Calendar");
     }
 
+    static boolean chatPkg(String pkg) { for (String c : Rules.CHAT_CODES) if (Rules.pkgMatches(c, pkg)) return true; return false; }
+
     static void notificationsDifferential() {
         sec("A. Filtro notifiche: stesso esito della v0.2");
         String[] cats = {null, "msg", "call", "alarm", "email", "promo", "navigation", "transport", "sys", "social", "event", "progress", "service"};
@@ -131,6 +133,10 @@ public class NrtTest {
                     note.group = group; note.appLabel = LABELS.get(pkg);
                     int now = Rules.decide(note, cfg);
                     n++;
+                    if (old != now && old == Rules.PASS && !chatPkg(pkg)) { // 0.29: un preferito passa solo da app di messaggi o chiamate
+                        Rules.Config np = new Rules.Config(); np.myName = cfg.myName; np.waitingApps = cfg.waitingApps;
+                        if (Rules.decide(note, np) == now) continue;
+                    }
                     if (old != now) { diff++; if (firstDiff == null) firstDiff = pkg + "/" + c + "/" + f + "/" + t + "/" + x + "/g=" + group + " v0.2=" + old + " v0.3=" + now; }
                 }
         }
@@ -213,9 +219,9 @@ public class NrtTest {
         Rules.Config cfg = v03Default("Cristina");
         cfg.people = Rules.people("Sempre | Mamma | WA,TEL | +39 333 1234567\nSempre | Partner | TG | @partner\n");
         eq("Mamma su WhatsApp (scelto): passa", lvl(cfg, "com.whatsapp", "Ciao", "Mamma", false), Rules.PASS);
-        eq("Mamma su Instagram (non scelto): non passa più subito", lvl(cfg, "com.instagram.android", "Ciao", "Mamma", false), Rules.OTHER);
+        eq("Mamma su Instagram (non è un'app di messaggi o chiamate): non passa subito", lvl(cfg, "com.instagram.android", "Ciao", "Mamma", false), Rules.OTHER);
         eq("Chiamata persa di Mamma (Chiamata scelta): passa", lvl(cfg, "com.google.android.dialer", "Chiamata persa", "Mamma", false), Rules.PASS);
-        eq("Partner su WhatsApp (scelto solo Telegram): In attesa", lvl(cfg, "com.whatsapp", "Ciao", "Partner", false), Rules.WAITING);
+        eq("0.29: Partner su WhatsApp (prima scelto solo Telegram): passa, l'app non si sceglie più", lvl(cfg, "com.whatsapp", "Ciao", "Partner", false), Rules.PASS);
         eq("Partner su Telegram: passa", lvl(cfg, "org.telegram.messenger", "Ciao", "Partner", false), Rules.PASS);
         Map<String, String> g = new HashMap<String, String>();
         g.put("gruppo famiglia", "sempre"); g.put("genitori nido", "menzioni"); g.put("condominio", "attesa");

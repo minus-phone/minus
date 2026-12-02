@@ -1410,12 +1410,19 @@ public class SearchActivity extends BaseActivity {
         else U.toast(this, "Non riesco ad aprire questa conversazione");
     }
 
+    /** 0.29: l'app non si sceglie più una volta per tutte: ogni volta la scelta tra le app di chat che ha in rubrica, la chiamata e l'SMS. */
     private void openPerson(final Rules.Person p) {
-        if (p.apps.size() <= 1) { openWith(p.name, p.apps.isEmpty() ? "WA" : p.apps.get(0), p.target); return; }
-        final String[] names = new String[p.apps.size()];
-        for (int i = 0; i < names.length; i++) names[i] = Rules.appName(p.apps.get(i));
+        String num = p.target;
+        if (num == null || num.replaceAll("[^0-9]", "").length() < 6) { String b = numberByName(p.name); if (b != null) num = b; }
+        final String target = num;
+        final List<String> codes = U.detectedChatApps(this, p.name);
+        if (target != null && target.replaceAll("[^0-9]", "").length() >= 6) { if (!codes.contains("TEL")) codes.add("TEL"); if (!codes.contains("SMS")) codes.add("SMS"); }
+        if (codes.isEmpty()) codes.addAll(p.apps.isEmpty() ? java.util.Collections.singletonList("WA") : p.apps);
+        if (codes.size() == 1) { openWith(p.name, codes.get(0), target); return; }
+        final String[] names = new String[codes.size()];
+        for (int i = 0; i < names.length; i++) names[i] = Rules.appName(codes.get(i));
         U.dlg(this).setTitle(p.name).setItems(names, new DialogInterface.OnClickListener() {
-            public void onClick(DialogInterface d, int w) { openWith(p.name, p.apps.get(w), p.target); }
+            public void onClick(DialogInterface d, int w) { openWith(p.name, codes.get(w), target); }
         }).show();
     }
 

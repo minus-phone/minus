@@ -28,9 +28,7 @@ import java.util.Map;
 public class PeopleActivity extends PageActivity {
 
     private static final int REQ_CONTACTS = 30;
-    private static final String[] CODES = {"WA", "TG", "SMS", "TEL"};
 
-    private int step = 1;
     private final Map<String, Rules.Person> chosen = new LinkedHashMap<String, Rules.Person>();
     private final List<Rules.Person> book = new ArrayList<Rules.Person>();
     private final List<Rules.Person> others = new ArrayList<Rules.Person>();
@@ -59,7 +57,7 @@ public class PeopleActivity extends PageActivity {
         back.setPadding(0, 0, U.dp(this, 12), 0);
         PressB.link(back); // 0.21: «Annulla» / «‹ Indietro» sono link: anello di 6 dp, solo attorno al testo
         back.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { if (step == 2) { step = 1; render(); } else finish(); }
+            public void onClick(View v) { finish(); }
         });
         head.addView(back, U.wrap());
         head.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
@@ -100,7 +98,7 @@ public class PeopleActivity extends PageActivity {
         Press.primary(cta, U.INK, 26);
         cta.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
-                if (step == 1) { step = 2; render(); } else save();
+                save(); // 0.29: niente più «Come vi scrivete?»: un preferito passa da qualsiasi app di messaggi o chiamate
             }
         });
         LinearLayout.LayoutParams clp = U.full();
@@ -164,51 +162,17 @@ public class PeopleActivity extends PageActivity {
     }
 
     private void render() {
-        stepLabel.setText(step + " / 2");
-        back.setText(step == 1 ? "Annulla" : "‹ Indietro");
-        heading.setText(step == 1 ? "Chi deve poterti raggiungere sempre?" : "Come vi scrivete?");
-        sub.setText(step == 1 ? "Scegli dalla rubrica. Queste persone passano anche col silenzio attivo."
-                : "Scegli le app che usate. Solo queste notifiche di queste persone passeranno.");
-        search.setVisibility(step == 1 ? View.VISIBLE : View.GONE);
+        stepLabel.setVisibility(View.GONE);
+        back.setText("Annulla");
+        heading.setText("Chi deve poterti raggiungere sempre?");
+        sub.setText("Scegli dalla rubrica. Queste persone passano anche col silenzio attivo, da qualsiasi app di messaggi o chiamate.");
         int n = chosen.size();
-        cta.setText(step == 1 ? "Avanti (" + n + (n == 1 ? " persona)" : " persone)") : "Fatto");
+        cta.setText("Fatto (" + n + (n == 1 ? " persona)" : " persone)"));
         renderList();
     }
 
     private void renderList() {
         list.removeAllViews();
-        if (step == 2) {
-            if (chosen.isEmpty()) list.addView(U.text(this, "Nessuna persona scelta: con «Fatto» nessuno è tra i preferiti, salvo i servizi e le chiamate ripetute.", 15, U.MUTED, false));
-            for (final Rules.Person p : chosen.values()) {
-                list.addView(U.label(this, p.name));
-                ViewGroup chips = M.flow(this); // 0.29: i chip vanno a capo invece di schiacciarsi
-                for (final String code : CODES) {
-                    final boolean on = p.apps.contains(code);
-                    TextView t = U.text(this, Rules.appName(code), 14, U.INK, false);
-                    t.setGravity(Gravity.CENTER);
-                    t.setMinHeight(U.dp(this, Tokens.TOUCH_MIN));
-                    t.setPadding(U.dp(this, 14), 0, U.dp(this, 14), 0);
-                    if (on) M.chipOn(t, 24); else Press.chip(t, U.BG, U.BORDER, 24);
-                    AppIcons.beside(t, AppIcons.pkgOfCode(this, code), U.INK);
-                    t.setContentDescription(Rules.appName(code) + (on ? ", scelto" : ", non scelto")); // 0.13: dove si sceglie, icona e nome
-                    t.setOnClickListener(new View.OnClickListener() {
-                        public void onClick(View v) {
-                            if (on) { if (p.apps.size() > 1) p.apps.remove(code); else U.toast(PeopleActivity.this, "Almeno un'app"); }
-                            else p.apps.add(code);
-                            renderList();
-                        }
-                    });
-                    chips.addView(t, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-                }
-                list.addView(chips, U.full());
-                if (p.target.length() > 0) {
-                    TextView num = U.text(this, p.target, 13, U.MUTED, false);
-                    num.setPadding(0, U.dp(this, 6), 0, U.dp(this, 4));
-                    list.addView(num);
-                }
-            }
-            return;
-        }
         // Passo 1: prima chi è già scelto (anche se non in rubrica), poi la rubrica
         List<Rules.Person> all = new ArrayList<Rules.Person>();
         for (Rules.Person p : chosen.values()) all.add(p);
