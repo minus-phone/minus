@@ -94,7 +94,7 @@ final class AppIcons {
     /** 0.28: la cornetta della direzione A, nel colore dato; null se la risorsa non c'è. */
     private static Drawable cornetta(Context c, int color, int sizeDp) {
         try {
-            int id = c.getResources().getIdentifier("ic_telefono", "drawable", Ic.RES);
+            int id = c.getResources().getIdentifier("ic_telefono", "drawable", Ic.res(c));
             if (id == 0) return null;
             Drawable d = c.getResources().getDrawable(id, null).mutate();
             d.setColorFilter(color, PorterDuff.Mode.SRC_IN);

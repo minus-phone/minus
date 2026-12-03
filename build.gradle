@@ -1,0 +1,92 @@
+// 0.31 (Gradle): sostituisce build.sh. Nessuna libreria: solo il plugin Android.
+//   ./gradlew assembleProvaRelease  → «−minus prova» (it.essenziale.launcher.prova), firmata con una chiave di prova
+//   ./gradlew assembleVeraRelease   → −minus, firmata con la chiave indicata da KEYSTORE (le release, da GitHub)
+//   ./gradlew bundleVeraRelease     → lo stesso in formato AAB, quello che chiede il Play Store
+plugins {
+    id 'com.android.application' version '8.13.2'
+}
+
+// La chiave: quella indicata da KEYSTORE (i segreti di GitHub), altrimenti una di prova locale, come in build.sh.
+def ksFile = file(System.getenv('KEYSTORE') ?: 'essenziale.keystore')
+def minusKsPass = System.getenv('KEYSTORE_PASSWORD') ?: 'essenziale'
+def minusAlias = System.getenv('KEY_ALIAS') ?: 'essenziale'
+def minusKeyPass = System.getenv('KEY_PASSWORD') ?: minusKsPass
+
+android {
+    namespace = 'it.essenziale.launcher'
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = 'it.essenziale.launcher'
+        minSdk = 23
+        targetSdk = 24 // da alzare nella 0.32: il Play Store chiede una versione recente
+        versionCode = 58
+        versionName = '0.31'
+    }
+
+    sourceSets {
+        main {
+            manifest.srcFile('AndroidManifest.xml')
+            java.srcDirs = ['src']
+            res.srcDirs = ['res']
+            assets.srcDirs = ['assets']
+        }
+    }
+
+    // Due versioni dell'app: quella vera e «−minus prova», con un altro pacchetto e dati suoi
+    flavorDimensions = ['app']
+    productFlavors {
+        vera {
+            dimension = 'app'
+            manifestPlaceholders = [appLabel: '−minus']
+        }
+        prova {
+            dimension = 'app'
+            applicationIdSuffix = '.prova'
+            manifestPlaceholders = [appLabel: '−minus prova']
+        }
+    }
+
+    signingConfigs {
+        chiave {
+            storeFile = ksFile
+            storePassword = minusKsPass
+            keyAlias = minusAlias
+            keyPassword = minusKeyPass
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled = false // il codice resta leggibile come oggi; si può accendere più avanti
+            signingConfig = signingConfigs.chiave
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_1_8
+        targetCompatibility = JavaVersion.VERSION_1_8
+        encoding = 'UTF-8'
+    }
+
+    lint {
+        // Con targetSdk 24 il controllo di lint della release fallisce per forza: si riaccende nella 0.32
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
+}
+
+// Prima della build, se manca la chiave di prova locale la crea (come faceva build.sh)
+tasks.register('chiaveDiProva') {
+    onlyIf { !ksFile.exists() }
+    doLast {
+        def p = new ProcessBuilder('keytool', '-genkeypair', '-keystore', ksFile.path, '-storepass', minusKsPass,
+                '-keypass', minusKeyPass, '-alias', minusAlias, '-keyalg', 'RSA', '-keysize', '2048', '-validity', '10000',
+                '-dname', 'CN=Essenziale').inheritIO().start()
+        if (p.waitFor() != 0) throw new GradleException('keytool non è riuscito a creare la chiave di prova')
+    }
+}
+tasks.matching { it.name ==~ /(validateSigning|package).*Release/ }.configureEach { dependsOn 'chiaveDiProva' }
+
+// Java 8 resta (gira da Android 6): senza l'avviso «source value 8 is obsolete» a ogni build
+tasks.withType(JavaCompile).configureEach { options.compilerArgs += ['-Xlint:-options'] }

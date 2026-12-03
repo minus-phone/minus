@@ -1,10 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="it.essenziale.launcher"
-    android:versionCode="57"
-    android:versionName="0.30">
-
-    <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="24" />
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 0.31: pacchetto, versione e SDK stanno in build.gradle (Gradle) -->
 
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
@@ -17,7 +13,7 @@
     <uses-permission android:name="android.permission.WRITE_CONTACTS" />
 
     <application
-        android:label="−minus"
+        android:label="${appLabel}"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
@@ -74,7 +70,7 @@
             android:excludeFromRecents="true"
             android:windowSoftInputMode="adjustResize|stateAlwaysHidden" />
         <activity android:name=".OnboardingActivity" android:screenOrientation="portrait"
-            android:excludeFromRecents="true" android:taskAffinity="it.essenziale.launcher.onboarding"
+            android:excludeFromRecents="true" android:taskAffinity="${applicationId}.onboarding"
             android:windowSoftInputMode="adjustResize|stateAlwaysHidden" />
         <activity
             android:name=".FrictionActivity"
@@ -88,7 +84,7 @@
             android:name=".LockActivity"
             android:theme="@android:style/Theme.Material.NoActionBar"
             android:launchMode="singleInstance"
-            android:taskAffinity="it.essenziale.launcher.lock"
+            android:taskAffinity="${applicationId}.lock"
             android:excludeFromRecents="true"
             android:noHistory="false"
             android:screenOrientation="portrait" />

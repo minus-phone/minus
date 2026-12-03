@@ -23,7 +23,7 @@ Il linguaggio dell'app non parla di dipendenza, detox o fallimenti, e non usa pu
 ## Contribuire al codice
 
 1. Apri prima una segnalazione per parlarne: evita lavoro che poi non entra.
-2. Il codice è Java 8 senza lambda, compilato contro Android 23, senza Gradle: vedi `build.sh`.
+2. Il codice è Java 8 senza lambda, gira da Android 6 (API 23) e si compila con Gradle, senza librerie: vedi `build.gradle`.
 3. La logica che non dipende da Android sta in classi pure (`Rules`, `Tempo`, `Scopo`, `Notte`, `Cerca`…) ed è coperta da `test/logica.sh`: aggiungi i test lì.
 4. Accessibilità: aree di tocco di almeno 44 dp, testi con contrasto almeno 4,5:1 in tema chiaro e scuro, descrizioni per i pulsanti con soli simboli.
 5. Proponi le modifiche con una pull request che spiega cosa cambia per chi usa l'app.
