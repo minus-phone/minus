@@ -41,6 +41,7 @@ public class MainActivity extends BaseActivity implements Store.Listener {
     private FestaView festa;
     private android.widget.FrameLayout sessionWrap;
     private View homeDot;
+    private LinearLayout scopeCard;
     private long scopeOpenUntil; // 0.31: la pillola dello scopo aperta in home fino a…
     private View notifBox, tomorrowLine, setupLine;
     private LinearLayout askBox;
@@ -82,6 +83,10 @@ public class MainActivity extends BaseActivity implements Store.Listener {
         // 0.13: la pillola sta in alto al centro, nello stesso punto in cui compare sopra le altre app.
         // Lo spazio resta anche quando non c'è, così la home non salta
         android.widget.FrameLayout pillRow = new android.widget.FrameLayout(this);
+        // 0.31: la pillola dello scopo aperta scende sopra la home senza spostarla (come sopra le app)
+        pillRow.setClipChildren(false);
+        pillRow.setElevation(U.dp(this, 4));
+        root.setClipChildren(false);
         root.addView(pillRow, 0, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, U.dp(this, 36)));
 
         // Intestazione (0.13): in alto decidi cosa vedere, «Oggi / Settimana»; sotto la data. A destra Notifiche
@@ -213,6 +218,12 @@ public class MainActivity extends BaseActivity implements Store.Listener {
         sessionView.setTextColor(U.BG);
         Press.primary(sessionView, U.INK, 16); // 0.21: la pillola del tempo, premuta, si schiarisce con l'anello di 8 dp (lo stato passa dal genitore cliccabile)
         sessionWrap.addView(sessionView, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        scopeCard = U.col(this); // 0.31: la pillola dello scopo aperta in home, come sopra le app
+        scopeCard.setBackground(U.box(this, U.INK, 0, 18));
+        scopeCard.setPadding(U.dp(this, 16), U.dp(this, 12), U.dp(this, 16), U.dp(this, 12));
+        scopeCard.setElevation(U.dp(this, 6));
+        scopeCard.setVisibility(View.GONE);
+        sessionWrap.addView(scopeCard, new android.widget.FrameLayout.LayoutParams(getResources().getDisplayMetrics().widthPixels - U.dp(this, 48), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.TOP));
         homeDot = new View(this); // 0.31: la pillola ridotta in home, un puntino da 12 dp in un'area da 48
         homeDot.setBackground(U.box(this, U.INK, 0, 6));
         homeDot.setVisibility(View.GONE);
@@ -687,15 +698,25 @@ public class MainActivity extends BaseActivity implements Store.Listener {
         boolean open = scope && System.currentTimeMillis() < scopeOpenUntil;
         if (!open) scopeOpenUntil = 0;
         if (open) {
-            // 0.31: aperta, dice quanto resta del tempo che hai scelto entrando e per cosa
+            // 0.31: aperta, dice quanto resta del tempo scelto entrando e per cosa, con «Ho finito» e «Altri 5 min»:
+            // −minus non sa se sei già uscita dall'app, quindi lo scopo può essere ancora in corso
             android.content.SharedPreferences sp = U.prefs(this);
             long left = sp.getLong(Scope.K_END, 0) - System.currentTimeMillis();
             String title = Scopo.openTitle(sp.getString(Scope.K_LABEL, ""), left), line = Scopo.openLine(sp.getString(Scope.K_PURPOSE, ""), left);
-            android.text.SpannableString os = new android.text.SpannableString(title + "\n" + line);
-            os.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, title.length(), 0);
-            sessionView.setSingleLine(false);
-            sessionView.setPadding(U.dp(this, 16), U.dp(this, 10), U.dp(this, 16), U.dp(this, 10));
-            sessionView.setText(os);
+            scopeCard.removeAllViews();
+            scopeCard.addView(U.text(this, title, 15, U.BG, true));
+            TextView lt = U.text(this, line, 13, U.BG, false);
+            lt.setAlpha(0.85f);
+            lt.setPadding(0, U.dp(this, 4), 0, 0);
+            scopeCard.addView(lt);
+            if (left > 0) {
+                LinearLayout b = U.row(this);
+                b.setPadding(0, U.dp(this, 10), 0, 0);
+                b.addView(ScopePill.chip(this, "Ho finito", true, new Runnable() { public void run() { scopeOpenUntil = 0; Scope.end(MainActivity.this, "chiusa"); buildToday(); } }));
+                b.addView(ScopePill.chip(this, "Altri " + Scopo.EXTRA_MIN + " min", false, new Runnable() { public void run() { scopeOpenUntil = 0; Scope.extend(MainActivity.this); buildToday(); } }));
+                scopeCard.addView(b);
+            }
+            scopeCard.setContentDescription(null);
             sessionWrap.setContentDescription(title + ". " + line + ". Tocca per chiudere.");
         } else {
             sessionView.setSingleLine(true);
@@ -706,10 +727,18 @@ public class MainActivity extends BaseActivity implements Store.Listener {
                     : scope ? sl.replace("◷", "").trim() + ". Tocca per aprire."
                     : "Al telefono: " + sl.replace("●", "").trim() + ". Tocca per ridurlo.");
         }
-        sessionView.setVisibility(dot ? View.GONE : View.VISIBLE);
+        sessionView.setVisibility(dot || open ? View.GONE : View.VISIBLE);
         homeDot.setVisibility(dot ? View.VISIBLE : View.GONE);
+        scopeCard.setVisibility(open ? View.VISIBLE : View.GONE);
         sessionWrap.setMinimumWidth(U.dp(this, Tokens.TOUCH_MIN));
-        sessionWrap.getLayoutParams().height = open ? ViewGroup.LayoutParams.WRAP_CONTENT : U.dp(this, 48);
+        int wh = U.dp(this, 48);
+        if (open) { // la riga resta alta 36: la scheda scende sopra la home (altezza misurata a mano)
+            int w = getResources().getDisplayMetrics().widthPixels - U.dp(this, 48);
+            scopeCard.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+            wh = Math.max(wh, scopeCard.getMeasuredHeight());
+        }
+        sessionWrap.getLayoutParams().height = wh;
+        sessionWrap.requestLayout();
         sessionWrap.setVisibility(sl == null ? View.INVISIBLE : View.VISIBLE);
         today.removeAllViews();
         taskHead = null;
