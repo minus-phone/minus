@@ -25,16 +25,19 @@ public class WeekActivity extends PageActivity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         LinearLayout root = U.screen(this, "Settimana");
-        // 0.15: «Torna a questa settimana» a destra del titolo, solo fuori dalla settimana attuale
-        View title = root.getChildAt(1);
-        root.removeView(title);
+        // 0.15: «Torna a questa settimana», solo fuori dalla settimana attuale.
+        // 0.31: sta nella riga della freccia, a destra: accanto al titolo lo mandava a capo («Settiman / a»)
+        View back = root.getChildAt(0);
+        ViewGroup.LayoutParams blp = back.getLayoutParams();
+        root.removeView(back);
         LinearLayout tr = U.row(this);
-        tr.setGravity(Gravity.BOTTOM);
-        tr.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        tr.setGravity(Gravity.CENTER_VERTICAL);
+        tr.addView(back, blp);
+        tr.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
         backToNow = M.textButton(this, "Torna a questa settimana"); // 0.30 (design system): pulsante testo, non più link sottolineato
         backToNow.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { week = 0; render(); } });
         tr.addView(backToNow);
-        root.addView(tr, U.full());
+        root.addView(tr, 0, U.full());
         // 0.6: niente + in alto; ogni giorno ha il suo +
         // ‹  19 – 25 ottobre  ›
         LinearLayout nav = U.row(this);

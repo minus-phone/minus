@@ -77,7 +77,23 @@ public class SettingsActivity extends PageActivity {
         List<String[]> td = Onboarding.todo(this);
         if (Impost.todoVisible(td.size())) todoBox(td);
         open("Generali", Impost.GENERALI_SUB, HOME);
-        body.addView(U.label(this, "I tuoi obiettivi"));
+        // 0.31: accanto a «I tuoi obiettivi», il livello scelto nella configurazione (Leggero, Deciso, Configurato da te)
+        LinearLayout gh = U.row(this);
+        gh.setGravity(Gravity.BOTTOM);
+        TextView gl = U.label(this, "I tuoi obiettivi");
+        gh.addView(gl, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        int lv = U.prefs(this).getInt(OnboardingActivity.K_LEVEL, -1);
+        if (lv >= 0) {
+            String ln = Avvio.LIVELLI[lv == Avvio.CONFIGURA ? Avvio.DA_TE : Math.min(lv, Avvio.DA_TE)];
+            TextView lt = U.text(this, "", 13, U.MUTED, false);
+            android.text.SpannableString ls = new android.text.SpannableString("Livello " + ln);
+            ls.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 8, ls.length(), 0);
+            ls.setSpan(new android.text.style.ForegroundColorSpan(U.INK), 8, ls.length(), 0);
+            lt.setText(ls);
+            lt.setPadding(U.dp(this, 8), 0, 0, gl.getPaddingBottom());
+            gh.addView(lt);
+        }
+        body.addView(gh, U.full());
         int favs = Scegli.count(this, Scegli.PEOPLE) + Scegli.count(this, Scegli.GROUPS);
         open("Meno interruzioni", Impost.notifSub(Goals.on(this, Goals.NOTIF), favs), NOTIF);
         open(Goals.NAMES[1], Impost.doomSub(Goals.on(this, Goals.DOOM), U.pausedPkgs(this).size()), DOOM);
