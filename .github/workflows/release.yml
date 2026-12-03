@@ -5,7 +5,7 @@
 #   con «pubblica» spuntato crea il tag v<versionName> sul commit scelto e la Release.
 #   Gira nell'ambiente "release", che chiede la tua approvazione prima di partire.
 # Segreti: KEYSTORE_BASE64 (obbligatorio); KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD
-# (facoltativi: senza, valgono quelli di build.sh). Meglio come segreti dell'ambiente "release".
+# (facoltativi: senza, valgono quelli di build.gradle). Meglio come segreti dell'ambiente "release".
 # Le azioni sono fissate a un commit: per aggiornarle, cambia l'hash e il commento accanto.
 name: Build e release
 on:
@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       pubblica:
-        description: "Crea il tag v<versione> e la Release (versione letta da AndroidManifest.xml)"
+        description: "Crea il tag v<versione> e la Release (versione letta da build.gradle)"
         type: boolean
         default: false
   push:
@@ -28,15 +28,12 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - name: Strumenti Android
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq android-sdk-platform-23 aapt dalvik-exchange zipalign apksigner
+      # 0.31: Gradle. Il runner ha già JDK 17 e l'SDK Android (ANDROID_HOME); il plugin si scarica da Google
       - name: Test della logica
         run: test/logica.sh
       - name: Build con chiave di prova
         # 0.29: «−minus prova», un altro pacchetto: si installa accanto a quella vera senza toccarne i dati
-        run: PROVA=1 ./build.sh
+        run: ./gradlew --no-daemon assembleProvaRelease
 
   firmata:
     if: github.event_name != 'pull_request'
@@ -48,10 +45,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - name: Strumenti Android
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq android-sdk-platform-23 aapt dalvik-exchange zipalign apksigner
+      # 0.31: Gradle. Il runner ha già JDK 17 e l'SDK Android (ANDROID_HOME); il plugin si scarica da Google
       - name: Test della logica
         run: test/logica.sh
       - name: Chiave delle release
@@ -67,19 +61,25 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS || 'essenziale' }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.KEYSTORE_PASSWORD || 'essenziale' }}
         run: |
-          ./build.sh
-          V=$(grep -o 'versionName="[^"]*"' AndroidManifest.xml | cut -d'"' -f2)
-          mv build/Essenziale.apk "build/minus-$V.apk"
+          ./gradlew --no-daemon assembleVeraRelease bundleVeraRelease
+          V=$(grep -o "versionName = '[^']*'" build.gradle | cut -d"'" -f2)
+          mkdir -p uscita
+          cp build/outputs/apk/vera/release/minus-vera-release.apk "uscita/minus-$V.apk"
+          cp build/outputs/bundle/veraRelease/minus-vera-release.aab "uscita/minus-$V.aab"
           echo "V=$V" >> "$GITHUB_ENV"
+          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
           echo "### Impronta della firma" >> "$GITHUB_STEP_SUMMARY"
-          apksigner verify --print-certs "build/minus-$V.apk" | grep SHA-256 >> "$GITHUB_STEP_SUMMARY"
+          "$APKSIGNER" verify --print-certs "uscita/minus-$V.apk" | grep SHA-256 >> "$GITHUB_STEP_SUMMARY"
       - name: Cancella la chiave dal runner
         if: always()
         run: rm -f "$RUNNER_TEMP/release.keystore"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: minus-${{ env.V }}
-          path: build/minus-*.apk
+          # l'APK per chi installa a mano, l'AAB per il Play Store
+          path: |
+            uscita/minus-*.apk
+            uscita/minus-*.aab
       - name: Release
         if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.pubblica)
         env:
@@ -94,5 +94,5 @@ jobs:
               gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" >/dev/null
             fi
           fi
-          gh release create "$TAG" build/minus-*.apk --repo "$GITHUB_REPOSITORY" --verify-tag --title "−minus $V" \
+          gh release create "$TAG" uscita/minus-*.apk --repo "$GITHUB_REPOSITORY" --verify-tag --title "−minus $V" \
             --notes "Come installarla: [guida](https://github.com/minus-phone/minus/blob/main/INSTALLARE.md)."

@@ -5,3 +5,6 @@ nrt-out/
 *.jks
 local.properties
 .DS_Store
+.gradle/
+uscita/
+.kotlin/

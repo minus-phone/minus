@@ -137,7 +137,7 @@ public final class Motion {
     // ---------- Transizioni di schermata (res/anim) ----------
 
     private static int anim(Context c, String name) {
-        return c.getResources().getIdentifier(name, "anim", Ic.RES);
+        return c.getResources().getIdentifier(name, "anim", Ic.res(c));
     }
 
     /** Applica una coppia di animazioni (entra, esce) alla schermata che si sta aprendo o chiudendo. */

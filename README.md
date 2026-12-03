@@ -27,12 +27,16 @@ Scarica l'APK dall'ultima [release](https://github.com/minus-phone/minus/release
 
 ## Compilare
 
-Il progetto si compila senza Gradle, con gli strumenti dell'SDK Android (piattaforma 23) e un JDK 11 o successivo:
+Il progetto si compila con Gradle (dalla 0.31), un JDK 17 o successivo e l'SDK Android (`ANDROID_HOME`, oppure `sdk.dir` in `local.properties`). Non usa librerie: solo il plugin Android.
 
 ```sh
-./build.sh            # crea build/Essenziale.apk, firmato con una chiave di prova locale
-test/logica.sh        # test della logica e controllo del contrasto dei colori
+./gradlew assembleVeraRelease    # −minus, firmato con una chiave di prova locale
+./gradlew assembleProvaRelease   # «−minus prova»: si installa accanto a quella vera, con dati suoi
+./gradlew bundleVeraRelease      # il formato AAB per il Play Store
+test/logica.sh                   # test della logica e controllo del contrasto dei colori
 ```
+
+`./build.sh` fa ancora la stessa cosa di prima (crea `build/Essenziale.apk`), ora passando da Gradle.
 
 Le release ufficiali sono firmate con una chiave che non è nel repository.
 

@@ -1,0 +1,16 @@
+// 0.31: −minus si compila con Gradle. Un solo modulo, alla radice: i sorgenti restano dove sono.
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+rootProject.name = "minus"
