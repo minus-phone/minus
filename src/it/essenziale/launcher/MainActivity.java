@@ -40,6 +40,8 @@ public class MainActivity extends BaseActivity implements Store.Listener {
     private android.widget.FrameLayout page;   // 0.21: il fondo della home; la festa dei task si disegna dietro i contenuti
     private FestaView festa;
     private android.widget.FrameLayout sessionWrap;
+    private View homeDot;
+    private long scopeOpenUntil; // 0.31: la pillola dello scopo aperta in home fino a…
     private View notifBox, tomorrowLine, setupLine;
     private LinearLayout askBox;
     private boolean bored;
@@ -194,7 +196,16 @@ public class MainActivity extends BaseActivity implements Store.Listener {
                     Sera.hidePrewarn(MainActivity.this);
                     Pill.update(MainActivity.this);
                     buildToday();
-                } else startActivity(new Intent(MainActivity.this, SessionActivity.class));
+                } else if (Scope.pillText(MainActivity.this) != null) {
+                    // 0.31: come sopra le app, la pillola dello scopo si apre per 5 secondi e si richiude; un secondo tocco la chiude
+                    scopeOpenUntil = scopeOpenUntil > System.currentTimeMillis() ? 0 : System.currentTimeMillis() + Scopo.OPEN_MS;
+                    if (scopeOpenUntil > 0) sessionWrap.postDelayed(new Runnable() { public void run() { buildToday(); } }, Scopo.OPEN_MS + 50);
+                    buildToday();
+                } else {
+                    // 0.31: come sopra le app, il tocco riduce la pillola del tempo a un puntino (fino al prossimo blocco)
+                    Pill.reduceHome(MainActivity.this);
+                    buildToday();
+                }
             }
         });
         sessionView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -202,6 +213,10 @@ public class MainActivity extends BaseActivity implements Store.Listener {
         sessionView.setTextColor(U.BG);
         Press.primary(sessionView, U.INK, 16); // 0.21: la pillola del tempo, premuta, si schiarisce con l'anello di 8 dp (lo stato passa dal genitore cliccabile)
         sessionWrap.addView(sessionView, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        homeDot = new View(this); // 0.31: la pillola ridotta in home, un puntino da 12 dp in un'area da 48
+        homeDot.setBackground(U.box(this, U.INK, 0, 6));
+        homeDot.setVisibility(View.GONE);
+        sessionWrap.addView(homeDot, new android.widget.FrameLayout.LayoutParams(U.dp(this, 12), U.dp(this, 12), Gravity.CENTER));
         pillRow.addView(sessionWrap, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, U.dp(this, 48), Gravity.CENTER_HORIZONTAL | Gravity.TOP));
 
         // 0.6: dopo l'onboarding breve, una riga sola finché non completi o tocchi ✕
@@ -667,9 +682,34 @@ public class MainActivity extends BaseActivity implements Store.Listener {
         if (busyRows > 0) { dirty = true; return; } // una riga si sta chiudendo: si rifà alla fine
         // 0.6: sotto la data solo il tempo dall'ultimo sblocco; la sveglia sta in Domani
         String sl = Pill.homeText(this);
-        sessionView.setText(sl == null ? "" : U.brand(sl));
-        sessionWrap.setContentDescription(sl == null ? null : sl.startsWith("Modalità sera") ? sl + ". Tocca per nasconderlo fino a sera."
-                : "Al telefono: " + sl.replace("●", "").replace("◷", "").trim() + ". Tocca per le impostazioni del tempo.");
+        boolean scope = Scope.pillText(this) != null, pre = !scope && sl != null && sl.startsWith("Modalità sera");
+        boolean dot = sl != null && !scope && !pre && Pill.reducedHome(this);
+        boolean open = scope && System.currentTimeMillis() < scopeOpenUntil;
+        if (!open) scopeOpenUntil = 0;
+        if (open) {
+            // 0.31: aperta, dice quanto resta del tempo che hai scelto entrando e per cosa
+            android.content.SharedPreferences sp = U.prefs(this);
+            long left = sp.getLong(Scope.K_END, 0) - System.currentTimeMillis();
+            String title = Scopo.openTitle(sp.getString(Scope.K_LABEL, ""), left), line = Scopo.openLine(sp.getString(Scope.K_PURPOSE, ""), left);
+            android.text.SpannableString os = new android.text.SpannableString(title + "\n" + line);
+            os.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, title.length(), 0);
+            sessionView.setSingleLine(false);
+            sessionView.setPadding(U.dp(this, 16), U.dp(this, 10), U.dp(this, 16), U.dp(this, 10));
+            sessionView.setText(os);
+            sessionWrap.setContentDescription(title + ". " + line + ". Tocca per chiudere.");
+        } else {
+            sessionView.setSingleLine(true);
+            sessionView.setPadding(U.dp(this, 14), 0, U.dp(this, 14), 0);
+            sessionView.setText(sl == null || dot ? "" : U.brand(sl));
+            sessionWrap.setContentDescription(sl == null ? null : pre ? sl + ". Tocca per nasconderlo fino a sera."
+                    : dot ? "Tempo al telefono, ridotto"
+                    : scope ? sl.replace("◷", "").trim() + ". Tocca per aprire."
+                    : "Al telefono: " + sl.replace("●", "").trim() + ". Tocca per ridurlo.");
+        }
+        sessionView.setVisibility(dot ? View.GONE : View.VISIBLE);
+        homeDot.setVisibility(dot ? View.VISIBLE : View.GONE);
+        sessionWrap.setMinimumWidth(U.dp(this, Tokens.TOUCH_MIN));
+        sessionWrap.getLayoutParams().height = open ? ViewGroup.LayoutParams.WRAP_CONTENT : U.dp(this, 48);
         sessionWrap.setVisibility(sl == null ? View.INVISIBLE : View.VISIBLE);
         today.removeAllViews();
         taskHead = null;
