@@ -91,14 +91,14 @@ public class BugActivity extends PageActivity {
         r.setMinimumHeight(U.dp(this, 64));
         LinearLayout tx = U.col(this);
         tx.addView(U.text(this, "Allega «Cosa vede −minus»", 15, U.INK, false));
-        tx.addView(U.text(this, "Ultimi 2 giorni: app, nomi e livello. Mai il testo dei messaggi", 12, U.MUTED, false));
+        tx.addView(U.text(this, "Ultimi 2 giorni: app, nomi e livello. Mai il testo dei messaggi", 13, U.MUTED, false));
         r.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         r.addView(U.toggle(this, attach, "bug:attach"), new LinearLayout.LayoutParams(U.dp(this, 52), U.dp(this, 32))); // 0.21: il pallino scorre
         r.setContentDescription("Allega «Cosa vede −minus», interruttore, " + (attach ? "acceso" : "spento"));
         PressB.row(r); // 0.21: riga senza bordo: si scurisce il fondo
         r.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { Motion.scatto(v); attach = !attach; render(); } });
         box.addView(r, U.full());
-        box.addView(U.text(this, "Si aggiungono da soli: " + info(), 12, U.MUTED, false));
+        box.addView(U.text(this, "Si aggiungono da soli: " + info(), 13, U.MUTED, false));
     }
 
     private String info() {

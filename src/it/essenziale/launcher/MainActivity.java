@@ -91,18 +91,14 @@ public class MainActivity extends BaseActivity implements Store.Listener {
         TextView oggi = U.title(this, "Oggi", 32, U.INK);
         oggi.setSingleLine(true);
         nav.addView(oggi);
-        TextView slash = U.title(this, "/", 22, U.MUTED);
-        slash.setTypeface(U.SERIF);
-        slash.setPadding(U.dp(this, 8), 0, U.dp(this, 8), U.dp(this, 3));
-        slash.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        nav.addView(slash);
-        TextView week = U.title(this, "Settimana", 17, U.MUTED);
+        // 0.30 (design system): niente barra tra «Oggi» e «Settimana», solo 12 dp di spazio
+        TextView week = U.title(this, "Settimana", 20, U.MUTED);
         week.setTypeface(U.SERIF);
         week.setSingleLine(true);
         week.setEllipsize(android.text.TextUtils.TruncateAt.END);
         week.setMinHeight(U.dp(this, 44));
         week.setGravity(Gravity.BOTTOM);
-        week.setPadding(0, 0, U.dp(this, 6), U.dp(this, 6));
+        week.setPadding(U.dp(this, 12), 0, U.dp(this, 6), U.dp(this, 5));
         week.setContentDescription("Settimana, apri la vista della settimana");
         PressB.title(week, U.MUTED); // 0.22: un titolo premuto si scurisce soltanto
         week.setOnClickListener(new View.OnClickListener() {
@@ -114,29 +110,34 @@ public class MainActivity extends BaseActivity implements Store.Listener {
         sessionView = U.text(this, "", 13, U.MUTED, false); // tempo dall'ultimo sblocco, solo oltre la soglia
         // Notifiche ›: un accesso, senza contare; sotto, «N per te» solo se ce ne sono. Altro non si conta mai
         // 0.15: «Notifiche» e il pallino con il numero sulla stessa riga
-        LinearLayout nb = U.row(this);
-        nb.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-        nb.setMinimumHeight(U.dp(this, 56));
+        // 0.30 (design system): «Notifiche» è un chip tonale alto 36 (area di tocco 48) con il badge dentro
+        android.widget.FrameLayout nb = new android.widget.FrameLayout(this);
+        nb.setMinimumHeight(U.dp(this, Tokens.TOUCH_MIN));
         nb.setPadding(U.dp(this, 8), 0, 0, 0);
-        notifBtn = U.text(this, "Notifiche", 15, U.INK, false); // 0.13.1: senza ›, per stare accanto a «Oggi / Settimana»
-        notifBtn.setGravity(Gravity.END);
-        nb.addView(notifBtn);
+        LinearLayout chip = U.row(this);
+        chip.setPadding(U.dp(this, 14), 0, U.dp(this, 8), 0);
+        chip.setDuplicateParentStateEnabled(true);
+        M.tonal(chip, 18);
+        notifBtn = U.text(this, "Notifiche", 14, U.INK, false);
+        chip.addView(notifBtn);
         // 0.20 (momento 12): come U.badge, ma il numero scorre in su quando cambia (RollText)
         android.widget.FrameLayout badge = new android.widget.FrameLayout(this);
-        badge.setMinimumWidth(U.dp(this, 22));
+        badge.setMinimumWidth(U.dp(this, 20));
         badge.setPadding(U.dp(this, 6), 0, U.dp(this, 6), 0);
-        badge.setBackground(U.box(this, U.BADGE, 0, 11));
+        badge.setBackground(U.box(this, U.SURFACE, 0, 10)); // sul chip tonale il badge prende il fondo delle schede
         notifCount = new RollText(this, 12, U.INK);
+        notifCount.bold();
         notifCount.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); // il numero lo dice la riga intera
         badge.addView(notifCount, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER));
         notifBadge = badge;
-        LinearLayout.LayoutParams nclp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, U.dp(this, 22));
-        nclp.leftMargin = U.dp(this, 8);
-        nb.addView(badge, nclp);
+        LinearLayout.LayoutParams nclp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, U.dp(this, 20));
+        nclp.leftMargin = U.dp(this, 6);
+        chip.addView(badge, nclp);
+        nb.addView(chip, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, U.dp(this, 36), Gravity.CENTER_VERTICAL | Gravity.END));
+        nb.setClickable(true);
         nb.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { startActivity(new Intent(MainActivity.this, InboxActivity.class)); }
         });
-        Press.row(nb);
         notifBox = nb;
         head.addView(nb);
         // 0.12: niente ⋯ in home. Le impostazioni stanno in alto a sinistra nella ricerca;
@@ -230,7 +231,7 @@ public class MainActivity extends BaseActivity implements Store.Listener {
         filterOff = U.text(this, "Il filtro notifiche è spento  · attivalo ›", 14, U.INK, false);
         filterOff.setMinHeight(U.dp(this, 44));
         filterOff.setGravity(Gravity.CENTER_VERTICAL);
-        Press.link(filterOff, U.INK);
+        M.textButton(filterOff);
         filterOff.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 Onboarding.fix(MainActivity.this, "notifiche"); // 0.18: dritto nelle impostazioni di Android
@@ -242,7 +243,7 @@ public class MainActivity extends BaseActivity implements Store.Listener {
         LinearLayout add = U.row(this);
         add.setMinimumHeight(U.dp(this, 48));
         add.setPadding(U.dp(this, 10), 0, U.dp(this, 10), 0);
-        Press.box(add, U.CHIP, 0, 24, U.BADGE); // 0.29 (design system): pulsante tonale, non più tratteggiato
+        M.tonal(add, 24); // 0.29 (design system): pulsante tonale, non più tratteggiato
         LinearLayout addBoxWrap = U.row(this);
         addBoxWrap.setMinimumWidth(U.dp(this, 30));
         TextView addBox = U.text(this, "+", 14, U.MUTED, false);
@@ -274,7 +275,7 @@ public class MainActivity extends BaseActivity implements Store.Listener {
         bar.setPadding(0, U.dp(this, 12), 0, 0);
         bar.addView(Telefono.button(this), Telefono.buttonLp(this)); // 0.19 (Evolutiva 014): il telefono a sinistra della ricerca
         final LinearLayout field = U.row(this);
-        Press.box(field, U.CHIP, 0, 28, U.BADGE).ring(28, MotionLogic.ALONE_DP); // 0.29 (design system): superficie tonale, senza contorno; premuta si scurisce
+        M.tonal(field, 28); // 0.29 (design system): superficie tonale, senza contorno; premuta si scurisce
         field.setPadding(U.dp(this, 22), U.dp(this, 6), U.dp(this, 6), U.dp(this, 6));
         query = new TextView(this);
         query.setHint("Cerca o chiedi");
@@ -486,13 +487,13 @@ public class MainActivity extends BaseActivity implements Store.Listener {
             LinearLayout.LayoutParams lp = U.full();
             lp.topMargin = U.dp(this, 8);
             askBox.addView(card, lp);
-            TextView ok = U.text(this, "Annoiarsi va bene. Questa è solo un'idea.", 12, U.MUTED, false);
+            TextView ok = U.text(this, "Annoiarsi va bene. Questa è solo un'idea.", 13, U.MUTED, false);
             ok.setPadding(0, U.dp(this, 8), 0, 0);
             askBox.addView(ok);
             TextView need = U.text(this, "Mi serve il telefono adesso ›", 15, U.INK, false);
             need.setMinHeight(U.dp(this, 44));
             need.setGravity(Gravity.CENTER_VERTICAL);
-            Press.link(need, U.INK);
+            M.textButton(need);
             need.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { bored = false; renderAsk(); } });
             askBox.addView(need);
             return;
@@ -501,7 +502,7 @@ public class MainActivity extends BaseActivity implements Store.Listener {
         LinearLayout box = U.col(this);
         box.setPadding(U.dp(this, 16), U.dp(this, 14), U.dp(this, 16), U.dp(this, 8));
         box.setBackground(U.box(this, U.SURFACE, U.BORDER, 16));
-        box.addView(U.text(this, "Terza volta in 10 minuti", 12, U.MUTED, false));
+        box.addView(U.text(this, "Terza volta in 10 minuti", 13, U.MUTED, false));
         TextView q = U.text(this, "Per cosa l'hai preso?", 18, U.INK, true);
         q.setPadding(0, U.dp(this, 4), 0, U.dp(this, 4));
         box.addView(q);
@@ -533,7 +534,7 @@ public class MainActivity extends BaseActivity implements Store.Listener {
         TextView later = U.text(this, "Non chiedermelo adesso", 14, U.MUTED, false);
         later.setMinHeight(U.dp(this, 44));
         later.setGravity(Gravity.CENTER_VERTICAL);
-        Press.link(later, U.MUTED);
+        M.textButton(later); // 0.30 (design system): pulsante testo
         later.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 // 0.20 (Evolutiva 016): si chiude come dopo una risposta, senza vibrazione
@@ -749,7 +750,7 @@ public class MainActivity extends BaseActivity implements Store.Listener {
                     llp.setMargins(U.dp(this, 30), U.dp(this, 4), 0, 0);
                     taskCard.addView(line, llp);
                 }
-                TextView h = U.text(this, hd, 12, U.MUTED, false);
+                TextView h = U.text(this, hd, 13, U.MUTED, false);
                 int st = g == Urgenti.URG_WEEK ? android.graphics.Typeface.BOLD : g == Urgenti.OVERDUE ? android.graphics.Typeface.BOLD_ITALIC : android.graphics.Typeface.NORMAL;
                 h.setTypeface(android.graphics.Typeface.create(h.getTypeface(), st));
                 h.setPadding(0, U.dp(this, 10), 0, 0);
@@ -848,7 +849,7 @@ public class MainActivity extends BaseActivity implements Store.Listener {
             if (Sera.canSnooze(this)) {
                 TextView more = U.text(this, "Ancora 15 min", 15, U.INK, true);
                 more.setGravity(Gravity.CENTER);
-                Press.outlined(more, U.BG, U.INK, 22);
+                Press.outlined(more, U.BG, U.BORDER, 22);
                 more.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { Sera.snooze(MainActivity.this); recreate(); } });
                 btns.addView(more, new LinearLayout.LayoutParams(0, U.dp(this, 44), 1f));
             }
@@ -963,7 +964,7 @@ public class MainActivity extends BaseActivity implements Store.Listener {
                 : Urgenti.label(g, new java.text.SimpleDateFormat("EEE", Locale.ITALY).format(new java.util.Date(t.due)));
         if (lab != null) {
             // E001: «entro gio» in grassetto, «Scaduto» in grassetto corsivo, «senza scadenza» normale; niente «oggi»
-            TextView l = U.text(this, lab, 12, U.MUTED, false);
+            TextView l = U.text(this, lab, 13, U.MUTED, false);
             int style = g == Urgenti.URG_WEEK ? android.graphics.Typeface.BOLD
                     : late ? android.graphics.Typeface.BOLD_ITALIC : android.graphics.Typeface.NORMAL;
             l.setTypeface(android.graphics.Typeface.create(l.getTypeface(), style));
@@ -1001,7 +1002,7 @@ public class MainActivity extends BaseActivity implements Store.Listener {
             if (t.app != null && U.installed(this, t.app)) {
                 // 0.13: il task apre la sua app. E001: l'app sta a destra
                 final String label = U.appLabel(this, t.app);
-                TextView open = U.text(this, label + " ›", 13, U.MUTED, false);
+                TextView open = U.text(this, label, 13, U.MUTED, false); // 0.30: senza ›, il nome dell'app in ink-muted
                 open.setPadding(U.dp(this, 10), 0, 0, 0);
                 r.addView(open);
                 r.setContentDescription(spoken + ", apri " + label);

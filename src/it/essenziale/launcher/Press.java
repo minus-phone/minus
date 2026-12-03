@@ -23,7 +23,11 @@ import android.widget.TextView;
  * non si muove né si rimpicciolisce. Nessuna vibrazione qui: lo scatto lo dà chi lancia l'azione (Motion.scatto).
  * Il segno premuto non si annuncia a TalkBack: il tocco è già l'azione.
  *
- * 0.21 · il dito copre il pulsante, quindi oltre allo sfondo c'è un alone esterno: un anello di 8 dp attorno a pillole,
+ * 0.30 (design system): niente più aloni esterni. Premuto = il fondo va del 12% verso il colore del testo
+ * ({@link #STATO}); sui fondi trasparenti (righe, link, icone) compare uno strato d'inchiostro al 10% ({@link #STRATO}).
+ * Le righe tengono il fondo premuto almeno 240 ms (in una lista che scorre Android lo segna tardi).
+ *
+ * Prima, 0.21 · il dito copre il pulsante, quindi oltre allo sfondo c'era un alone esterno: un anello di 8 dp attorno a pillole,
  * riga «Nuovo», barra di ricerca e icone tonde (6 dp attorno a chip e link di testo; chiaro, 18%, sulla pausa scura e 16%
  * nella sera), e un cerchio di 56 dp dietro la casella dei task e le icone senza bordo. Restano visibili almeno 240 ms
  * anche con un tocco veloce. Le righe senza bordo (risultati, interruttori) non hanno alone: si scurisce solo il fondo.
@@ -32,6 +36,17 @@ import android.widget.TextView;
 final class Press {
     private Press() {}
 
+    /** 0.30: quanto il fondo va verso il colore del testo quando è premuto (design system: «premuto −12%»). */
+    static final float STATO = 0.12f;
+    /** 0.30: lo strato d'inchiostro sui fondi trasparenti premuti. */
+    static final float STRATO = 0.10f;
+
+    /** Il fondo premuto di un pulsante pieno o tonale: il 12% verso il colore del suo testo. */
+    static int premuto(int fill, int content) { return MotionLogic.mix(fill, content, STATO); }
+
+    /** Lo strato premuto su un fondo trasparente. */
+    static int strato() { return alpha(U.INK, STRATO); }
+
     /** Il colore con una trasparenza (0..1). */
     static int alpha(int color, float a) { return (color & 0x00FFFFFF) | (Math.round(255 * a) << 24); }
 
@@ -39,6 +54,9 @@ final class Press {
     interface OnPress { void onPress(boolean pressed); }
 
     private static final android.os.Handler MAIN = new android.os.Handler(android.os.Looper.getMainLooper());
+
+    /** 0.30: gli aloni esterni (anelli e cerchi nell'overlay) non si disegnano più. */
+    static final boolean ALONI = false;
 
     /** L'alone disegnato nell'overlay della radice: un anello attorno alla vista, o un cerchio pieno dietro l'icona. */
     static final class Aura extends Drawable {
@@ -138,6 +156,7 @@ final class Press {
         }
 
         void down() {
+            if (!ALONI) return; // 0.30: gli aloni esterni sono spenti
             if (hide != null) { MAIN.removeCallbacks(hide); hide = null; }
             if (!shown) {
                 View root = v.getRootView();
@@ -210,6 +229,7 @@ final class Press {
         private boolean down;
         private ValueAnimator va;
         private float haloPx = -1, haloCx = -1, padPx;
+        private boolean inside;
         private int nAlpha = 255;
         private ValueAnimator appear;
         private boolean grow;
@@ -235,10 +255,10 @@ final class Press {
         }
 
         /** Alone esterno: anello di {@code spreadDp} attorno alla vista, con angoli di {@code radiusDp} (-1 = tondo quanto la vista). */
-        Fade ring(float radiusDp, float spreadDp) { ringDp = radiusDp; ringSpreadDp = spreadDp; return this; }
+        Fade ring(float radiusDp, float spreadDp) { if (ALONI) { ringDp = radiusDp; ringSpreadDp = spreadDp; } return this; }
 
         /** Sulla pausa scura l'anello è chiaro (18%) e di 8 dp per tutti, chip compresi. */
-        Fade dark(boolean on) { if (on) { ringDark = true; if (ringSpreadDp > 0) ringSpreadDp = MotionLogic.ALONE_DP; } return this; }
+        Fade dark(boolean on) { if (on && ALONI) { ringDark = true; if (ringSpreadDp > 0) ringSpreadDp = MotionLogic.ALONE_DP; } return this; }
 
         Fade(Context c, Drawable normal, Drawable pressed) {
             this.ctx = c; this.normal = normal; this.pressed = pressed;
@@ -261,7 +281,10 @@ final class Press {
             Drawable pressed = pressedNow();
             if (pressed == null) return;
             Rect b = getBounds();
-            if (haloPx > 0) {
+            if (inside) { // 0.30: cerchio dentro la vista (icone), lato = il lato corto
+                float cx = b.exactCenterX(), cy = b.exactCenterY(), r = Math.min(b.width(), b.height()) / 2f;
+                pressed.setBounds(Math.round(cx - r), Math.round(cy - r), Math.round(cx + r), Math.round(cy + r));
+            } else if (haloPx > 0) {
                 float cx = haloCx >= 0 ? haloCx : b.exactCenterX(), cy = b.exactCenterY(), r = haloPx / 2f * scale;
                 pressed.setBounds(Math.round(cx - r), Math.round(cy - r), Math.round(cx + r), Math.round(cy + r));
             } else pressed.setBounds(b.left - Math.round(padPx), b.top, b.right + Math.round(padPx), b.bottom);
@@ -379,7 +402,7 @@ final class Press {
 
     /** Pillola piena: lo sfondo si schiarisce verso il fondo; alone esterno di 8 dp. */
     static Fade primary(View v, int fill, float radiusDp) {
-        return box(v, fill, 0, radiusDp, MotionLogic.mix(fill, U.BG, 0.2f)).ring(radiusDp, MotionLogic.ALONE_DP);
+        return box(v, fill, 0, radiusDp, premuto(fill, U.BG));
     }
 
     /** Pillola piena con fondo e testo dati (per i fondi scuri della pausa). */
@@ -387,12 +410,12 @@ final class Press {
 
     /** Pillola con bordo: riempimento al 10% di inchiostro, il bordo non cambia; alone esterno di 8 dp. */
     static Fade outlined(View v, int bg, int stroke, float radiusDp) {
-        return box(v, bg, stroke, radiusDp, MotionLogic.mix(bg, stroke, 0.10f)).ring(radiusDp, MotionLogic.ALONE_DP);
+        return box(v, bg, stroke, radiusDp, bg == 0 ? alpha(stroke, STRATO) : premuto(bg, stroke));
     }
 
     /** Chip non scelto: premuto, un po' più scuro; alone esterno di 6 dp. */
     static Fade chip(View v, int fill, int stroke, float radiusDp) {
-        return box(v, fill, stroke, radiusDp, MotionLogic.mix(fill, U.INK, 0.08f)).ring(radiusDp, MotionLogic.ALONE_PICCOLO_DP);
+        return box(v, fill, stroke, radiusDp, fill == 0 ? strato() : premuto(fill, U.INK));
     }
 
     /** Chip scelto (inchiostro pieno): premuto, si schiarisce appena; alone esterno di 6 dp. */
@@ -401,7 +424,7 @@ final class Press {
     /** Righe e voci di lista: sfondo CHIP al 60%, raggio 12, nessuna scala. Senza bordo: niente alone, si scurisce solo il fondo. */
     static Fade row(View v) {
         Context c = v.getContext();
-        return on(v, null, shape(c, alpha(U.CHIP, 0.6f), 0, 12));
+        return on(v, null, shape(c, strato(), 0, 12));
     }
 
     /**
@@ -416,8 +439,8 @@ final class Press {
      */
     static Fade rowSwitch(View v, View badge) {
         Context c = v.getContext();
-        Fade f = on(v, shape(c, U.CHIP, 0, 12), shape(c, alpha(U.CHIP, 0.6f), 0, 12)).minHold();
-        f.pressedBest = shape(c, U.dark ? MotionLogic.mix(U.CHIP, U.INK, 0.06f) : 0xFFDCD8CD, 0, 12);
+        Fade f = on(v, shape(c, U.CHIP, 0, 12), shape(c, strato(), 0, 12)).minHold();
+        f.pressedBest = shape(c, premuto(U.CHIP, U.INK), 0, 12);
         f.nAlpha = 0;
         if (badge != null) f.listener = new BadgeFx(badge);
         return f;
@@ -427,13 +450,13 @@ final class Press {
     static Fade rowBest(View v) {
         Context c = v.getContext();
         Drawable old = v.getBackground();
-        Fade f = on(v, shape(c, U.CHIP, 0, 12), shape(c, U.dark ? MotionLogic.mix(U.CHIP, U.INK, 0.06f) : 0xFFDCD8CD, 0, 12));
+        Fade f = on(v, shape(c, U.CHIP, 0, 12), shape(c, premuto(U.CHIP, U.INK), 0, 12));
         if (old instanceof Fade) { f.listener = ((Fade) old).listener; f.minHold = ((Fade) old).minHold; } // il badge con l'iniziale continua a reagire
         return f;
     }
 
     /** Solo l'alone esterno (nessun cambio di fondo): il «Cambia impostazioni» della ricerca. {@code radiusDp} 0 = angoli vivi. */
-    static Fade ringOnly(View v, float radiusDp, float spreadDp) { return on(v, null, null).ring(radiusDp, spreadDp); }
+    static Fade ringOnly(View v, float radiusDp, float spreadDp) { return on(v, null, shape(v.getContext(), strato(), 0, Math.max(0f, radiusDp))); }
 
     /**
      * Link di testo: il colore passa da MUTED a INK e compare un fondo INK all'8% dietro la riga, più un alone esterno
@@ -442,7 +465,7 @@ final class Press {
     static Fade link(TextView t, int normalColor) {
         Context c = t.getContext();
         t.setTextColor(new ColorStateList(new int[][]{{android.R.attr.state_pressed}, {}}, new int[]{U.INK, normalColor}));
-        return on(t, null, shape(c, alpha(U.INK, 0.08f), 0, 10)).ring(10, MotionLogic.ALONE_PICCOLO_DP);
+        return on(t, null, shape(c, strato(), 0, 10));
     }
 
     /**
@@ -450,43 +473,44 @@ final class Press {
      * scala 0,8 a 1. Sporge dalla vista: si disegna nell'overlay della radice. {@code normal} è lo sfondo, se c'è.
      */
     static Fade icon(final View v, Drawable normal) {
-        Fade f = on(v, normal, null);
-        f.listener = new OnPress() {
-            private Halo h;
-            public void onPress(boolean pressed) { if (h == null) h = Halo.disc(v, MotionLogic.ALONE_ICONA_DP, -1, true); h.set(pressed); }
-        };
+        Fade f = on(v, normal, oval(alpha(U.INK, STRATO)));
+        f.inside = true; // 0.30: un cerchio dentro l'area di tocco, niente alone esterno
         return f;
+    }
+
+    private static GradientDrawable oval(int color) {
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.OVAL);
+        g.setColor(color);
+        return g;
     }
 
     /** Icona senza bordo su fondo scuro fisso (blocco, pausa): alone di 56 dp chiaro. */
     static Fade iconOnDark(final View v, Drawable normal) {
-        Fade f = on(v, normal, null);
-        f.listener = new OnPress() {
-            private Halo h;
-            public void onPress(boolean pressed) { if (h == null) h = Halo.discOnDark(v, MotionLogic.ALONE_ICONA_DP, -1, true); h.set(pressed); }
-        };
+        Fade f = on(v, normal, oval(alpha(U.ON_DARK, 0.14f)));
+        f.inside = true;
         return f;
     }
 
     /** Link di testo su fondo scuro fisso: fondo ON_DARK all'8% dietro la riga e alone di 8 dp chiaro; il testo non si muove. */
     static Fade linkOnDark(View v) {
         Context c = v.getContext();
-        return on(v, null, shape(c, alpha(U.ON_DARK, 0.08f), 0, 10)).ring(10, MotionLogic.ALONE_PICCOLO_DP).dark(true);
+        return on(v, null, shape(c, alpha(U.ON_DARK, 0.12f), 0, 10));
     }
 
     /** Riga senza bordo su fondo scuro fisso: premuta, si schiarisce appena (ON_DARK all'8%), nessun alone. */
     static Fade rowOnDark(View v) {
         Context c = v.getContext();
-        return on(v, null, shape(c, alpha(U.ON_DARK, 0.08f), 0, 12));
+        return on(v, null, shape(c, alpha(U.ON_DARK, 0.12f), 0, 12));
     }
 
     /** Pillola con bordo su fondo scuro fisso: riempimento ON_DARK al 10%, alone chiaro di 8 dp. */
     static Fade outlinedOnDark(View v, int bg, int stroke, float radiusDp) {
-        return box(v, bg, stroke, radiusDp, MotionLogic.mix(bg, U.ON_DARK, 0.10f)).ring(radiusDp, MotionLogic.ALONE_DP).dark(true);
+        return box(v, bg, stroke, radiusDp, premuto(bg, U.ON_DARK));
     }
 
     /** Icona tonda con il bordo (il telefono): nessun movimento dell'icona, alone esterno di 8 dp attorno al cerchio. */
-    static Fade circle(View v, Drawable normal) { return on(v, normal, null).ring(-1, MotionLogic.ALONE_DP); }
+    static Fade circle(View v, Drawable normal) { Fade f = on(v, normal, oval(alpha(U.INK, STATO))); f.inside = true; return f; }
 
     /**
      * La casella dei task: lo stesso alone (56 dp, INK al 10%, RAPIDO, senza scala), centrato sulla casella. La casella
@@ -494,12 +518,12 @@ final class Press {
      * radice, che non ritaglia. Il tocco non si consuma (il click funziona come prima). Resta almeno 240 ms.
      */
     static void checkHalo(final View target, final float sizeDp, final float centerXDp) {
-        final Halo h = Halo.disc(target, sizeDp, centerXDp, false);
+        // 0.30: niente alone esterno: la casella si attenua mentre la tieni premuta
         target.setOnTouchListener(new View.OnTouchListener() {
             public boolean onTouch(View v, android.view.MotionEvent e) {
                 int act = e.getActionMasked();
-                if (act == android.view.MotionEvent.ACTION_DOWN) h.down();
-                else if (act == android.view.MotionEvent.ACTION_UP || act == android.view.MotionEvent.ACTION_CANCEL) h.up();
+                if (act == android.view.MotionEvent.ACTION_DOWN) v.setAlpha(0.55f);
+                else if (act == android.view.MotionEvent.ACTION_UP || act == android.view.MotionEvent.ACTION_CANCEL) v.animate().alpha(1f).setDuration(Motion.dur(v.getContext(), Motion.RAPIDO)).start();
                 return false;
             }
         });
@@ -509,11 +533,11 @@ final class Press {
     static Fade dashed(View v, float radiusDp, float widthDp, float dash, float gap, int stroke) {
         Context c = v.getContext();
         GradientDrawable n = new GradientDrawable(), p = new GradientDrawable();
-        n.setColor(0); p.setColor(alpha(U.CHIP, 0.5f));
+        n.setColor(0); p.setColor(strato());
         n.setCornerRadius(U.dp(c, radiusDp)); p.setCornerRadius(U.dp(c, radiusDp));
         n.setStroke(U.dp(c, widthDp), stroke, U.dp(c, dash), U.dp(c, gap));
         p.setStroke(U.dp(c, widthDp), U.INK, U.dp(c, dash), U.dp(c, gap));
-        return on(v, n, p).ring(radiusDp, MotionLogic.ALONE_DP);
+        return on(v, n, p);
     }
 
     /** Riga con badge dell'iniziale (contatti): premuta, il cerchio si riempie d'inchiostro e la lettera diventa chiara. */

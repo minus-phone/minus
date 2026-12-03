@@ -154,7 +154,7 @@ public class FrictionActivity extends Activity {
             minutesBox = U.row(this);
             left.addView(minutesBox, U.full());
             if (night) {
-                TextView al = U.text(this, "OPPURE, COME AVEVI SCELTO", 12, U.ON_DARK_MUTED, false);
+                TextView al = U.text(this, "OPPURE, COME AVEVI SCELTO", 12, U.ON_DARK_MUTED, true);
                 al.setLetterSpacing(0.06f);
                 al.setPadding(0, U.dp(this, 18), 0, U.dp(this, 6));
                 left.addView(al);

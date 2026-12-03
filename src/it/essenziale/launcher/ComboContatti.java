@@ -165,7 +165,7 @@ final class ComboContatti {
         grant.setPaintFlags(grant.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
         grant.setMinHeight(U.dp(a, 48));
         grant.setGravity(Gravity.CENTER_VERTICAL);
-        PressB.link(grant);
+        M.textButton(grant);
         grant.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { host.grant(); } });
         c.addView(grant, U.wrap());
         root.addView(c, U.full());
@@ -370,7 +370,7 @@ final class ComboContatti {
         t.setSingleLine(true);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         tx.addView(t);
-        if (it.group) tx.addView(U.text(a, "Gruppo", 12, U.MUTED, false));
+        if (it.group) tx.addView(U.text(a, "Gruppo", 13, U.MUTED, false));
         r.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         ImageView x = Ic.view(a, "ic_chiudi", U.INK, 20);
         if (x != null) {

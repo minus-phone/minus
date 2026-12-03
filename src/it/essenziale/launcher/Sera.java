@@ -226,7 +226,7 @@ final class Sera {
                 LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, U.dp(a, 1)));
                 llp.topMargin = U.dp(a, 10);
                 box.addView(line, llp);
-                TextView tl = U.text(a, "CONSIGLIO DELLA SETTIMANA", 12, 0xFFA19F98, false);
+                TextView tl = U.text(a, "CONSIGLIO DELLA SETTIMANA", 12, 0xFFA19F98, true);
                 tl.setLetterSpacing(0.06f);
                 tl.setPadding(0, U.dp(a, 8), 0, 0);
                 box.addView(tl);

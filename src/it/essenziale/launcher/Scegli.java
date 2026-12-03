@@ -277,7 +277,7 @@ final class Scegli {
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         tx.addView(t);
         String sub = reason != null ? reason : it.sub;
-        if (sub != null && sub.length() > 0) tx.addView(U.text(act, sub, 12, U.MUTED, false));
+        if (sub != null && sub.length() > 0) tx.addView(U.text(act, sub, 13, U.MUTED, false));
         r.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         if (now) {
             View ex = src.extra(act, it, new Runnable() { public void run() { reload(); } });
@@ -321,14 +321,14 @@ final class Scegli {
         TextView grant = U.text(act, "Concedi l'accesso ai contatti", 15, U.INK, true);
         grant.setGravity(Gravity.CENTER);
         grant.setMinHeight(U.dp(act, 48));
-        Press.outlined(grant, U.BG, U.INK, 24);
+        Press.outlined(grant, U.BG, U.BORDER, 24);
         grant.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (host != null) host.grantContacts(); } });
         c.addView(grant, U.full());
         TextView pick = U.text(act, "Oppure scegli dalla rubrica di Android", 14, U.INK, false);
         pick.setPaintFlags(pick.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
         pick.setGravity(Gravity.CENTER);
         pick.setMinHeight(U.dp(act, 48));
-        PressB.link(pick);
+        M.textButton(pick); // 0.30 (design system): pulsante testo
         pick.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (host != null) host.pickFromAndroid(); } });
         LinearLayout.LayoutParams plp = U.wrap();
         plp.gravity = Gravity.CENTER_HORIZONTAL;

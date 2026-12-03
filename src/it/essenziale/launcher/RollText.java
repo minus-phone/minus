@@ -36,6 +36,11 @@ final class RollText extends FrameLayout {
         return t;
     }
 
+    /** 0.30: il numero del badge, in grassetto e senza altezza minima (il badge è alto 20). */
+    void bold() {
+        for (TextView t : new TextView[]{cur, nxt}) { t.setTypeface(U.SANS_B); t.setMinHeight(0); t.setIncludeFontPadding(false); }
+    }
+
     CharSequence text() { return text; }
 
     /** Cambia il testo; se la vista è già a schermo e il testo è diverso, scorre. */

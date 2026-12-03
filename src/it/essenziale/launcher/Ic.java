@@ -28,4 +28,15 @@ final class Ic {
         v.setMinimumHeight(U.dp(c, sizeDp));
         return v;
     }
+
+    /** 0.30: l'icona come Drawable già colorato e dimensionato (per le icone in coda a un testo); null se manca. */
+    static android.graphics.drawable.Drawable drawable(Context c, String name, int color, int sizeDp) {
+        int id = c.getResources().getIdentifier(name, "drawable", RES);
+        if (id == 0) return null;
+        android.graphics.drawable.Drawable d = c.getResources().getDrawable(id).mutate();
+        d.setColorFilter(color, PorterDuff.Mode.SRC_IN);
+        int px = U.dp(c, sizeDp);
+        d.setBounds(0, 0, px, px);
+        return d;
+    }
 }

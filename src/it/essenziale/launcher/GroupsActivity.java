@@ -126,7 +126,7 @@ public class GroupsActivity extends PageActivity {
         destChip(chips, "Per te", "contati", Rules.DEST_NOTIF, dest);
         destChip(chips, "Altro", "non contati", Rules.DEST_OTHER, dest);
         list.addView(chips, U.full());
-        TextView foot = U.text(this, "I gruppi nuovi aspettano. Un gruppo in cui scrivi passa per 12 ore, come le conversazioni aperte.", 12, U.MUTED, false);
+        TextView foot = U.text(this, "I gruppi nuovi aspettano. Un gruppo in cui scrivi passa per 12 ore, come le conversazioni aperte.", 13, U.MUTED, false);
         foot.setPadding(0, U.dp(this, 14), 0, U.dp(this, 24));
         list.addView(foot);
     }
@@ -137,13 +137,13 @@ public class GroupsActivity extends PageActivity {
         PressB.row(r); // 0.21: riga senza bordo: si scurisce il fondo
         LinearLayout tx = U.col(this);
         tx.addView(U.text(this, g.name, 16, U.INK, false));
-        if (g.last > 0) tx.addView(U.text(this, "ultimo messaggio " + ago(g.last), 12, U.MUTED, false));
+        if (g.last > 0) tx.addView(U.text(this, "ultimo messaggio " + ago(g.last), 13, U.MUTED, false));
         r.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         TextView act = U.text(this, always ? "Fai aspettare" : "Fai passare", 13, U.INK, false);
         act.setGravity(Gravity.CENTER);
         act.setMinHeight(U.dp(this, 44));
         act.setPadding(U.dp(this, 12), 0, U.dp(this, 12), 0);
-        PressB.pill(act, U.BG, U.LINE, 18); // 0.21: pillola con il bordo tenue, anello di 8 dp
+        PressB.pill(act, U.BG, U.BORDER, 18); // 0.21: pillola con il bordo tenue, anello di 8 dp
         r.addView(act);
         View.OnClickListener l = new View.OnClickListener() {
             public void onClick(View v) {

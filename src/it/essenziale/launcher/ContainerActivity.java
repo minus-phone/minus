@@ -192,7 +192,7 @@ public class ContainerActivity extends PageActivity {
             PressB.boxHalo(face, cb);
             LinearLayout tx = U.col(this);
             tx.addView(U.text(this, a.label, 16, U.INK, false));
-            if (tab == TAB_MONEY && inBox) tx.addView(U.text(this, rows.get(find(rows, a))[0], 12, U.MUTED, false));
+            if (tab == TAB_MONEY && inBox) tx.addView(U.text(this, rows.get(find(rows, a))[0], 13, U.MUTED, false));
             tx.setPadding(U.dp(this, 12), 0, 0, 0);
             row.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             if (tab != TAB_WAITING) {
@@ -233,7 +233,7 @@ public class ContainerActivity extends PageActivity {
             TextView prev = U.text(this, "Anteprima della pausa ›", 15, U.INK, false);
             prev.setMinHeight(U.dp(this, 48));
             prev.setGravity(Gravity.CENTER_VERTICAL);
-            PressB.row(prev); // 0.21: riga senza bordo
+            PressB.row(prev); M.rowLink(prev); // 0.21: riga senza bordo
             prev.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) { U.start(ContainerActivity.this, new android.content.Intent(ContainerActivity.this, FrictionActivity.class)); }
             });

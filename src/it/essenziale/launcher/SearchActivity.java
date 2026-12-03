@@ -117,7 +117,7 @@ public class SearchActivity extends BaseActivity {
             public void onClick(View v) { startActivity(new Intent(SearchActivity.this, SettingsActivity.class).putExtra("back", "Cerca")); }
         });
         LinearLayout field = U.row(this);
-        Press.box(field, U.CHIP, 0, 28, U.BADGE).ring(28, MotionLogic.ALONE_DP); // 0.29: superficie tonale, senza contorno
+        M.tonal(field, 28); // 0.29: superficie tonale, senza contorno
         field.setPadding(U.dp(this, 6), U.dp(this, 6), U.dp(this, 6), U.dp(this, 6));
         ImageView back = iconButton("ic_indietro", "Indietro, chiude la ricerca", U.INK, 24, 44);
         back.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { finish(); } });
@@ -241,7 +241,7 @@ public class SearchActivity extends BaseActivity {
         t.setGravity(Gravity.CENTER);
         t.setMinWidth(U.dp(this, 62));
         t.setPadding(U.dp(this, 16), 0, U.dp(this, 16), 0);
-        if (yes) Press.primary(t, U.INK, 18); else Press.outlined(t, android.graphics.Color.TRANSPARENT, U.INK, 18);
+        if (yes) Press.primary(t, U.INK, 18); else Press.outlined(t, android.graphics.Color.TRANSPARENT, U.BORDER, 18);
         t.setClickable(true);
         t.setFocusable(true);
         t.setContentDescription(yes ? "Sì, apri sempre la tastiera" : "No, la tastiera non si apre da sola");
@@ -613,7 +613,7 @@ public class SearchActivity extends BaseActivity {
         box.setBackground(g);
         box.setPadding(U.dp(c, 16), U.dp(c, 8), U.dp(c, 16), U.dp(c, 4));
         LinearLayout head = U.row(c);
-        TextView title = U.text(c, "PROVA UN OBIETTIVO", 12, U.MUTED, false);
+        TextView title = U.text(c, "PROVA UN OBIETTIVO", 12, U.MUTED, true);
         title.setLetterSpacing(0.08f);
         U.heading(title);
         head.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -625,7 +625,7 @@ public class SearchActivity extends BaseActivity {
         later.setClickable(true);
         later.setFocusable(true);
         later.setContentDescription("Non ora, nascondi il promemoria per 30 giorni");
-        Press.link(later, U.INK);
+        M.textButton(later); // 0.30 (design system): pulsante testo
         later.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 U.prefs(SearchActivity.this).edit().putLong(K_GOALS_HIDDEN, Cerca.goalsHiddenUntil(System.currentTimeMillis())).apply();
@@ -645,7 +645,7 @@ public class SearchActivity extends BaseActivity {
             s.setSpan(new Bold(), 0, GOAL_NAMES[i].length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             t.setText(s);
             r.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            r.addView(U.text(c, "›", 18, U.MUTED, false));
+            r.addView(M.chevron(c), new LinearLayout.LayoutParams(U.dp(c, 24), U.dp(c, 24))); // 0.30: la freccia vera
             r.setClickable(true);
             r.setFocusable(true);
             r.setContentDescription(GOAL_NAMES[i] + ", 1 minuto");
@@ -682,7 +682,7 @@ public class SearchActivity extends BaseActivity {
     // ---------- Le viste: titoli, righe, tessere, stati vuoti ----------
 
     private void addHead(String title) {
-        TextView label = U.text(this, title.toUpperCase(Locale.ITALY), 12, U.MUTED, false);
+        TextView label = U.text(this, title.toUpperCase(Locale.ITALY), 12, U.MUTED, true);
         label.setLetterSpacing(0.12f);
         label.setContentDescription(title);
         label.setPadding(U.dp(this, 22), U.dp(this, 18), U.dp(this, 22), U.dp(this, 4));
@@ -710,7 +710,7 @@ public class SearchActivity extends BaseActivity {
         link.setClickable(true);
         link.setFocusable(true);
         link.setContentDescription("Aggiungi");
-        Press.link(link, U.INK);
+        M.textButton(link); // 0.30 (design system): pulsante testo
         link.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { choose.run(); } });
         r.addView(link, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         results.addView(r, U.full());
@@ -777,7 +777,7 @@ public class SearchActivity extends BaseActivity {
             icon = f;
         }
         v.addView(icon, new LinearLayout.LayoutParams(U.dp(c, 44), U.dp(c, 44)));
-        TextView lab = U.text(c, "", 12, U.INK, false);
+        TextView lab = U.text(c, "", 13, U.INK, false);
         SpannableString s = new SpannableString(t.label);
         int[] m = t.q == null ? null : Cerca.match(t.label, t.q);
         if (m != null) s.setSpan(new Bold(), m[0], m[1], Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);

@@ -73,7 +73,7 @@ public class CalendarsActivity extends PageActivity {
             tx.addView(U.text(this, r.name, 16, U.INK, false));
             String note = r.access >= android.provider.CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR ? "" : "Solo lettura";
             if (!r.sync) note = (note.length() > 0 ? note + " · " : "") + "Non sincronizzato";
-            if (note.length() > 0) tx.addView(U.text(this, note, 12, U.MUTED, false));
+            if (note.length() > 0) tx.addView(U.text(this, note, 13, U.MUTED, false));
             row.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             row.addView(U.toggle(this, on, "cal:" + r.id), new LinearLayout.LayoutParams(U.dp(this, 52), U.dp(this, 32))); // 0.21: lo stesso interruttore di Impostazioni: il pallino scorre
             row.setContentDescription(r.name + (on ? ", mostrato" : ", nascosto"));
@@ -101,7 +101,7 @@ public class CalendarsActivity extends PageActivity {
             TextView ask = U.text(this, "Per aggiungere impegni serve il permesso di modificare il calendario ›", 15, U.INK, false);
             ask.setMinHeight(U.dp(this, 48));
             ask.setGravity(android.view.Gravity.CENTER_VERTICAL);
-            PressB.row(ask);
+            PressB.row(ask); M.rowLink(ask);
             ask.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
                 requestPermissions(new String[]{android.Manifest.permission.WRITE_CALENDAR, android.Manifest.permission.READ_CALENDAR}, 41);
             } });
@@ -115,7 +115,7 @@ public class CalendarsActivity extends PageActivity {
             long mine = U.minusCalendar(this, false);
             defaultRow("Nessuno: restano in −minus", "Su questo telefono, senza andare in Google Calendar", cur >= 0 && cur == mine, -2);
         }
-        TextView n = U.text(this, "Il calendario iCloud condiviso col partner arriva tramite l'account Google o con un'app di sincronizzazione.", 12, U.MUTED, false);
+        TextView n = U.text(this, "Il calendario iCloud condiviso col partner arriva tramite l'account Google o con un'app di sincronizzazione.", 13, U.MUTED, false);
         n.setPadding(0, U.dp(this, 10), 0, U.dp(this, 20));
         list.addView(n);
     }
@@ -127,7 +127,7 @@ public class CalendarsActivity extends PageActivity {
         PressB.row(r);
         LinearLayout tx = U.col(this);
         tx.addView(U.text(this, name, 15, U.INK, false));
-        tx.addView(U.text(this, sub, 12, U.MUTED, false));
+        tx.addView(U.text(this, sub, 13, U.MUTED, false));
         r.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         TextView dot = U.text(this, on ? "●" : "○", 18, U.INK, false);
         r.addView(dot);

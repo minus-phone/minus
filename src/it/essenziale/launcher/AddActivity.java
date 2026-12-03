@@ -124,7 +124,7 @@ public class AddActivity extends PageActivity {
         cancel.setMinHeight(U.dp(this, 44));
         cancel.setGravity(Gravity.CENTER_VERTICAL);
         cancel.setPadding(0, 0, U.dp(this, 12), 0);
-        PressB.link(cancel); // 0.21: «Annulla» è un link: anello di 6 dp
+        M.textButton(cancel); // 0.30 (design system): pulsante testo
         cancel.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { finish(); } });
         root.addView(cancel, U.wrap());
 
@@ -206,7 +206,7 @@ public class AddActivity extends PageActivity {
         calBlock = U.col(this);
         calBtn = field();
         calBlock.addView(compact("Calendario", calBtn), U.full());
-        calNote = U.text(this, "", 12, U.MUTED, false);
+        calNote = U.text(this, "", 13, U.MUTED, false);
         calNote.setPadding(U.dp(this, 4), U.dp(this, 4), 0, 0);
         calBlock.addView(calNote);
         eventOnly.addView(calBlock, U.full());
@@ -230,7 +230,7 @@ public class AddActivity extends PageActivity {
         taskOnly = U.col(this);
         taskOnly.addView(U.label(this, "Si apre con"));
         taskOnly.addView(appCombo(), U.full());
-        TextView an = U.text(this, "Toccando il task si apre l'app; la casella lo segna come fatto.", 12, U.MUTED, false);
+        TextView an = U.text(this, "Toccando il task si apre l'app; la casella lo segna come fatto.", 13, U.MUTED, false);
         an.setPadding(0, U.dp(this, 6), 0, 0);
         taskOnly.addView(an);
         // 0.27 (Evolutiva 023): «Note» del task, ultimo campo prima di Salva; stesso riquadro delle note degli impegni, più alto
@@ -271,7 +271,7 @@ public class AddActivity extends PageActivity {
             cal.setPaintFlags(cal.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
             cal.setContentDescription("Apri l'impegno nell'app di calendario, per inviti e promemoria");
             cal.setPadding(U.dp(this, 12), 0, U.dp(this, 12), 0);
-            PressB.link(cal); // 0.21: link di testo, anello di 6 dp
+            M.textButton(cal); // 0.21: link di testo, anello di 6 dp
             cal.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) {
                     U.Cal info = U.calInfo(AddActivity.this, orig.calId);
@@ -443,7 +443,7 @@ public class AddActivity extends PageActivity {
         t.setMinHeight(U.dp(this, Tokens.TOUCH_MIN));
         t.setPadding(U.dp(this, 14), 0, U.dp(this, 14), 0);
         // 0.29 (design system): chip scelto tonale, gli altri contornati con un bordo che si vede (3:1)
-        if (on) Press.box(t, U.CHIP, 0, 18, U.BADGE); else Press.chip(t, U.BG, U.BORDER, 18);
+        if (on) M.tonal(t, 18); else Press.chip(t, U.BG, U.BORDER, 18);
         t.setTypeface(on ? U.SANS_B : U.SANS);
         t.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
@@ -651,7 +651,7 @@ public class AddActivity extends PageActivity {
             more.setMinHeight(U.dp(this, 48));
             more.setGravity(Gravity.CENTER_VERTICAL);
             more.setPadding(U.dp(this, 14), 0, U.dp(this, 14), 0);
-            PressB.row(more);
+            PressB.row(more); M.rowLink(more);
             more.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { pickApp(); } });
             appSugg.addView(more, U.full());
         }

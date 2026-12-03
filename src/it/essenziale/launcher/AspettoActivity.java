@@ -19,7 +19,7 @@ public class AspettoActivity extends PageActivity {
         lp.topMargin = U.dp(this, 6);
         root.addView(Aspetto.preview(this), lp);
         Aspetto.controls(this, root, true, new Runnable() { public void run() { build(); } });
-        TextView n = U.text(this, "Ogni scelta ha «Annulla». Niente sfondi né griglie di icone: la home resta testo, per non tornare a una vetrina di app.", 12, U.MUTED, false);
+        TextView n = U.text(this, "Ogni scelta ha «Annulla». Niente sfondi né griglie di icone: la home resta testo, per non tornare a una vetrina di app.", 13, U.MUTED, false);
         n.setPadding(0, U.dp(this, 16), 0, 0);
         root.addView(n);
         // 0.28 (Evolutiva 026): con la riga della schermata di blocco la pagina può non starci: scorre

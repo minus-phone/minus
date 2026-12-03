@@ -574,7 +574,7 @@ public class OnboardingActivity extends PageActivity {
         skip.setMinWidth(U.dp(this, 64));
         skip.setPadding(U.dp(this, 12), U.dp(this, 8), U.dp(this, 12), U.dp(this, 8));
         skip.setContentDescription("Salta");
-        PressB.link(skip); // 0.21: «Salta» è un link: anello di 6 dp
+        M.textButton(skip); // 0.30 (design system): pulsante testo
         return skip;
     }
 
@@ -688,14 +688,14 @@ public class OnboardingActivity extends PageActivity {
     }
 
     private void note(String s) {
-        TextView t = U.text(this, s, 12, U.MUTED, false);
+        TextView t = U.text(this, s, 13, U.MUTED, false);
         t.setPadding(U.dp(this, 4), U.dp(this, 6), 0, U.dp(this, 10));
         foot.addView(t);
     }
 
     /** 0.28.1: la nota dei passi con ricerca scorre sotto la lista, insieme al contenuto (non resta fissa in basso). */
     private void noteBody(String s) {
-        TextView t = U.text(this, s, 12, U.MUTED, false);
+        TextView t = U.text(this, s, 13, U.MUTED, false);
         t.setPadding(U.dp(this, 4), U.dp(this, 6), 0, U.dp(this, 10));
         body.addView(t);
     }
@@ -739,7 +739,7 @@ public class OnboardingActivity extends PageActivity {
                 b = bt;
             }
             b.setContentDescription(leftDesc);
-            Press.box(b, U.CHIP, 0, 26, U.BADGE); // 0.29: il secondario è tonale
+            M.tonal(b, 26); // 0.29: il secondario è tonale
             b.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { leftAction.run(); } });
             LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(0, U.dp(this, 52), leftWeight);
             blp.rightMargin = U.dp(this, 10);
@@ -768,7 +768,7 @@ public class OnboardingActivity extends PageActivity {
         row.setPadding(0, U.dp(this, 6), 0, U.dp(this, 6));
         LinearLayout tx = U.col(this);
         tx.addView(U.text(this, title, 15, U.INK, Boolean.TRUE.equals(toggle))); // 0.16: grassetto se acceso
-        if (subtitle != null) tx.addView(U.text(this, subtitle, 12, U.MUTED, false));
+        if (subtitle != null) tx.addView(U.text(this, subtitle, 13, U.MUTED, false));
         row.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         if (toggle != null) row.addView(U.toggle(this, toggle, "onb:" + title), new LinearLayout.LayoutParams(U.dp(this, 52), U.dp(this, 32))); // 0.21: il pallino scorre
         else if (right != null) {
@@ -793,13 +793,19 @@ public class OnboardingActivity extends PageActivity {
         row.setPadding(0, U.dp(this, 6), 0, U.dp(this, 6));
         LinearLayout tx = U.col(this);
         tx.addView(U.text(this, title, 15, U.INK, bold));
-        if (subtitle != null) tx.addView(U.text(this, subtitle, 12, U.MUTED, false));
+        if (subtitle != null) tx.addView(U.text(this, subtitle, 13, U.MUTED, false));
         row.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         if (value != null) {
-            TextView v = U.text(this, value, 15, U.INK, false);
-            if (r != null) v.setPaintFlags(v.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
+            // 0.30 (ListRow del design system): l'azione in grassetto, senza sottolineatura, e la freccia vera in coda
+            boolean opens = value.trim().endsWith("›");
+            TextView v = U.text(this, M.noArrow(value), 15, U.INK, r != null);
             v.setPadding(U.dp(this, 10), 0, 0, 0);
             row.addView(v);
+            if (opens) {
+                LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(U.dp(this, 24), U.dp(this, 24));
+                clp.leftMargin = U.dp(this, 4);
+                row.addView(M.chevron(this), clp);
+            }
         }
         if (r != null) {
             PressB.row(row);
@@ -815,8 +821,7 @@ public class OnboardingActivity extends PageActivity {
         t.setPaintFlags(t.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
         t.setMinHeight(U.dp(this, 48));
         t.setGravity(Gravity.CENTER_VERTICAL);
-        t.setPadding(U.dp(this, 4), U.dp(this, 6), U.dp(this, 12), U.dp(this, 6));
-        PressB.link(t); // 0.21: link di testo: anello di 6 dp, solo attorno al testo
+        M.textButton(t); // 0.30 (design system): pulsante testo, senza sottolineatura né ›
         t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { r.run(); } });
         body.addView(t, U.wrap());
     }
@@ -1017,7 +1022,7 @@ public class OnboardingActivity extends PageActivity {
                     LinearLayout cell = U.col(this);
                     cell.setGravity(Gravity.CENTER_HORIZONTAL);
                     cell.addView(U.initial(this, name, false, 40), new LinearLayout.LayoutParams(U.dp(this, 40), U.dp(this, 40)));
-                    TextView nm = U.text(this, name.length() > 9 ? name.substring(0, 8) + "…" : name, 12, U.INK, false);
+                    TextView nm = U.text(this, name.length() > 9 ? name.substring(0, 8) + "…" : name, 13, U.INK, false);
                     nm.setGravity(Gravity.CENTER);
                     cell.addView(nm);
                     cell.setMinimumWidth(U.dp(this, 56));
@@ -1046,7 +1051,7 @@ public class OnboardingActivity extends PageActivity {
         c.setMinHeight(U.dp(this, Tokens.TOUCH_MIN));
         c.setGravity(Gravity.CENTER_VERTICAL);
         c.setContentDescription("Cambia " + label);
-        PressB.link(c);
+        M.textButton(c);
         c.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { change.run(); } });
         r.addView(c);
         body.addView(r, U.full());
@@ -1250,7 +1255,7 @@ public class OnboardingActivity extends PageActivity {
             PressB.Face face = PressB.row(row);
             LinearLayout tx = U.col(this);
             tx.addView(U.text(this, r.name, 16, U.INK, false));
-            if (type.length() > 0) tx.addView(U.text(this, type, 12, U.MUTED, false));
+            if (type.length() > 0) tx.addView(U.text(this, type, 13, U.MUTED, false));
             row.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             final TaskBox cb = PressB.box(this, on);
             LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(U.dp(this, 20), U.dp(this, 20));
@@ -1480,7 +1485,7 @@ public class OnboardingActivity extends PageActivity {
         row.setPadding(0, U.dp(this, 8), 0, U.dp(this, 8));
         LinearLayout tx = U.col(this);
         tx.addView(U.text(this, title, 16, U.INK, true));
-        tx.addView(U.text(this, subtitle, 12, U.MUTED, false));
+        tx.addView(U.text(this, subtitle, 13, U.MUTED, false));
         row.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         if (granted) {
             TextView g = U.text(this, "concesso ✓", 14, U.MUTED, false);
@@ -1491,7 +1496,7 @@ public class OnboardingActivity extends PageActivity {
             r.setMinHeight(U.dp(this, 48));
             r.setGravity(Gravity.CENTER_VERTICAL);
             r.setPadding(U.dp(this, 12), 0, 0, 0);
-            PressB.link(r);
+            M.textButton(r); // 0.30 (design system): pulsante testo
             r.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) {
                     asked.remove(key);
@@ -1533,7 +1538,7 @@ public class OnboardingActivity extends PageActivity {
             retry.setPaintFlags(retry.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
             retry.setMinHeight(U.dp(this, 48));
             retry.setGravity(Gravity.CENTER_VERTICAL);
-            PressB.link(retry);
+            M.textButton(retry);
             retry.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) {
                     asked.remove("utilizzo");
@@ -1605,7 +1610,7 @@ public class OnboardingActivity extends PageActivity {
         nl.topMargin = U.dp(this, 6);
         nl.bottomMargin = U.dp(this, 6);
         ph.addView(n, nl);
-        ph.addView(U.text(this, "Per cosa la apri?", 12, U.ON_DARK_MUTED, false));
+        ph.addView(U.text(this, "Per cosa la apri?", 13, U.ON_DARK_MUTED, false));
         wrap.addView(ph, new LinearLayout.LayoutParams(U.dp(this, 120), ViewGroup.LayoutParams.WRAP_CONTENT));
         wrap.setContentDescription("Anteprima della pausa: un respiro di 8 secondi e la domanda «per cosa la apri?». Vale aprendo le app da " + U.NAME + ".");
         wrap.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
@@ -1959,7 +1964,7 @@ public class OnboardingActivity extends PageActivity {
         LinearLayout.LayoutParams mlp = U.full();
         mlp.topMargin = U.dp(this, 12);
         body.addView(menoLoop(), mlp);
-        TextView free = U.text(this, "Gratis e open source · nessun dato esce dal telefono", 12, U.MUTED, false);
+        TextView free = U.text(this, "Gratis e open source · nessun dato esce dal telefono", 13, U.MUTED, false);
         free.setGravity(Gravity.CENTER);
         free.setPadding(0, 0, 0, U.dp(this, 10));
         foot.addView(free, U.full());
@@ -2108,7 +2113,7 @@ public class OnboardingActivity extends PageActivity {
         nf.setPaintFlags(nf.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
         nf.setMinHeight(U.dp(this, 48));
         nf.setGravity(Gravity.CENTER_VERTICAL);
-        PressB.link(nf);
+        M.textButton(nf); // 0.30 (design system): pulsante testo
         nf.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { open[0] = !open[0]; help.setVisibility(open[0] ? View.VISIBLE : View.GONE); }
         });

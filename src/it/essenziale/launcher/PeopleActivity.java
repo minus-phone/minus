@@ -55,7 +55,7 @@ public class PeopleActivity extends PageActivity {
         back.setMinHeight(U.dp(this, Tokens.TOUCH_MIN));
         back.setGravity(Gravity.CENTER_VERTICAL);
         back.setPadding(0, 0, U.dp(this, 12), 0);
-        PressB.link(back); // 0.21: «Annulla» / «‹ Indietro» sono link: anello di 6 dp, solo attorno al testo
+        M.textButton(back); // 0.30 (design system): pulsante testo
         back.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { finish(); }
         });

@@ -335,7 +335,7 @@ public class LockActivity extends Activity {
     }
 
     private TextView darkLabel(String s) {
-        TextView t = U.text(this, s.toUpperCase(Locale.ITALY), 12, U.ON_DARK_MUTED, false);
+        TextView t = U.text(this, s.toUpperCase(Locale.ITALY), 12, U.ON_DARK_MUTED, true);
         t.setLetterSpacing(0.08f);
         t.setPadding(0, U.dp(this, 14), 0, U.dp(this, 4));
         return t;
