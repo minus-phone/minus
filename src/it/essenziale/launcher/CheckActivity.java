@@ -44,7 +44,7 @@ public class CheckActivity extends BaseActivity {
         root.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         setContentView(root);
 
-        box.addView(U.text(this, "Controllo " + n + " di " + Controlli.COUNT + " · " + when[n - 1], 12, U.MUTED, false));
+        box.addView(U.text(this, "Controllo " + n + " di " + Controlli.COUNT + " · " + when[n - 1], 13, U.MUTED, false));
         if (n == Controlli.COUNT) box.addView(lead("È l'ultimo controllo: dopo questo, −minus non te ne mostrerà altri."));
         else if (none) box.addView(lead("Senza obiettivi accesi non ci sono numeri da mostrarti: ti chiediamo solo come va."));
         else box.addView(lead("Solo i numeri degli obiettivi che hai acceso. Nessun voto."));
@@ -92,7 +92,7 @@ public class CheckActivity extends BaseActivity {
             off.setMinHeight(U.dp(this, 44));
             off.getPaint().setUnderlineText(true);
             off.setPadding(U.dp(this, 16), 0, U.dp(this, 16), 0);
-            Press.link(off, U.INK); // 0.21: link di testo: fondo e anello di 6 dp attorno al testo
+            M.textButton(off); // 0.30 (design system): pulsante testo
             off.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { askOff(); } });
             LinearLayout.LayoutParams olp = gap(4);
             olp.width = ViewGroup.LayoutParams.WRAP_CONTENT;
@@ -112,10 +112,10 @@ public class CheckActivity extends BaseActivity {
         LinearLayout c = U.col(this);
         c.setBackground(U.box(this, U.SURFACE, U.LINE, 14));
         c.setPadding(U.dp(this, 14), U.dp(this, 10), U.dp(this, 14), U.dp(this, 10));
-        c.addView(U.text(this, r[0], 12, U.MUTED, false));
+        c.addView(U.text(this, r[0], 13, U.MUTED, false));
         c.addView(U.text(this, r[1], 24, U.INK, true));
         c.addView(U.text(this, r[2], 13, U.INK, false));
-        if (r[3] != null) c.addView(U.text(this, "Prima settimana: " + r[3], 12, U.MUTED, false));
+        if (r[3] != null) c.addView(U.text(this, "Prima settimana: " + r[3], 13, U.MUTED, false));
         c.setContentDescription(r[0] + ": " + r[1] + ", " + r[2] + (r[3] != null ? ". Prima settimana: " + r[3] : ""));
         return c;
     }
@@ -135,7 +135,7 @@ public class CheckActivity extends BaseActivity {
             TextView t = U.text(this, a, 14, on ? U.BG : U.INK, true);
             t.setGravity(Gravity.CENTER);
             t.setMinHeight(U.dp(this, 44));
-            if (on) M.chipOn(t, 22); else Press.outlined(t, U.BG, U.INK, 22);
+            if (on) M.chipOn(t, 22); else Press.outlined(t, U.BG, U.BORDER, 22);
             t.setContentDescription(a + (on ? ", scelto" : ""));
             t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { answer = a; renderChips(); } });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);

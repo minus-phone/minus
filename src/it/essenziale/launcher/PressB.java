@@ -99,7 +99,7 @@ final class PressB {
 
     /** Il fondo premuto di una riga: #E7E4DB al 60% sul chiaro, il colore pieno dei riquadri (CHIP) sullo scuro. Raggio 12. */
     private static GradientDrawable rowShape(Context c) {
-        return U.box(c, U.dark ? U.CHIP : Press.alpha(U.CHIP, 0.6f), 0, 12);
+        return U.box(c, Press.strato(), 0, 12); // 0.30: lo stesso strato al 10% in chiaro e in scuro
     }
 
     /** Riga o voce di lista senza bordo: tutta la riga si scurisce, resta visibile almeno 240 ms. */
@@ -186,7 +186,7 @@ final class PressB {
      * scuro; anello di 6 dp.
      */
     static void tabOff(View v, int trayColor, float radiusDp) {
-        Press.box(v, 0, 0, radiusDp, MotionLogic.mix(trayColor, U.INK, U.dark ? 0.12f : 0.08f)).ring(radiusDp, MotionLogic.ALONE_PICCOLO_DP);
+        Press.box(v, 0, 0, radiusDp, Press.premuto(trayColor, U.INK));
     }
 
     /** Pulsante a pillola con il bordo di un colore suo (Elimina in rosso): riempimento al 10% del bordo, anello di 8 dp. */
@@ -197,12 +197,12 @@ final class PressB {
      * così si vede anche sul tema scuro dove il bordo quasi si confonde con il fondo; anello di 8 dp.
      */
     static void pill(View v, int bg, int stroke, float radiusDp) {
-        Press.box(v, bg, stroke, radiusDp, MotionLogic.mix(bg, U.INK, U.dark ? 0.08f : 0.06f)).ring(radiusDp, MotionLogic.ALONE_DP);
+        Press.box(v, bg, stroke, radiusDp, Press.premuto(bg, U.INK));
     }
 
     /** Scheda con il bordo che si sceglie (le card dell'onboarding): premuta, un po' più scura; anello di 8 dp. */
     static void card(View v, int fill, int stroke, float radiusDp) {
-        Press.box(v, fill, stroke, radiusDp, MotionLogic.mix(fill, U.INK, U.dark ? 0.10f : 0.06f)).ring(radiusDp, MotionLogic.ALONE_DP);
+        Press.box(v, fill, stroke, radiusDp, Press.premuto(fill, U.INK));
     }
 
     // ---------- Interruttore ----------

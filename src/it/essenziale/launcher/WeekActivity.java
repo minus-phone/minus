@@ -31,40 +31,30 @@ public class WeekActivity extends PageActivity {
         LinearLayout tr = U.row(this);
         tr.setGravity(Gravity.BOTTOM);
         tr.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        backToNow = U.text(this, "Torna a questa settimana", 14, U.INK, false);
-        backToNow.setPaintFlags(backToNow.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
-        backToNow.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
-        backToNow.setMinHeight(U.dp(this, 44));
-        backToNow.setPadding(U.dp(this, 12), 0, U.dp(this, 4), 0);
-        PressB.link(backToNow); // 0.21: link di testo, anello di 6 dp
+        backToNow = M.textButton(this, "Torna a questa settimana"); // 0.30 (design system): pulsante testo, non più link sottolineato
         backToNow.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { week = 0; render(); } });
         tr.addView(backToNow);
         root.addView(tr, U.full());
         // 0.6: niente + in alto; ogni giorno ha il suo +
         // ‹  19 – 25 ottobre  ›
         LinearLayout nav = U.row(this);
-        TextView prev = U.text(this, "‹", 24, U.INK, false);
-        prev.setGravity(Gravity.CENTER);
-        prev.setContentDescription("Settimana precedente");
-        PressB.icon(prev); // 0.21: alone circolare di 56 dp
+        // 0.30 (design system): frecce vere (IconButton 48) al posto dei caratteri ‹ ›
+        View prev = M.iconButton(this, "ic_indietro", "Settimana prima", false);
         prev.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { week--; render(); } });
-        nav.addView(prev, new LinearLayout.LayoutParams(U.dp(this, 48), U.dp(this, 48)));
-        range = U.text(this, "", 16, U.INK, true);
+        nav.addView(prev, M.square48(this));
+        range = U.text(this, "", 16, U.INK, false);
         range.setGravity(Gravity.CENTER);
         nav.addView(range, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView next = U.text(this, "›", 24, U.INK, false);
-        next.setGravity(Gravity.CENTER);
-        next.setContentDescription("Settimana successiva");
-        PressB.icon(next);
+        View next = M.iconButton(this, "ic_avanti", "Settimana dopo", false);
         next.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { week++; render(); } });
-        nav.addView(next, new LinearLayout.LayoutParams(U.dp(this, 48), U.dp(this, 48)));
+        nav.addView(next, M.square48(this));
         root.addView(nav, U.full());
 
         ScrollView sv = new ScrollView(this);
         list = U.col(this);
         sv.addView(list);
         root.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        updated = U.text(this, "", 12, U.MUTED, false);
+        updated = U.text(this, "", 13, U.MUTED, false);
         updated.setGravity(Gravity.CENTER);
         updated.setPadding(0, U.dp(this, 6), 0, 0);
         root.addView(updated, U.full());
@@ -125,14 +115,11 @@ public class WeekActivity extends PageActivity {
                 // 0.16: un «+» anche qui, per aggiungere un task senza scadenza
                 LinearLayout uh = U.row(this);
                 uh.addView(U.label(this, "Senza scadenza"), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-                TextView up = U.text(this, "+", 22, U.INK, false);
-                up.setGravity(Gravity.CENTER);
-                up.setContentDescription("Aggiungi un task senza scadenza");
-                PressB.icon(up);
+                View up = M.iconButton(this, "ic_aggiungi", "Aggiungi un task senza scadenza", false);
                 up.setOnClickListener(new View.OnClickListener() {
                     public void onClick(View v) { startActivity(new Intent(WeekActivity.this, AddActivity.class).putExtra("kind", "task").putExtra("day", 0L)); }
                 });
-                uh.addView(up, new LinearLayout.LayoutParams(U.dp(this, 44), U.dp(this, 44)));
+                uh.addView(up, M.square48(this));
                 list.addView(uh, U.full());
                 for (Tasks.Task k : und) if (!hiddenDone.contains(k.id)) list.addView(taskRow(k));
             }
@@ -156,15 +143,7 @@ public class WeekActivity extends PageActivity {
                 head.addView(cw, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             }
             final long dayF = day;
-            View plusIc = Ic.view(this, "ic_aggiungi", U.INK, 22);
-            final View plus = plusIc != null ? plusIc : U.text(this, "+", 22, U.INK, false);
-            if (plusIc != null) {
-                int pp = U.dp(this, (Tokens.TOUCH_MIN - 22) / 2f);
-                plus.setPadding(pp, pp, pp, pp);
-                plus.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
-            } else ((TextView) plus).setGravity(Gravity.CENTER);
-            plus.setContentDescription("Aggiungi a " + name);
-            PressB.icon(plus);
+            final View plus = M.iconButton(this, "ic_aggiungi", "Aggiungi a " + name, false);
             plus.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) {
                     Intent i = new Intent(WeekActivity.this, AddActivity.class);
@@ -264,7 +243,7 @@ public class WeekActivity extends PageActivity {
         ti.setEllipsize(TextUtils.TruncateAt.END);
         r.addView(ti, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         if (Tasks.overdue(k)) {
-            TextView sc = U.text(this, "Scaduto", 12, U.MUTED, true);
+            TextView sc = U.text(this, "Scaduto", 13, U.MUTED, true);
             sc.setTypeface(android.graphics.Typeface.create(U.SANS_B, android.graphics.Typeface.ITALIC));
             r.addView(sc);
         }
@@ -290,7 +269,7 @@ public class WeekActivity extends PageActivity {
         U.widenLeft(r, w, 18);
         if (k.app != null && U.installed(this, k.app)) {
             final String label = U.appLabel(this, k.app);
-            TextView open = U.text(this, label + " ›", 13, U.MUTED, false);
+            TextView open = U.text(this, label, 13, U.MUTED, false); // 0.30: senza ›
             open.setPadding(U.dp(this, 10), 0, 0, 0);
             r.addView(open);
             r.setContentDescription(k.title + ", apri " + label);

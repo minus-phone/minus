@@ -116,9 +116,9 @@ public class SettingsActivity extends PageActivity {
         tx.addView(U.text(this, Impost.todoTitle(td.size()), 16, U.INK, true));
         tx.addView(U.text(this, Impost.todoSub(names), 13, U.MUTED, false));
         r.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView ar = U.text(this, "›", 20, U.INK, false);
-        ar.setPadding(U.dp(this, 8), 0, 0, 0);
-        r.addView(ar);
+        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(U.dp(this, 24), U.dp(this, 24));
+        alp.leftMargin = U.dp(this, 8);
+        r.addView(M.chevron(this), alp); // 0.30: la freccia vera
         r.setContentDescription(Impost.todoTitle(td.size()) + ", " + Impost.todoSub(names));
         r.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { startActivity(areaIntent(TODO)); } });
         LinearLayout.LayoutParams lp = U.full();
@@ -149,7 +149,7 @@ public class SettingsActivity extends PageActivity {
         t.setMinHeight(U.dp(this, 44));
         t.setGravity(Gravity.CENTER_VERTICAL);
         t.setContentDescription(text.replace(" ↗", "") + ", link");
-        PressB.link(t); // 0.21: link di testo, anello di 6 dp
+        M.textButton(t); // 0.30 (design system): pulsante testo
         t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { web(url); } });
         return t;
     }
@@ -533,7 +533,7 @@ public class SettingsActivity extends PageActivity {
         TextView t = U.text(this, s, 15, U.INK, true);
         t.setGravity(Gravity.CENTER);
         t.setMinHeight(U.dp(this, 48));
-        PressB.pill(t, U.BG, U.LINE, 24); // 0.21: pillola con il bordo tenue, anello di 8 dp
+        PressB.pill(t, U.BG, U.BORDER, 24); // 0.21: pillola con il bordo tenue, anello di 8 dp
         return t;
     }
 
@@ -543,17 +543,29 @@ public class SettingsActivity extends PageActivity {
 
     private void row(String title, String sub, String right, final Runnable action) {
         LinearLayout r = U.row(this);
-        r.setMinimumHeight(U.dp(this, 64));
+        // 0.30 (ListRow del design system): 56 dp a una linea, 72 a due; in coda il valore in ink-muted e la freccia vera
+        r.setMinimumHeight(U.dp(this, sub == null ? 56 : 72));
         r.setPadding(0, U.dp(this, 8), 0, U.dp(this, 8));
         PressB.row(r); // 0.21: fondo più scuro, almeno 240 ms (nel tema scuro, il colore pieno dei riquadri)
         LinearLayout tx = U.col(this);
         tx.addView(U.text(this, title, 16, U.INK, false));
-        if (sub != null) tx.addView(U.text(this, sub, 13, U.MUTED, false));
+        if (sub != null) tx.addView(U.text(this, sub, 14, U.MUTED, false));
         r.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         if (right != null) {
-            TextView rt = U.text(this, right, "›".equals(right) ? 20 : 15, "›".equals(right) || "Attiva ›".equals(right) ? U.INK : U.MUTED, "Attiva ›".equals(right));
-            rt.setPadding(U.dp(this, 8), 0, 0, 0);
-            r.addView(rt);
+            boolean opens = right.trim().endsWith("›");
+            String value = M.noArrow(right).trim();
+            // un'azione da fare («Attiva», «Concedi», «Fai ora») resta in grassetto ink; un valore è in ink-muted
+            boolean act = opens && (value.equals("Attiva") || value.equals("Concedi") || value.equals("Fai ora"));
+            if (value.length() > 0) {
+                TextView rt = U.text(this, value, 15, act ? U.INK : U.MUTED, act);
+                rt.setPadding(U.dp(this, 8), 0, 0, 0);
+                r.addView(rt);
+            }
+            if (opens) {
+                LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(U.dp(this, 24), U.dp(this, 24));
+                clp.leftMargin = U.dp(this, value.length() > 0 ? 4 : 8);
+                r.addView(M.chevron(this), clp);
+            }
         }
         r.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { action.run(); } });
         body.addView(r, U.full());
@@ -577,7 +589,7 @@ public class SettingsActivity extends PageActivity {
         LinearLayout r = U.col(this);
         r.setPadding(0, U.dp(this, 10), 0, U.dp(this, 12));
         r.addView(U.text(this, "Durata della pausa", 16, U.INK, false));
-        r.addView(U.text(this, "Prima di aprire un'app con la pausa. Pausa e scopo non ha attesa: chiede solo per cosa", 12, U.MUTED, false));
+        r.addView(U.text(this, "Prima di aprire un'app con la pausa. Pausa e scopo non ha attesa: chiede solo per cosa", 13, U.MUTED, false));
         final int cur = U.pauseSeconds(this);
         LinearLayout seg = U.row(this);
         seg.setBackground(U.box(this, U.SURFACE, U.BORDER, 10));

@@ -230,12 +230,81 @@ final class M {
         }
     }
 
+    /** 0.30: il fondo tonale (surface-2) dei pulsanti, chip scelti e barre di ricerca; premuto, il 12% verso l'inchiostro. */
+    static Press.Fade tonal(View v, float radiusDp) { return Press.box(v, U.CHIP, 0, radiusDp, Press.premuto(U.CHIP, U.INK)); }
+
     /** Chip o scheda scelta (design system): tonale, testo ink in grassetto. Imposta anche il testo, così resta leggibile. */
     static void chipOn(View v, float radiusDp) {
-        Press.box(v, U.CHIP, 0, radiusDp, U.BADGE);
+        tonal(v, radiusDp);
         if (v instanceof android.widget.TextView) {
             ((android.widget.TextView) v).setTextColor(U.INK);
             ((android.widget.TextView) v).setTypeface(U.SANS_B);
         }
+    }
+
+    /**
+     * 0.30 IconButton (design system): 48×48, icona 24 a tratto, sempre con l'etichetta per TalkBack.
+     * Semplice (fondo trasparente) o tonale (surface-2). Premuto: un cerchio d'inchiostro dentro i 48 dp.
+     */
+    static ImageView iconButton(Context c, String icon, String label, boolean tonal) {
+        ImageView v = Ic.view(c, icon, U.INK, 24);
+        if (v == null) v = new ImageView(c);
+        int p = U.dp(c, (Tokens.TOUCH_MIN - 24) / 2f);
+        v.setPadding(p, p, p, p);
+        v.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        v.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        v.setContentDescription(label);
+        v.setClickable(true);
+        v.setFocusable(true);
+        if (tonal) tonal(v, 24); else Press.icon(v, null);
+        return v;
+    }
+
+    static LinearLayout.LayoutParams square48(Context c) { return new LinearLayout.LayoutParams(U.dp(c, Tokens.TOUCH_MIN), U.dp(c, Tokens.TOUCH_MIN)); }
+
+    /** Toglie la freccia a carattere in coda («Riprova ›» → «Riprova»): nel design system la freccia non si scrive. */
+    static String noArrow(CharSequence s) {
+        String t = s == null ? "" : s.toString();
+        return t.replaceAll("\\s*›\\s*$", "");
+    }
+
+    /**
+     * 0.30 Pulsante testo (design system): le azioni leggere e i vecchi link «… ›». Etichetta 16 grassetto in ink,
+     * alto 48, padding 12, senza sottolineatura né freccia; premuto, lo strato d'inchiostro al 10% con raggio pieno.
+     */
+    static android.widget.TextView textButton(android.widget.TextView t) {
+        t.setText(noArrow(t.getText()));
+        t.setPaintFlags(t.getPaintFlags() & ~android.graphics.Paint.UNDERLINE_TEXT_FLAG);
+        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Tokens.LABEL_SP * U.textScale);
+        t.setTypeface(U.SANS_B);
+        t.setTextColor(U.INK);
+        t.setMinHeight(U.dp(t.getContext(), Tokens.TOUCH_MIN));
+        t.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        t.setPadding(U.dp(t.getContext(), 12), 0, U.dp(t.getContext(), 12), 0);
+        Press.box(t, 0, 0, 24, Press.strato());
+        return t;
+    }
+
+    static android.widget.TextView textButton(Context c, CharSequence label) { return textButton(U.text(c, label.toString(), 16, U.INK, true)); }
+
+    /** Freccia di coda delle righe che aprono una pagina: icona 24 in ink-muted, non letta da TalkBack. */
+    static ImageView chevron(Context c) {
+        ImageView v = Ic.view(c, "ic_avanti", U.MUTED, 24);
+        if (v == null) v = new ImageView(c);
+        v.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        return v;
+    }
+
+    /**
+     * 0.30: una riga che apre una pagina («Tutte le app», «Anteprima della pausa»): il testo senza «›» e, in coda,
+     * la freccia vera in ink-muted. Il premuto resta quello della riga.
+     */
+    static android.widget.TextView rowLink(android.widget.TextView t) {
+        t.setText(noArrow(t.getText()));
+        t.setPaintFlags(t.getPaintFlags() & ~android.graphics.Paint.UNDERLINE_TEXT_FLAG);
+        android.graphics.drawable.Drawable d = Ic.drawable(t.getContext(), "ic_avanti", U.MUTED, 24);
+        t.setCompoundDrawables(null, null, d, null);
+        t.setCompoundDrawablePadding(U.dp(t.getContext(), 8));
+        return t;
     }
 }

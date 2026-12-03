@@ -291,7 +291,7 @@ final class ScopePill {
             TextView more = U.text(a, t[3], 15, U.INK, false);
             more.setGravity(Gravity.CENTER);
             more.setMinHeight(U.dp(a, 46));
-            Press.outlined(more, U.BG, U.INK, 23);
+            Press.outlined(more, U.BG, U.BORDER, 23);
             more.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { hideSheet(); Scope.extend(a); } });
             LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             mlp.topMargin = U.dp(a, 10);

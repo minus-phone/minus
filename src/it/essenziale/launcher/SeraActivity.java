@@ -75,7 +75,7 @@ public class SeraActivity extends PageActivity {
         TextView allBtn = U.text(this, "Tutti i consigli  ›", 15, U.INK, false);
         allBtn.setMinHeight(U.dp(this, 48));
         allBtn.setGravity(Gravity.CENTER_VERTICAL);
-        PressB.row(allBtn); // 0.21: riga senza bordo
+        PressB.row(allBtn); M.rowLink(allBtn); // 0.21: riga senza bordo
         allBtn.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 startActivity(new android.content.Intent(SeraActivity.this, SeraActivity.class).putExtra("all", true).putExtra("back", "Avviso e consiglio"));
@@ -86,7 +86,7 @@ public class SeraActivity extends PageActivity {
     }
 
     private TextView note(String s) {
-        TextView t = U.text(this, s, 12, U.MUTED, false);
+        TextView t = U.text(this, s, 13, U.MUTED, false);
         t.setPadding(0, U.dp(this, 12), 0, U.dp(this, 12));
         return t;
     }

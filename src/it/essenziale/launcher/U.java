@@ -191,7 +191,7 @@ public final class U {
         return new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
     }
 
-    /** Intestazione con "‹ Home" e titolo per le schermate secondarie. */
+    /** Intestazione con la freccia «Torna a …» e il titolo per le schermate secondarie. */
     public static LinearLayout screen(final Activity a, String title) {
         LinearLayout root = col(a);
         root.setBackgroundColor(BG);
@@ -309,14 +309,14 @@ public final class U {
 
     /** 0.15: il pallino grigio chiaro con un numero (accanto a «Notifiche», «TASK»). */
     public static TextView badge(Context c, int fg, int bg) {
-        TextView t = text(c, "", 12, fg, false);
+        TextView t = text(c, "", 12, fg, true); // 0.30 (design system): alto 20, 12 grassetto
         t.setGravity(Gravity.CENTER);
-        t.setMinWidth(dp(c, 22));
-        t.setMinimumWidth(dp(c, 22));
-        t.setHeight(dp(c, 22));
+        t.setMinWidth(dp(c, 20));
+        t.setMinimumWidth(dp(c, 20));
+        t.setHeight(dp(c, 20));
         t.setPadding(dp(c, 6), 0, dp(c, 6), 0);
         t.setIncludeFontPadding(false);
-        t.setBackground(box(c, bg, 0, 11));
+        t.setBackground(box(c, bg, 0, 10));
         return t;
     }
 

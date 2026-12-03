@@ -27,7 +27,7 @@ public class ChangesActivity extends PageActivity {
         list = U.col(this);
         sv.addView(list);
         root.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        TextView foot = U.text(this, "Tiene le ultime 20 modifiche per 30 giorni. Ripristinare è anch'essa una modifica: si può annullare.", 12, U.MUTED, false);
+        TextView foot = U.text(this, "Tiene le ultime 20 modifiche per 30 giorni. Ripristinare è anch'essa una modifica: si può annullare.", 13, U.MUTED, false);
         foot.setPadding(0, U.dp(this, 8), 0, 0);
         root.addView(foot);
         setContentView(root);
@@ -53,7 +53,7 @@ public class ChangesActivity extends PageActivity {
             r.setMinimumHeight(U.dp(this, 64));
             r.setPadding(0, U.dp(this, 8), 0, U.dp(this, 8));
             LinearLayout tx = U.col(this);
-            tx.addView(U.text(this, Changes.when(c.time), 12, U.MUTED, false));
+            tx.addView(U.text(this, Changes.when(c.time), 13, U.MUTED, false));
             tx.addView(U.text(this, c.desc, 15, U.INK, false));
             r.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             TextView back = U.text(this, "Ripristina", 14, U.INK, false);
@@ -62,7 +62,7 @@ public class ChangesActivity extends PageActivity {
             back.setMinHeight(U.dp(this, 44));
             back.setPadding(U.dp(this, 10), 0, 0, 0);
             back.setContentDescription("Ripristina: " + c.desc);
-            PressB.link(back); // 0.21: «Ripristina» è un link: anello di 6 dp
+            M.textButton(back); // 0.30 (design system): pulsante testo
             back.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) {
                     Changes.restore(ChangesActivity.this, c, new Runnable() { public void run() { render(); } });

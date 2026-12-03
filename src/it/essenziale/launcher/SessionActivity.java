@@ -67,19 +67,19 @@ public class SessionActivity extends BaseActivity {
             }
             body.addView(chips, U.full());
         }
-        TextView n = U.text(this, "Si azzera quando spegni lo schermo. Non compare mentre sei in chiamata o usi la navigazione. Servono il filtro notifiche e l'accesso ai dati di utilizzo.", 12, U.MUTED, false);
+        TextView n = U.text(this, "Si azzera quando spegni lo schermo. Non compare mentre sei in chiamata o usi la navigazione. Servono il filtro notifiche e l'accesso ai dati di utilizzo.", 13, U.MUTED, false);
         n.setPadding(0, U.dp(this, 14), 0, U.dp(this, 6));
         body.addView(n);
         body.addView(U.divider(this));
         TextView dw = U.text(this, "Pillola «App usata per…» di Benessere digitale  ›", 15, U.INK, false);
         dw.setMinHeight(U.dp(this, 52));
         dw.setGravity(Gravity.CENTER_VERTICAL);
-        Press.row(dw); // 0.21: riga senza bordo
+        Press.row(dw); M.rowLink(dw); // 0.21: riga senza bordo
         dw.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { Session.openWellbeing(SessionActivity.this); }
         });
         body.addView(dw, U.full());
-        TextView dn = U.text(this, "Conta il tempo per app, anche la home come se fosse −minus. −minus non può spegnerla: si disattiva da Benessere digitale.", 12, U.MUTED, false);
+        TextView dn = U.text(this, "Conta il tempo per app, anche la home come se fosse −minus. −minus non può spegnerla: si disattiva da Benessere digitale.", 13, U.MUTED, false);
         body.addView(dn);
     }
 }

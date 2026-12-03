@@ -92,7 +92,7 @@ public class BetaActivity extends PageActivity {
         if (on) {
             label("Il tuo codice");
             box.addView(U.text(this, Beta.code(this), 22, U.INK, true));
-            box.addView(U.text(this, "Ti riconosce nella beta senza il tuo nome. Usalo nel diario e nelle interviste.", 12, U.MUTED, false));
+            box.addView(U.text(this, "Ti riconosce nella beta senza il tuo nome. Usalo nel diario e nelle interviste.", 13, U.MUTED, false));
         }
 
         label("Cosa conta, ogni giorno");
@@ -124,7 +124,7 @@ public class BetaActivity extends PageActivity {
             LinearLayout.LayoutParams lp2 = U.full();
             lp2.topMargin = U.dp(this, 10);
             box.addView(del, lp2);
-            box.addView(U.text(this, "Si tengono al massimo gli ultimi " + Registro.KEEP_DAYS + " giorni. Spegnendo il registro, si cancella.", 12, U.MUTED, false), padTop());
+            box.addView(U.text(this, "Si tengono al massimo gli ultimi " + Registro.KEEP_DAYS + " giorni. Spegnendo il registro, si cancella.", 13, U.MUTED, false), padTop());
         }
         View end = new View(this);
         box.addView(end, new LinearLayout.LayoutParams(1, U.dp(this, 60)));
@@ -182,7 +182,7 @@ public class BetaActivity extends PageActivity {
         TextView t = U.text(this, s, 16, primary ? U.BG : U.INK, true);
         t.setGravity(Gravity.CENTER);
         t.setMinHeight(U.dp(this, 52));
-        if (primary) Press.primary(t, U.INK, 26); else PressB.pill(t, U.BG, U.LINE, 26); // 0.21: pillole: anello di 8 dp
+        if (primary) Press.primary(t, U.INK, 26); else PressB.pill(t, U.BG, U.BORDER, 26); // 0.21: pillole: anello di 8 dp
         return t;
     }
 }

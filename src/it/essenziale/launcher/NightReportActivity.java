@@ -90,7 +90,7 @@ public class NightReportActivity extends BaseActivity {
         TextView t = U.text(this, s, 15, filled ? U.BG : U.INK, true);
         t.setGravity(Gravity.CENTER);
         t.setMinHeight(U.dp(this, Tokens.BUTTON_H));
-        if (filled) Press.primary(t, U.INK, 26); else Press.box(t, U.CHIP, 0, 26, U.BADGE); // 0.29: secondari tonali
+        if (filled) Press.primary(t, U.INK, 26); else M.tonal(t, 26); // 0.29: secondari tonali
         if (filled) Tick.onClick(t, r); // 0.21: la conferma positiva: la label lascia il posto a un check che si disegna, poi la scelta
         else t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { r.run(); } });
         return t;

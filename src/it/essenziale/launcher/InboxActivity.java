@@ -64,7 +64,7 @@ public class InboxActivity extends BaseActivity implements Store.Listener {
         clearAll.setGravity(Gravity.CENTER);
         clearAll.setMinHeight(U.dp(this, Tokens.BUTTON_H));
         clearAll.setPadding(U.dp(this, 16), 0, U.dp(this, 16), 0);
-        Press.box(clearAll, U.CHIP, 0, 26, U.BADGE); // 0.29: pulsante tonale a tutta larghezza
+        M.tonal(clearAll, 26); // 0.29: pulsante tonale a tutta larghezza
         clearAll.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { Store.clearLevel(InboxActivity.this, level); }
         });
@@ -145,7 +145,7 @@ public class InboxActivity extends BaseActivity implements Store.Listener {
         clearAll.setVisibility(shown > 0 ? View.VISIBLE : View.GONE);
         // 0.16: il suggerimento solo in Per te, finché non hai provato il tocco lungo una volta
         if (shown > 0 && level == Store.WAITING && !U.prefs(this).getBoolean(K_LONG_USED, false)) {
-            TextView hint = U.text(this, "Tieni premuto un messaggio di WhatsApp, Telegram o SMS per far passare sempre chi lo ha scritto, o il gruppo.", 12, U.MUTED, false);
+            TextView hint = U.text(this, "Tieni premuto un messaggio di WhatsApp, Telegram o SMS per far passare sempre chi lo ha scritto, o il gruppo.", 13, U.MUTED, false);
             hint.setPadding(0, U.dp(this, 12), 0, U.dp(this, 8));
             list.addView(hint, U.full());
         }
@@ -190,7 +190,7 @@ public class InboxActivity extends BaseActivity implements Store.Listener {
         c.setPadding(U.dp(this, 14), U.dp(this, 12), U.dp(this, 14), U.dp(this, 12));
         c.setBackground(U.box(this, U.SURFACE, U.INK, 14));
         c.addView(U.text(this, "Nuova app · " + app, 15, U.INK, true));
-        TextView q = U.text(this, "Le sue notifiche? Si cambia anche dopo, con ⚙ in alto › Notifiche delle app.", 12, U.MUTED, false);
+        TextView q = U.text(this, "Le sue notifiche? Si cambia anche dopo, con ⚙ in alto › Notifiche delle app.", 13, U.MUTED, false);
         q.setPadding(0, U.dp(this, 2), 0, U.dp(this, 8));
         c.addView(q);
         String[][] opts = {{Rules.APP_ALWAYS, "Passa sempre"}, {Rules.APP_WAITING, "In Per te"}, {Rules.APP_OTHER, "In Altro"}};
@@ -200,7 +200,7 @@ public class InboxActivity extends BaseActivity implements Store.Listener {
             t.setGravity(Gravity.CENTER);
             t.setMinHeight(U.dp(this, 44));
             t.setPadding(U.dp(this, 10), 0, U.dp(this, 10), 0);
-            Press.outlined(t, U.BG, U.INK, 22);
+            Press.outlined(t, U.BG, U.BORDER, 22);
             t.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) {
                     Changes.track(InboxActivity.this, app + ": " + o[1].toLowerCase(java.util.Locale.ITALY), new String[]{U.K_APP_CHOICE},
@@ -228,7 +228,7 @@ public class InboxActivity extends BaseActivity implements Store.Listener {
         // 0.13 (178c): l'icona della barra di stato al posto del nome dell'app, se c'è
         android.graphics.drawable.Drawable ic = AppIcons.drawable(this, it.pkg, U.MUTED, 14);
         if (ic != null && it.app != null && meta.startsWith(it.app + " · ")) meta = meta.substring(it.app.length() + 3); else ic = null;
-        TextView m = U.text(this, meta.toUpperCase(java.util.Locale.ITALY), 12, U.MUTED, false);
+        TextView m = U.text(this, meta.toUpperCase(java.util.Locale.ITALY), 12, U.MUTED, true);
         m.setLetterSpacing(0.05f);
         if (ic != null) {
             m.setCompoundDrawablesRelative(ic, null, null, null);
@@ -248,7 +248,7 @@ public class InboxActivity extends BaseActivity implements Store.Listener {
         TextView seen = U.text(this, "✓", 18, U.INK, false);
         seen.setGravity(Gravity.CENTER);
         seen.setContentDescription("Segna come visto");
-        Press.outlined(seen, U.BG, U.LINE, 22); // 0.21: pulsante tondo con bordo: riempimento e anello di 8 dp
+        Press.outlined(seen, U.BG, U.BORDER, 22); // 0.21: pulsante tondo con bordo: riempimento e anello di 8 dp
         seen.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { Store.remove(InboxActivity.this, it.id); }
         });

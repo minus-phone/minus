@@ -12,7 +12,7 @@ public class MicView extends View {
     private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     private final boolean outline;
-    private Press.Halo halo; // 0.21: l'alone da premuto sta fuori dalla vista (overlay della radice): 56 dp dietro l'icona nella barra, anello di 8 dp sul microfono pieno
+    private final android.graphics.Paint pressedPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
 
     public MicView(Context c) { this(c, false); }
 
@@ -65,8 +65,7 @@ public class MicView extends View {
     @Override
     protected void drawableStateChanged() {
         super.drawableStateChanged();
-        if (halo == null) halo = outline ? Press.Halo.disc(this, MotionLogic.ALONE_ICONA_DP, -1, true) : Press.Halo.ring(this, -1, MotionLogic.ALONE_DP, false);
-        halo.set(isPressed());
+        invalidate(); // 0.30: niente alone esterno: premuto, un cerchio d'inchiostro al 12% dentro la vista
     }
 
     @Override
@@ -74,6 +73,7 @@ public class MicView extends View {
         float w = getWidth(), h = getHeight(), cx = w / 2f, cy = h / 2f;
         float r = Math.min(w, h) / 2f;
         cv.drawCircle(cx, cy, r, fill);
+        if (isPressed()) { pressedPaint.setColor(Press.alpha(U.INK, Press.STATO)); cv.drawCircle(cx, cy, r, pressedPaint); }
         if (outline) { drawOutline(cv, cx, cy, r); return; }
         float u = r / 10f;
         RectF body = new RectF(cx - 2.6f * u, cy - 5.5f * u, cx + 2.6f * u, cy + 1.5f * u);

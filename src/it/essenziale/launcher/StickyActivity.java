@@ -50,7 +50,7 @@ public class StickyActivity extends BaseActivity {
             LinearLayout tx = U.col(this);
             tx.addView(U.text(this, U.appLabel(this, r[0]), 16, U.INK, false));
             String when = "ultima volta " + Changes.when(Long.parseLong(r[2])).toLowerCase(java.util.Locale.ITALY);
-            tx.addView(U.text(this, (r[3].length() > 0 ? r[3] + " · " : "") + when, 12, U.MUTED, false));
+            tx.addView(U.text(this, (r[3].length() > 0 ? r[3] + " · " : "") + when, 13, U.MUTED, false));
             row.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             TextView keep = action("Lascia", "Lascia l'icona di " + U.appLabel(this, r[0]), new Runnable() {
                 public void run() { Sticky.keep(StickyActivity.this, r[0], r[1]); render(); }
@@ -63,7 +63,7 @@ public class StickyActivity extends BaseActivity {
             list.addView(row, U.full());
             list.addView(U.divider(this));
         }
-        TextView note = U.text(this, "«Rendi silenziosa» apre la pagina delle notifiche di quell'app in Android: scegli «Silenziosa». Wi-Fi, batteria e sveglia sono di sistema e restano.", 12, U.MUTED, false);
+        TextView note = U.text(this, "«Rendi silenziosa» apre la pagina delle notifiche di quell'app in Android: scegli «Silenziosa». Wi-Fi, batteria e sveglia sono di sistema e restano.", 13, U.MUTED, false);
         note.setPadding(0, U.dp(this, 14), 0, U.dp(this, 60));
         list.addView(note);
     }
@@ -74,7 +74,7 @@ public class StickyActivity extends BaseActivity {
         t.setMinHeight(U.dp(this, 44));
         t.setPadding(U.dp(this, 8), 0, U.dp(this, 2), 0);
         t.setContentDescription(desc);
-        Press.link(t, U.INK); // 0.21: link di testo: fondo e anello di 6 dp
+        M.textButton(t); // 0.30 (design system): pulsante testo, senza ›
         t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { r.run(); } });
         return t;
     }

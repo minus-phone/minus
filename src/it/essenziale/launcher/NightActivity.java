@@ -79,7 +79,8 @@ public class NightActivity extends BaseActivity {
         TextView t = U.text(this, s, 15, U.INK, true);
         t.setGravity(Gravity.CENTER);
         t.setMinHeight(U.dp(this, Tokens.BUTTON_H));
-        Press.box(t, U.CHIP, 0, 26, U.BADGE); // 0.29: pulsanti tonali
+        M.tonal(t, 26); // 0.29: pulsanti tonali
+        M.textButton(t); // 0.30 (design system): pulsante testo, senza ›
         t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { r.run(); } });
         return t;
     }

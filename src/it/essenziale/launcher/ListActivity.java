@@ -59,7 +59,7 @@ public class ListActivity extends PageActivity {
         else if (mode == MODE_SHOP) buildApps(U.rows(U.cfg(this, U.K_SHOP, U.DEF_SHOP)), false);
         else buildApps(U.rows(U.cfg(this, U.K_MONEY, U.DEF_MONEY)), true);
         if (mode != MODE_CONTACTS) {
-            TextView hint = U.text(this, "Per pagare: sblocca e avvicina il telefono al POS.", 12, U.MUTED, false);
+            TextView hint = U.text(this, "Per pagare: sblocca e avvicina il telefono al POS.", 13, U.MUTED, false);
             hint.setGravity(Gravity.CENTER);
             hint.setPadding(0, U.dp(this, 10), 0, 0);
             root.addView(hint, U.full());
@@ -74,7 +74,7 @@ public class ListActivity extends PageActivity {
         TextView t = U.text(this, name, 17, dim ? U.MUTED : U.INK, false);
         r.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         if (badge != null) {
-            TextView bd = U.text(this, badge, 12, U.MUTED, false);
+            TextView bd = U.text(this, badge, 13, U.MUTED, false);
             bd.setTypeface(U.SERIF);
             bd.setPadding(U.dp(this, 6), U.dp(this, 2), U.dp(this, 6), U.dp(this, 2));
             bd.setBackground(U.box(this, U.BG, U.LINE, 6));
@@ -327,7 +327,7 @@ public class ListActivity extends PageActivity {
         TextView all = U.text(this, noRubrica ? "Scegli dalla rubrica  ›" : (groups ? "Tutti i gruppi" : "Tutti i contatti") + "  ›", 15, U.INK, false);
         all.setMinHeight(U.dp(this, 48));
         all.setGravity(Gravity.CENTER_VERTICAL);
-        PressB.row(all);
+        PressB.row(all); M.rowLink(all);
         all.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 if (noRubrica) { startActivity(SelectorActivity.intent(ListActivity.this, Scegli.PEOPLE, "Contatti e gruppi")); return; }
@@ -336,7 +336,7 @@ public class ListActivity extends PageActivity {
             }
         });
         list.addView(all, U.full());
-        TextView hint = U.text(this, "Tocca lo stato per cambiarlo.", 12, U.MUTED, false);
+        TextView hint = U.text(this, "Tocca lo stato per cambiarlo.", 13, U.MUTED, false);
         hint.setPadding(0, U.dp(this, 4), 0, U.dp(this, 8));
         list.addView(hint);
     }
@@ -398,11 +398,11 @@ public class ListActivity extends PageActivity {
         }
         if (group) {
             apps.append(apps.length() > 0 ? " · gruppo" : "gruppo");
-            icons.addView(U.text(this, icons.getChildCount() > 0 ? " · gruppo" : "gruppo", 12, U.MUTED, false));
+            icons.addView(U.text(this, icons.getChildCount() > 0 ? " · gruppo" : "gruppo", 13, U.MUTED, false));
         }
         if (outside) { // 0.18: chi ti scrive senza essere in rubrica (WhatsApp, Telegram)
             apps.append(apps.length() > 0 ? " · non in rubrica" : "non in rubrica");
-            icons.addView(U.text(this, icons.getChildCount() > 0 ? " · non in rubrica" : "non in rubrica", 12, U.MUTED, false));
+            icons.addView(U.text(this, icons.getChildCount() > 0 ? " · non in rubrica" : "non in rubrica", 13, U.MUTED, false));
         }
         if (icons.getChildCount() > 0) txt.addView(icons);
         r.addView(txt, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));

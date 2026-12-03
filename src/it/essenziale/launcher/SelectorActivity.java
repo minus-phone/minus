@@ -118,7 +118,7 @@ public class SelectorActivity extends PageActivity implements Scegli.Host {
         t.setMinHeight(U.dp(this, 48));
         t.setGravity(Gravity.CENTER);
         t.setPadding(U.dp(this, 14), 0, U.dp(this, 14), 0);
-        Press.link(t, U.INK);
+        M.textButton(t);
         t.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { startActivity(new Intent(SelectorActivity.this, FrictionActivity.class).putExtra("scope", scope)); }
         });

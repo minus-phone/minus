@@ -72,7 +72,7 @@ final class Adesso {
         LinearLayout box = U.col(c);
         box.setPadding(U.dp(c, 16), U.dp(c, 14), U.dp(c, 16), U.dp(c, 14));
         box.setBackground(U.box(c, bg, line, 16));
-        TextView lab = U.text(c, t != null ? "COMPLETA UN TASK" : "LA TUA ALTERNATIVA", 12, muted, false); // 0.15: era «Una cosa che puoi fare adesso»
+        TextView lab = U.text(c, t != null ? "COMPLETA UN TASK" : "LA TUA ALTERNATIVA", 12, muted, true); // 0.15: era «Una cosa che puoi fare adesso»
         lab.setLetterSpacing(0.06f);
         box.addView(lab);
         if (t != null) {
