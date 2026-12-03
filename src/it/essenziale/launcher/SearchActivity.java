@@ -420,6 +420,8 @@ public class SearchActivity extends BaseActivity {
     }
 
     /** 0.28 (Evolutiva 027): una tessera delle righe che scorrono di lato: icona o cerchio da 44 dp e l'etichetta sotto. */
+    private TextView lastHead; // 0.31: l'intestazione dell'ultima sezione, per l'avviso durante il riordino
+
     private static final class Tile {
         int kind;
         String label, q, pkg, cls, desc;
@@ -502,7 +504,7 @@ public class SearchActivity extends BaseActivity {
         Runnable editApps = new Runnable() { public void run() { startActivity(new Intent(SearchActivity.this, AppPreferiteActivity.class).putExtra("back", "Cerca")); } };
         addHead("App");
         if (appTiles.isEmpty()) addEmptyLine(Cerca.VUOTO_APP, editApps);
-        else { appTiles.add(editTile("Modifica", "Modifica le app preferite", editApps)); addStrip(appTiles); }
+        else { appTiles.add(editTile("Modifica", "Modifica le app preferite", editApps)); addStrip(appTiles, R_APPS); }
 
         // CONVERSAZIONI APERTE: chi non è tra i preferiti, con «○ fino alle…»; la sezione sparisce se non ce ne sono
         final List<String[]> fixed = fixedPeople(this);
@@ -567,7 +569,7 @@ public class SearchActivity extends BaseActivity {
                 pt.add(t);
             }
             pt.add(editTile("Modifica", "Modifica i contatti preferiti", editPeople));
-            addStrip(pt);
+            addStrip(pt, R_PEOPLE);
         }
 
         if (goalsReminder()) addGoalsBox();
@@ -688,6 +690,7 @@ public class SearchActivity extends BaseActivity {
         label.setPadding(U.dp(this, 22), U.dp(this, 18), U.dp(this, 22), U.dp(this, 4));
         U.heading(label);
         results.addView(label, U.full());
+        lastHead = label;
     }
 
     private void addNote(String text) {
@@ -720,17 +723,160 @@ public class SearchActivity extends BaseActivity {
      * Una riga che scorre di lato: la larghezza di ogni tessera è tale che si vedono 5 elementi interi e il sesto tagliato
      * a metà, così si capisce che continua (non c'è un numero fisso di elementi).
      */
-    private void addStrip(List<Tile> tiles) {
+    private void addStrip(List<Tile> tiles) { addStrip(tiles, 0); }
+
+    static final int R_APPS = 1, R_PEOPLE = 2; // 0.31: le due righe dei preferiti si riordinano
+    private static final int A_LEFT = 0x7f5a0001, A_RIGHT = 0x7f5a0002;
+
+    private void addStrip(List<Tile> tiles, final int reorder) {
         int pad = U.dp(this, 12);
-        int cell = Math.round((getResources().getDisplayMetrics().widthPixels - pad) / 5.5f);
-        HorizontalScrollView hs = new HorizontalScrollView(this);
+        final int cell = Math.round((getResources().getDisplayMetrics().widthPixels - pad) / 5.5f);
+        final HorizontalScrollView hs = new HorizontalScrollView(this);
         hs.setHorizontalScrollBarEnabled(false);
         hs.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        LinearLayout row = U.row(this);
+        final LinearLayout row = U.row(this);
         row.setPadding(pad, 0, pad, 0);
-        for (Tile t : tiles) row.addView(tileView(t, cell), new LinearLayout.LayoutParams(cell, ViewGroup.LayoutParams.WRAP_CONTENT));
+        final Map<View, String> keys = new HashMap<View, String>();
+        final TextView head = lastHead;
+        for (Tile t : tiles) {
+            View v = tileView(t, cell);
+            row.addView(v, new LinearLayout.LayoutParams(cell, ViewGroup.LayoutParams.WRAP_CONTENT));
+            String key = t.kind == T_APP ? t.pkg : (t.kind == T_PERSON || t.kind == T_GROUP) ? t.label : null;
+            if (reorder != 0 && key != null) {
+                keys.put(v, key);
+                reorderable(v, row, hs, head, keys, reorder, cell);
+            }
+        }
+        if (reorder != 0) row.setOnDragListener(new View.OnDragListener() {
+            public boolean onDrag(View r, android.view.DragEvent e) { return onStripDrag(e, row, hs, head, keys, reorder, cell); }
+        });
         hs.addView(row, new HorizontalScrollView.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         results.addView(hs, U.full());
+    }
+
+    // ---------- 0.31: riordino con pressione lunga e trascinamento ----------
+
+    private List<String> stripOrder(LinearLayout row, Map<View, String> keys) {
+        List<String> out = new ArrayList<String>();
+        for (int i = 0; i < row.getChildCount(); i++) { String k = keys.get(row.getChildAt(i)); if (k != null) out.add(k); }
+        return out;
+    }
+
+    private List<String> dragStart; // l'ordine prima del trascinamento
+
+    private void reorderable(final View v, final LinearLayout row, final HorizontalScrollView hs, final TextView head,
+                             final Map<View, String> keys, final int kind, final int cell) {
+        v.setOnLongClickListener(new View.OnLongClickListener() {
+            public boolean onLongClick(View x) {
+                if (query.getText().length() > 0) return false; // durante una ricerca i risultati hanno il loro ordine
+                v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                dragStart = stripOrder(row, keys);
+                View.DragShadowBuilder sh = new View.DragShadowBuilder(v) {
+                    @Override public void onProvideShadowMetrics(android.graphics.Point size, android.graphics.Point touch) {
+                        super.onProvideShadowMetrics(size, touch);
+                        if (!Motion.reduced(SearchActivity.this)) { size.set(Math.round(size.x * 1.1f), Math.round(size.y * 1.1f)); touch.set(size.x / 2, size.y / 2); }
+                    }
+                    @Override public void onDrawShadow(android.graphics.Canvas c) {
+                        if (!Motion.reduced(SearchActivity.this)) c.scale(1.1f, 1.1f);
+                        super.onDrawShadow(c);
+                    }
+                };
+                @SuppressWarnings("deprecation") boolean ok = v.startDrag(android.content.ClipData.newPlainText("", ""), sh, v, 0);
+                if (!ok) return false;
+                ghost(v, true);
+                if (head != null) head.setText(head.getContentDescription().toString().toUpperCase(Locale.ITALY) + " · TRASCINA PER CAMBIARE POSTO");
+                return true;
+            }
+        });
+        // TalkBack: «Sposta a sinistra» e «Sposta a destra», senza trascinare
+        v.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override public void onInitializeAccessibilityNodeInfo(View h, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(h, info);
+                int i = row.indexOfChild(h), n = stripOrder(row, keys).size();
+                if (i > 0) info.addAction(new AccessibilityNodeInfo.AccessibilityAction(A_LEFT, "Sposta a sinistra"));
+                if (i < n - 1) info.addAction(new AccessibilityNodeInfo.AccessibilityAction(A_RIGHT, "Sposta a destra"));
+            }
+            @Override public boolean performAccessibilityAction(View h, int action, Bundle args) {
+                if (action != A_LEFT && action != A_RIGHT) return super.performAccessibilityAction(h, action, args);
+                List<String> before = stripOrder(row, keys);
+                int i = row.indexOfChild(h), to = action == A_LEFT ? i - 1 : i + 1;
+                if (to < 0 || to >= before.size()) return true;
+                saveStrip(kind, before, Cerca.move(before, i, to));
+                return true;
+            }
+        });
+    }
+
+    /** Il posto libero: l'icona sparisce, resta un contorno tratteggiato. */
+    private void ghost(View v, boolean on) {
+        LinearLayout col = (LinearLayout) v;
+        View icon = col.getChildAt(0), lab = col.getChildAt(1);
+        if (on) {
+            GradientDrawable g = new GradientDrawable();
+            g.setCornerRadius(U.dp(this, 12));
+            g.setStroke(Math.max(1, U.dp(this, 2)), U.BORDER, U.dp(this, 4), U.dp(this, 3));
+            icon.setAlpha(0f);
+            lab.setAlpha(0f);
+            col.setForeground(new android.graphics.drawable.InsetDrawable(g, U.dp(this, 7), U.dp(this, 8), U.dp(this, 7), col.getHeight() - U.dp(this, 8) - U.dp(this, 44)));
+        } else {
+            icon.setAlpha(1f);
+            lab.setAlpha(1f);
+            col.setForeground(null);
+        }
+    }
+
+    private boolean onStripDrag(android.view.DragEvent e, LinearLayout row, HorizontalScrollView hs, TextView head,
+                                Map<View, String> keys, int kind, int cell) {
+        Object st = e.getLocalState();
+        if (!(st instanceof View) || ((View) st).getParent() != row) return false; // solo nella sua riga
+        View v = (View) st;
+        switch (e.getAction()) {
+            case android.view.DragEvent.ACTION_DRAG_STARTED: return true;
+            case android.view.DragEvent.ACTION_DRAG_LOCATION: {
+                int n = stripOrder(row, keys).size();
+                int to = Cerca.dropIndex(e.getX() - row.getPaddingLeft(), cell, n);
+                int from = row.indexOfChild(v);
+                if (to != from) {
+                    android.transition.TransitionManager.beginDelayedTransition(row, Motion.reduced(this) ? new android.transition.Fade() : new android.transition.ChangeBounds().setDuration(Motion.RAPIDO));
+                    row.removeView(v);
+                    row.addView(v, to);
+                }
+                // vicino ai bordi la riga scorre da sola
+                float x = e.getX() - hs.getScrollX();
+                if (x < cell * 0.6f) hs.smoothScrollBy(-cell / 2, 0);
+                else if (x > hs.getWidth() - cell * 0.6f) hs.smoothScrollBy(cell / 2, 0);
+                return true;
+            }
+            case android.view.DragEvent.ACTION_DROP: return true;
+            case android.view.DragEvent.ACTION_DRAG_ENDED: {
+                ghost(v, false);
+                if (head != null) head.setText(head.getContentDescription().toString().toUpperCase(Locale.ITALY));
+                List<String> after = stripOrder(row, keys);
+                List<String> before = dragStart;
+                dragStart = null;
+                if (before != null && !before.equals(after)) saveStrip(kind, before, after);
+                return true;
+            }
+        }
+        return true;
+    }
+
+    /** Salva il nuovo ordine (lo stesso di Impostazioni), con «Annulla» e in Modifiche recenti. */
+    private void saveStrip(final int kind, List<String> before, final List<String> after) {
+        final Context c = this;
+        String desc = kind == R_APPS ? "Ordine delle app cambiato" : "Ordine dei contatti cambiato";
+        Changes.track(this, desc, new String[]{kind == R_APPS ? K_PORTATA : K_ORDER}, new Runnable() {
+            public void run() {
+                if (kind == R_PEOPLE) { saveOrder(c, after); return; }
+                List<U.AppInfo> all = apps != null ? apps : AppCache.peek();
+                if (all == null) return;
+                List<String[]> cur = portataFrom(c, all);
+                List<String[]> out = new ArrayList<String[]>();
+                for (String pkg : after) for (String[] r : cur) if (r[0].equals(pkg)) { out.add(r); break; }
+                for (String[] r : cur) if (!after.contains(r[0])) out.add(r); // le app non mostrate restano in fondo
+                savePortata(c, out);
+            }
+        }, new Runnable() { public void run() { render(); } });
     }
 
     private View tileView(final Tile t, int cell) {

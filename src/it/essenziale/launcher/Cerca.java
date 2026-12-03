@@ -506,6 +506,21 @@ public final class Cerca {
      * 0.28.1: la riga APP a campo vuoto: solo le app «A portata» (le preferite scelte), nel loro ordine, senza doppioni e
      * solo se installate ({@code installed}). Le app aperte dalla ricerca non c'entrano: restano nelle ultime ricerche.
      */
+    /** 0.31: riordino. Dove cade un elemento trascinato nella riga (x dall'inizio della riga, celle larghe {@code cell}). */
+    public static int dropIndex(float x, int cell, int count) {
+        if (count <= 0 || cell <= 0) return 0;
+        int i = (int) Math.floor(x / cell);
+        return Math.max(0, Math.min(count - 1, i));
+    }
+
+    /** 0.31: l'elenco con l'elemento in {@code from} spostato in {@code to}; gli altri scorrono. */
+    public static List<String> move(List<String> list, int from, int to) {
+        List<String> out = new ArrayList<String>(list);
+        if (from < 0 || from >= out.size() || to < 0 || to >= out.size()) return out;
+        out.add(to, out.remove(from));
+        return out;
+    }
+
     public static List<String> appRow(List<String> portata, java.util.Collection<String> installed) {
         List<String> out = new ArrayList<String>();
         for (String p : portata) if (installed.contains(p) && !out.contains(p)) out.add(p);

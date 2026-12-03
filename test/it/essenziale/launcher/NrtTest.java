@@ -1698,6 +1698,15 @@ public class NrtTest {
         List<String> inst = new ArrayList<String>(java.util.Arrays.asList("gmail", "maps", "ig", "wa"));
         eq("Solo le A portata installate, nel loro ordine, senza doppioni", Cerca.appRow(por, inst).toString(), "[maps, gmail]");
         eq("Le app aperte (ig, wa) non entrano nella riga", Cerca.appRow(new ArrayList<String>(), inst).size(), 0);
+        // 0.31: riordino in Ricerca
+        List<String> ord = new ArrayList<String>(java.util.Arrays.asList("maps", "widilo", "gmail", "wallet"));
+        eq("Riordino: Gmail trascinata al primo posto", Cerca.move(ord, 2, 0).toString(), "[gmail, maps, widilo, wallet]");
+        eq("Riordino: verso destra gli altri scorrono", Cerca.move(ord, 0, 2).toString(), "[widilo, gmail, maps, wallet]");
+        eq("Riordino: fuori dai limiti non cambia niente", Cerca.move(ord, 0, 9).toString(), ord.toString());
+        eq("Riordino: l'elenco di partenza non cambia", ord.get(0), "maps");
+        eq("Posto: dentro la seconda cella", Cerca.dropIndex(70f, 60, 4), 1);
+        eq("Posto: oltre l'ultima resta prima di «Modifica»", Cerca.dropIndex(900f, 60, 4), 3);
+        eq("Posto: prima dell'inizio è il primo", Cerca.dropIndex(-20f, 60, 4), 0);
         List<String> qs = new ArrayList<String>();
         qs = Cerca.pushQuery(qs, "insta", "a:ig", 10L);
         eq("Un'app aperta scrivendo entra nelle ultime ricerche", Cerca.suggest(qs, "ins", 3).get(0)[1], "a:ig");
