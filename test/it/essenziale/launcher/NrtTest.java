@@ -1698,6 +1698,37 @@ public class NrtTest {
         List<String> inst = new ArrayList<String>(java.util.Arrays.asList("gmail", "maps", "ig", "wa"));
         eq("Solo le A portata installate, nel loro ordine, senza doppioni", Cerca.appRow(por, inst).toString(), "[maps, gmail]");
         eq("Le app aperte (ig, wa) non entrano nella riga", Cerca.appRow(new ArrayList<String>(), inst).size(), 0);
+        // 0.32: promemoria
+        {
+            long H = 3600000L, M = 60000L, day = 1000L * 24 * H; // una mezzanotte qualsiasi
+            long start = day + 10 * H; // impegno alle 10
+            eq("Avviso: 30 minuti prima", Avvisi.minutes("30", start, false, day), 30);
+            eq("Avviso: nessuno = -1", Avvisi.minutes(Avvisi.NO, start, false, day), -1);
+            eq("Avviso: il giorno prima alle 18, impegno alle 10 = 16 ore", Avvisi.minutes(Avvisi.G18, start, false, day), 16 * 60);
+            eq("Avviso: tutto il giorno, il giorno prima alle 18 = 360", Avvisi.minutes(Avvisi.G18, day, true, day), 360);
+            eq("Avviso: dal calendario 960 minuti alle 10 è «il giorno prima»", Avvisi.codeFor(960, start, false, day), Avvisi.G18);
+            eq("Avviso: dal calendario 10 minuti", Avvisi.codeFor(10, start, false, day), "10");
+            eq("Avviso: 15 minuti non è una scelta, resta com'è", Avvisi.codeFor(15, start, false, day), null);
+            eq("Avviso: tutto il giorno, 30 minuti diventa il giorno prima", Avvisi.fit("30", true), Avvisi.G18);
+            eq("Avviso: tutto il giorno, nessuno resta nessuno", Avvisi.fit(Avvisi.NO, true), Avvisi.NO);
+            eq("Avviso: tutto il giorno ha due scelte", Avvisi.codes(true).length, 2);
+            eq("Avviso: riga «30 min prima»", Avvisi.shortLabel("30"), "30 min prima");
+            eq("Avviso: alle 9:30 per un impegno alle 10", Avvisi.at(start, 30), start - 30 * M);
+            check("Avviso: arriva se è appena passato", Avvisi.due(start - 30 * M, start, start - 25 * M), "");
+            check("Avviso: non arriva se è passato da troppo", !Avvisi.due(start - 60 * M, start, start - 30 * M), "");
+            check("Avviso: non arriva prima del tempo", !Avvisi.due(start - 30 * M, start, start - 40 * M), "");
+            eq("Avviso: «tra 30 minuti»", Avvisi.relative(start, start - 30 * M, day), "tra 30 minuti");
+            eq("Avviso: «adesso»", Avvisi.relative(start, start, day), "adesso");
+            eq("Avviso: «tra un'ora»", Avvisi.relative(start, start - 60 * M, day), "tra un'ora");
+            eq("Avviso: «domani»", Avvisi.relative(day + day + 10 * H, day + 18 * H, day), "domani");
+            eq("Giornata: mezz'ora dopo la sveglia delle 6:50", Avvisi.digestAt(day, day + 6 * H + 50 * M), day + 7 * H + 20 * M);
+            eq("Giornata: senza sveglia alle 8", Avvisi.digestAt(day, 0), day + 8 * H);
+            eq("Giornata: sveglia di pomeriggio non conta", Avvisi.digestAt(day, day + 15 * H), day + 8 * H);
+            check("Giornata: dopo mezzogiorno non parte più", !Avvisi.digestStillUseful(day + 13 * H, day), "");
+            eq("Giornata: il titolo", Avvisi.digestTitle(2, 2, 5), "Oggi: 2 impegni, 2 task urgenti");
+            eq("Giornata: un impegno e tre task", Avvisi.digestTitle(1, 0, 3), "Oggi: 1 impegno, 3 task");
+            eq("Giornata: niente in programma = nessun avviso", Avvisi.digestTitle(0, 0, 0), null);
+        }
         // 0.31: riordino in Ricerca
         List<String> ord = new ArrayList<String>(java.util.Arrays.asList("maps", "widilo", "gmail", "wallet"));
         eq("Riordino: Gmail trascinata al primo posto", Cerca.move(ord, 2, 0).toString(), "[gmail, maps, widilo, wallet]");
