@@ -838,6 +838,7 @@ public final class U {
         public long instBegin, instEnd;
         public String rrule, calName;
         public int access;
+        public boolean hasAlarm; // 0.32: ha già un avviso nel calendario
         public boolean repeats() { return rrule != null && rrule.length() > 0; }
         public boolean editable() { return access >= CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR; }
     }
@@ -1154,7 +1155,7 @@ public final class U {
         String[] proj = {CalendarContract.Instances.BEGIN, CalendarContract.Instances.ALL_DAY, CalendarContract.Instances.TITLE,
                 CalendarContract.Instances.END, CalendarContract.Instances.EVENT_ID, CalendarContract.Instances.CALENDAR_ID,
                 CalendarContract.Instances.RRULE, CalendarContract.Instances.CALENDAR_DISPLAY_NAME,
-                CalendarContract.Instances.CALENDAR_ACCESS_LEVEL, CalendarContract.Instances.STATUS};
+                CalendarContract.Instances.CALENDAR_ACCESS_LEVEL, CalendarContract.Instances.STATUS, CalendarContract.Instances.HAS_ALARM};
         Cursor cur = null;
         try {
             cur = c.getContentResolver().query(b.build(), proj, calendarFilter(c, CalendarContract.Instances.CALENDAR_ID,
@@ -1173,6 +1174,7 @@ public final class U {
                 e.rrule = cur.getString(6);
                 e.calName = cur.getString(7);
                 e.access = cur.getInt(8);
+                e.hasAlarm = !cur.isNull(10) && cur.getInt(10) == 1; // 0.32
                 if (TextUtils.isEmpty(e.title)) e.title = "(senza titolo)";
                 if (e.allDay) {
                     // Gli eventi "tutto il giorno" sono in UTC: riportali alla mezzanotte locale
@@ -1412,6 +1414,43 @@ public final class U {
             return u == null ? -1 : android.content.ContentUris.parseId(u);
         } catch (Exception e) {
             return -1;
+        }
+    }
+
+    /**
+     * 0.32: l'avviso di un impegno, come lo scrive −minus: i minuti dell'unico avviso, -1 se non ce n'è,
+     * -2 se ce n'è più d'uno o di un altro tipo (allora −minus lo lascia com'è).
+     */
+    public static int reminderMinutes(Context c, long eventId) {
+        Cursor cur = null;
+        try {
+            cur = CalendarContract.Reminders.query(c.getContentResolver(), eventId,
+                    new String[]{CalendarContract.Reminders.MINUTES, CalendarContract.Reminders.METHOD});
+            if (cur == null || cur.getCount() == 0) return -1;
+            if (cur.getCount() > 1 || !cur.moveToFirst()) return -2;
+            int m = cur.getInt(1);
+            if (m != CalendarContract.Reminders.METHOD_ALERT && m != CalendarContract.Reminders.METHOD_DEFAULT) return -2;
+            return Math.max(0, cur.getInt(0));
+        } catch (Exception e) {
+            return -2;
+        } finally {
+            if (cur != null) cur.close();
+        }
+    }
+
+    /** 0.32: sostituisce gli avvisi dell'impegno con uno solo, {@code minutes} prima; -1 = nessuno. */
+    public static boolean setReminder(Context c, long eventId, int minutes) {
+        try {
+            c.getContentResolver().delete(CalendarContract.Reminders.CONTENT_URI,
+                    CalendarContract.Reminders.EVENT_ID + "=?", new String[]{String.valueOf(eventId)});
+            if (minutes < 0) return true;
+            android.content.ContentValues v = new android.content.ContentValues();
+            v.put(CalendarContract.Reminders.EVENT_ID, eventId);
+            v.put(CalendarContract.Reminders.MINUTES, minutes);
+            v.put(CalendarContract.Reminders.METHOD, CalendarContract.Reminders.METHOD_ALERT);
+            return c.getContentResolver().insert(CalendarContract.Reminders.CONTENT_URI, v) != null;
+        } catch (Exception e) {
+            return false;
         }
     }
 
