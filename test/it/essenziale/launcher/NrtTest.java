@@ -387,6 +387,10 @@ public class NrtTest {
         eq("Scopo: di giorno il livello è quello scelto", Scopo.level(Scopo.PAUSE, false, false, true), Scopo.PAUSE);
         eq("Scopo: di notte la pausa diventa pausa e scopo", Scopo.level(Scopo.PAUSE, false, true, true), Scopo.SCOPE);
         eq("Scopo: di notte le app senza pausa restano libere", Scopo.level(Scopo.NONE, false, true, true), Scopo.NONE);
+        eq("Scopo 0.31: senza pausa niente domanda, anche se era nello scopo", Scopo.dayLevel(false, true), Scopo.NONE);
+        eq("Scopo 0.31: in pausa e nello scopo", Scopo.dayLevel(true, true), Scopo.SCOPE);
+        eq("Scopo 0.31: in pausa e basta", Scopo.dayLevel(true, false), Scopo.PAUSE);
+        eq("Scopo 0.31: libera", Scopo.dayLevel(false, false), Scopo.NONE);
         eq("Scopo: le app scelte solo per la notte hanno lo scopo di notte", Scopo.level(Scopo.NONE, true, true, true), Scopo.SCOPE);
         eq("Scopo: e di giorno restano libere", Scopo.level(Scopo.NONE, true, false, true), Scopo.NONE);
         eq("Scopo: notte senza «pausa e scopo» non cambia nulla", Scopo.level(Scopo.PAUSE, false, true, false), Scopo.PAUSE);
