@@ -43,6 +43,7 @@ public final class Convs {
     public static synchronized void seen(Context c, String code, String name, boolean group, long time) {
         if (code == null || name == null || Rules.groupName(name).length() < 2) return;
         save(c, Rules.touch(load(c), code, name, group, time, false));
+        Frequenti.person(c, Rules.groupName(name), Uso.MESSAGE); // 0.31: chi ti scrive spesso sale in Ricerca
     }
 
     /** Le hai scritto (da Essenziale, dalla notifica o a voce): resta aperta per 12 ore. */

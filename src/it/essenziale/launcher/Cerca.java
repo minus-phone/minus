@@ -238,12 +238,18 @@ public final class Cerca {
         public boolean needsHit;
         /** Un'azione che può essere Migliore (solo «Chiama» con un numero scritto). */
         public boolean canBest;
+        /** 0.31: quanto lo usi (punti di {@link Uso}); conta prima della corrispondenza. */
+        public double use;
+        /** 0.31: un'app inibita: l'uso non la fa salire, sta dopo le altre. */
+        public boolean sink;
 
         public Cand(String key, int kind, String label, int score) { this.key = key; this.kind = kind; this.label = label; this.score = score; }
         public Cand recent(long r) { this.recency = r; return this; }
         public Cand order(int o) { this.order = o; return this; }
         public Cand needsHit() { this.needsHit = true; return this; }
         public Cand canBest() { this.canBest = true; return this; }
+        public Cand use(double u) { this.use = u; return this; }
+        public Cand sink() { this.sink = true; this.use = 0; return this; }
     }
 
     /** Chi viene prima: punteggio più alto; a pari punteggio persone, app, impegni, impostazioni; poi il più recente, l'ordine di partenza, l'alfabeto senza accenti. */
@@ -465,6 +471,27 @@ public final class Cerca {
     }
 
     /**
+     * 0.31: l'ordine di App e Contatti e gruppi mentre scrivi: prima ciò che usi di più (le app inibite mai, e dopo le
+     * altre); a parità di uso chi corrisponde meglio a ciò che hai scritto, poi l'ultima scelta, poi l'alfabeto.
+     */
+    public static List<Cand> byUse(List<Cand> in, final java.util.Map<String, Long> chosen) {
+        List<Cand> out = new ArrayList<Cand>(in);
+        java.util.Collections.sort(out, new java.util.Comparator<Cand>() {
+            public int compare(Cand a, Cand b) {
+                if (a.sink != b.sink) return a.sink ? 1 : -1;
+                if (Math.abs(a.use - b.use) > 1e-6) return a.use > b.use ? -1 : 1;
+                if (a.score != b.score) return a.score > b.score ? -1 : 1;
+                Long ta = chosen.get(a.key), tb = chosen.get(b.key);
+                if (ta != null && tb != null && !ta.equals(tb)) return ta > tb ? -1 : 1;
+                if ((ta != null) != (tb != null)) return ta != null ? -1 : 1;
+                int c = norm(a.label).compareTo(norm(b.label));
+                return c != 0 ? c : a.key.compareTo(b.key);
+            }
+        });
+        return out;
+    }
+
+    /**
      * Come {@link #plan} ma per la ricerca compatta: App e Contatti e gruppi nell'ordine di {@link #chosenFirst}, gli altri
      * gruppi come prima ({@link #compare}); limiti di {@link #LIMITI_ELENCO}; nessuna riga «Migliore» a parte: {@code first}
      * è ciò che apre Invio («Chiama» con un numero, altrimenti il primo che si vede: app, contatti, impegni, impostazioni).
@@ -483,7 +510,7 @@ public final class Cerca {
         for (int k = 0; k < 6; k++) by.add(new ArrayList<Cand>());
         for (Cand c : pool) if (c.kind >= 0 && c.kind < 6) by.get(c.kind).add(c);
         for (int k = 0; k < 6; k++) {
-            List<Cand> all = (k == PERSONA || k == APP) ? chosenFirst(by.get(k), chosen) : by.get(k);
+            List<Cand> all = (k == PERSONA || k == APP) ? byUse(by.get(k), chosen) : by.get(k);
             int lim = k == CHIEDI ? (any ? LIMITI[CHIEDI] : LIMITE_CHIEDI_VUOTO) : LIMITI_ELENCO[k];
             int take = Math.min(lim, all.size());
             p.groups.add(new ArrayList<Cand>(all.subList(0, take)));

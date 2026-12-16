@@ -391,6 +391,45 @@ public class NrtTest {
         eq("Scopo 0.31: in pausa e nello scopo", Scopo.dayLevel(true, true), Scopo.SCOPE);
         eq("Scopo 0.31: in pausa e basta", Scopo.dayLevel(true, false), Scopo.PAUSE);
         eq("Scopo 0.31: libera", Scopo.dayLevel(false, false), Scopo.NONE);
+        // 0.31: ordine per uso
+        {
+            long d0 = 1000000000000L, two = Uso.HALF_MS;
+            eq("Uso: due settimane dimezzano", Math.round(Uso.decay(4, d0, d0 + two) * 100), 200L);
+            java.util.List<String> u = Uso.bump(new java.util.ArrayList<String>(), "p:filippo ferro", Uso.OPEN, d0);
+            u = Uso.bump(u, "p:filippo ferro", Uso.OPEN, d0);
+            u = Uso.bump(u, "p:fabio fiore", Uso.MESSAGE, d0);
+            java.util.Map<String, Double> sc = Uso.scores(u, d0);
+            eq("Uso: due aperture, due punti", Math.round(sc.get("p:filippo ferro") * 10), 20L);
+            eq("Uso: un messaggio pesa meno", Math.round(sc.get("p:fabio fiore") * 10), 3L);
+            eq("Uso: righe illeggibili ignorate", Uso.scores(java.util.Arrays.asList("x", "a | b | c"), d0).size(), 0);
+            java.util.List<String> many = new java.util.ArrayList<String>();
+            for (int i = 0; i < Uso.MAX + 5; i++) many = Uso.bump(many, "a:p" + i, 1 + i, d0);
+            eq("Uso: al massimo MAX righe", many.size(), Uso.MAX);
+            check("Uso: esce chi vale meno", !Uso.scores(many, d0).containsKey("a:p0"), "");
+            eq("Uso: un'ora d'uso circa tre punti", Math.round(Uso.minutesPoints(60)), 3L);
+            eq("Uso: nessun uso, zero", Uso.minutesPoints(0), 0.0);
+            eq("Uso: chiave persona normalizzata", Uso.personKey(" Filippò Ferro"), "p:filippo ferro");
+            java.util.List<String> la = Uso.setLastApp(new java.util.ArrayList<String>(), "Filippo Ferro", "TG");
+            la = Uso.setLastApp(la, "filippo ferro", "WA");
+            eq("Uso: l'ultima app sostituisce la precedente", la.size(), 1);
+            eq("Uso: ultima app", Uso.lastApp(la, "Filippo Ferro"), "WA");
+            eq("Uso: ordine fisso delle app", Uso.fixedOrder(java.util.Arrays.asList("SMS", "TEL", "TG", "WA")).toString(), "[WA, TG, TEL, SMS]");
+            eq("Uso: preferito con l'ultima app", Uso.openWith(java.util.Arrays.asList("WA", "TG"), "TG"), "TG");
+            eq("Uso: ultima app non più disponibile", Uso.openWith(java.util.Arrays.asList("TEL", "WA"), "TG"), "WA");
+            eq("Uso: nessuna app", Uso.openWith(new java.util.ArrayList<String>(), null), null);
+            // ordine dei risultati
+            java.util.List<Cerca.Cand> cs = new java.util.ArrayList<Cerca.Cand>();
+            cs.add(new Cerca.Cand("p:fabio fiore", Cerca.PERSONA, "Fabio Fiore", 20));
+            cs.add(new Cerca.Cand("p:filippa bianchi", Cerca.PERSONA, "Filippa Bianchi", 30));
+            cs.add(new Cerca.Cand("p:filippo ferro", Cerca.PERSONA, "Filippo Ferro", 30).use(5));
+            java.util.List<Cerca.Cand> o = Cerca.byUse(cs, new java.util.HashMap<String, Long>());
+            eq("Ordine: prima chi senti di più", o.get(0).label, "Filippo Ferro");
+            eq("Ordine: poi chi inizia con le lettere scritte", o.get(1).label, "Filippa Bianchi");
+            java.util.List<Cerca.Cand> ap = new java.util.ArrayList<Cerca.Cand>();
+            ap.add(new Cerca.Cand("a:ig", Cerca.APP, "Instagram", 30).use(50).sink());
+            ap.add(new Cerca.Cand("a:in", Cerca.APP, "Inps", 30));
+            eq("Ordine: un'app inibita non sale per l'uso", Cerca.byUse(ap, new java.util.HashMap<String, Long>()).get(0).label, "Inps");
+        }
         eq("Scopo: le app scelte solo per la notte hanno lo scopo di notte", Scopo.level(Scopo.NONE, true, true, true), Scopo.SCOPE);
         eq("Scopo: e di giorno restano libere", Scopo.level(Scopo.NONE, true, false, true), Scopo.NONE);
         eq("Scopo: notte senza «pausa e scopo» non cambia nulla", Scopo.level(Scopo.PAUSE, false, true, false), Scopo.PAUSE);
