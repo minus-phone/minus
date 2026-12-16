@@ -45,6 +45,15 @@ public final class Scopo {
         return dayLevel;
     }
 
+    /**
+     * 0.31: il livello di giorno. «Pausa e scopo» vale solo per un'app che è ancora in pausa: tolta la pausa
+     * (da qualunque schermata), l'app si apre libera anche se nell'elenco dello scopo era rimasta.
+     */
+    public static int dayLevel(boolean paused, boolean inScopeList) {
+        if (!paused) return NONE;
+        return inScopeList ? SCOPE : PAUSE;
+    }
+
     /** 0.25: il livello delle proposte accettate in automatico (primo avvio): la sola pausa. Lo scopo è una scelta (chip). */
     public static int proposalLevel() { return PAUSE; }
 
