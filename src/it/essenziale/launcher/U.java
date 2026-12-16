@@ -657,6 +657,7 @@ public final class U {
     /** Apre un'app scelta in Essenziale: con la pausa, se attiva per quell'app. */
     public static boolean open(Context c, AppInfo a) {
         if (a == null) return false;
+        Frequenti.app(c, a.pkg); // 0.31: conta per l'ordine in Ricerca
         if (Scope.activeFor(c, a.pkg)) return launch(c, a); // scopo in corso: niente nuova pausa
         if (Scope.level(c, a.pkg) != Scopo.NONE) { // 0.10: anche le app solo di notte
             Intent i = new Intent(c, FrictionActivity.class);
