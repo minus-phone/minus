@@ -760,6 +760,8 @@ public class SearchActivity extends BaseActivity {
         int inset = U.dp(this, (Tokens.TOUCH_MIN - 40) / 2);
         if (v.getBackground() != null) v.setBackground(new android.graphics.drawable.InsetDrawable(v.getBackground(), 0, inset, 0, inset));
         if (v.getForeground() != null) v.setForeground(new android.graphics.drawable.InsetDrawable(v.getForeground(), 0, inset, 0, inset));
+        // setBackground prende i margini interni dello sfondo (0 ai lati): il testo toccava il bordo. Si rimettono dopo.
+        v.setPadding(U.dp(this, 16), 0, U.dp(this, 16), 0);
         v.setClickable(true);
         v.setFocusable(true);
         return v;
