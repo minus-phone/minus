@@ -547,6 +547,7 @@ public class FilterService extends NotificationListenerService implements Store.
                 int cats = NotificationManager.Policy.PRIORITY_CATEGORY_CALLS
                         | NotificationManager.Policy.PRIORITY_CATEGORY_MESSAGES
                         | NotificationManager.Policy.PRIORITY_CATEGORY_REPEAT_CALLERS
+                        | NotificationManager.Policy.PRIORITY_CATEGORY_EVENTS // 0.32: gli avvisi degli impegni passano anche in sera
                         | 32 /* ALARMS */ | 64 /* MEDIA */;
                 // 0.28: le notifiche che non passano non accendono lo schermo né compaiono in anteprima.
                 // Valori numerici e reflection: si compila contro API 23. Da API 28: FULL_SCREEN_INTENT 4, LIGHTS 8, PEEK 16,

@@ -115,9 +115,78 @@ public class CalendarsActivity extends PageActivity {
             long mine = U.minusCalendar(this, false);
             defaultRow("Nessuno: restano in −minus", "Su questo telefono, senza andare in Google Calendar", cur >= 0 && cur == mine, -2);
         }
+        // 0.32: promemoria
+        list.addView(U.label(this, "Promemoria"));
+        final String code = Promemoria.defaultCode(this);
+        LinearLayout ar = U.row(this);
+        ar.setMinimumHeight(U.dp(this, 56));
+        PressB.row(ar);
+        LinearLayout atx = U.col(this);
+        atx.addView(U.text(this, "Avviso per i nuovi impegni", 15, U.INK, false));
+        atx.addView(U.text(this, Avvisi.label(code) + " · lo cambi anche impegno per impegno", 13, U.MUTED, false));
+        ar.addView(atx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        ar.addView(M.chevron(this));
+        ar.setContentDescription("Avviso per i nuovi impegni: " + Avvisi.label(code));
+        ar.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { pickDefault(code); } });
+        list.addView(ar, U.full());
+        list.addView(U.divider(this));
+        toggleRow("Anche gli impegni senza avviso", Avvisi.NO.equals(code) ? "Con «Nessuno» qui sopra non avvisa"
+                : "Quelli presi da altri calendari: ti avvisa −minus, " + Avvisi.label(code).toLowerCase(java.util.Locale.ITALY),
+                Promemoria.K_SENZA, Promemoria.senza(this));
+        toggleRow("La tua giornata, al mattino", "Un solo avviso con impegni e task di oggi, mezz'ora dopo la sveglia (senza sveglia alle 8)",
+                Promemoria.K_GIORNATA, Promemoria.giornata(this));
+        TextView pn = U.text(this, "Gli avvisi degli impegni stanno nel calendario: arrivano anche se −minus è chiuso, e li vedi sugli altri dispositivi. In sera passano.", 13, U.MUTED, false);
+        pn.setPadding(0, U.dp(this, 10), 0, 0);
+        list.addView(pn);
+
         TextView n = U.text(this, "Il calendario iCloud condiviso col partner arriva tramite l'account Google o con un'app di sincronizzazione.", 13, U.MUTED, false);
         n.setPadding(0, U.dp(this, 10), 0, U.dp(this, 20));
         list.addView(n);
+    }
+
+    /** 0.32: l'anticipo di base per i nuovi impegni (e per quelli senza avviso). */
+    private void pickDefault(String cur) {
+        final String[] codes = Avvisi.codes(false);
+        String[] names = new String[codes.length];
+        int sel = -1;
+        for (int i = 0; i < codes.length; i++) { names[i] = Avvisi.label(codes[i]); if (codes[i].equals(cur)) sel = i; }
+        U.dlg(this).setTitle("Avviso per i nuovi impegni")
+                .setSingleChoiceItems(names, sel, new android.content.DialogInterface.OnClickListener() {
+                    public void onClick(android.content.DialogInterface d, final int w) {
+                        d.dismiss();
+                        Changes.track(CalendarsActivity.this, "Avviso per i nuovi impegni: " + Avvisi.label(codes[w]).toLowerCase(java.util.Locale.ITALY),
+                                new String[]{Promemoria.K_DEF}, new Runnable() { public void run() {
+                                    U.prefs(CalendarsActivity.this).edit().putString(Promemoria.K_DEF, codes[w]).apply();
+                                } }, new Runnable() { public void run() { Promemoria.schedule(CalendarsActivity.this); render(); } });
+                    }
+                })
+                .setNegativeButton("Annulla", null)
+                .show();
+    }
+
+    /** 0.32: una riga con titolo, sottotitolo e interruttore (il pallino scorre). */
+    private void toggleRow(final String title, String sub, final String key, final boolean on) {
+        LinearLayout r = U.row(this);
+        r.setMinimumHeight(U.dp(this, 72));
+        PressB.row(r);
+        LinearLayout tx = U.col(this);
+        tx.addView(U.text(this, title, 15, U.INK, on));
+        tx.addView(U.text(this, sub, 13, U.MUTED, false));
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        tlp.rightMargin = U.dp(this, 12);
+        r.addView(tx, tlp);
+        r.addView(U.toggle(this, on, "prom:" + key), new LinearLayout.LayoutParams(U.dp(this, 52), U.dp(this, 32)));
+        r.setContentDescription(title + (on ? ", acceso" : ", spento"));
+        r.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                Motion.scatto(v);
+                Changes.track(CalendarsActivity.this, title + (on ? ": spento" : ": acceso"), new String[]{key}, new Runnable() { public void run() {
+                    U.prefs(CalendarsActivity.this).edit().putBoolean(key, !on).apply();
+                } }, new Runnable() { public void run() { Promemoria.schedule(CalendarsActivity.this); render(); } });
+            }
+        });
+        list.addView(r, U.full());
+        list.addView(U.divider(this));
     }
 
     /** Una riga a scelta singola; id -2 = il calendario di −minus, creato se manca. */

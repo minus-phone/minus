@@ -48,7 +48,9 @@ public class AddActivity extends PageActivity {
     private long instBegin, instEnd;
 
     private EditText title, note;
-    private TextView tabEvent, tabTask, whenLabel, fromBtn, toBtn, calBtn, repeatBtn;
+    private TextView tabEvent, tabTask, whenLabel, fromBtn, toBtn, calBtn, repeatBtn, avvisoBtn;
+    private String avviso = Promemoria.DEFAULT_CODE; // 0.32: il codice dell'avviso (Avvisi); null = come nel calendario
+    private boolean avvisoTouched;
     private LinearLayout allDayWrap, urgentWrap;
     private boolean urgent;
     private Tasks.Task editTask;
@@ -88,6 +90,7 @@ public class AddActivity extends PageActivity {
             taskApp = editTask.app;
             appChosen = true;
         }
+        avviso = Promemoria.defaultCode(this); // 0.32: l'anticipo scelto in Impostazioni
         long eventId = in.getLongExtra("event_id", -1);
         if (eventId >= 0) {
             orig = U.loadEvent(this, eventId);
@@ -108,6 +111,8 @@ public class AddActivity extends PageActivity {
             }
             calId = orig.calId;
             calName = orig.calName;
+            int rm = U.reminderMinutes(this, orig.id); // 0.32: l'avviso che ha già
+            avviso = rm == -2 ? null : Avvisi.codeFor(rm, instStartLocal(), allDay, day);
             rec = Rec.parse(orig.rrule, instBegin);
         } else {
             if (in.hasExtra("day")) day = in.getLongExtra("day", day);
@@ -203,6 +208,10 @@ public class AddActivity extends PageActivity {
         repeatBtn = field();
         eventOnly.addView(compact("Ripeti", repeatBtn), U.full());
 
+        // 0.32: l'avviso, scritto nel calendario (arriva anche a −minus chiuso e sugli altri dispositivi)
+        avvisoBtn = field();
+        eventOnly.addView(compact("Avviso", avvisoBtn), U.full());
+
         calBlock = U.col(this);
         calBtn = field();
         calBlock.addView(compact("Calendario", calBtn), U.full());
@@ -262,6 +271,7 @@ public class AddActivity extends PageActivity {
         toBtn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { pickTime(false); } });
         calBtn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { pickCalendar(); } });
         repeatBtn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { pickRepeat(); } });
+        avvisoBtn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { pickAvviso(); } });
 
         if (editing()) {
             // Inviti, promemoria, fusi orari, colori: restano all'app di calendario.
@@ -435,6 +445,38 @@ public class AddActivity extends PageActivity {
         calNote.setText(info == null ? "" : info.google() && info.sync ? U.calType(this, info) : U.calNote(info));
         calNote.setVisibility(info == null ? View.GONE : View.VISIBLE);
         repeatBtn.setText(rec.shortLabel(startMillis()));
+        avvisoBtn.setText(Avvisi.shortLabel(avvisoCode()));
+        avvisoBtn.setContentDescription("Avviso: " + Avvisi.label(avvisoCode()) + ". Cambia");
+    }
+
+    /** 0.32: l'avviso da mostrare e da scrivere, adattato a «tutto il giorno»; null = lascia quello del calendario. */
+    private String avvisoCode() { return avviso == null ? null : Avvisi.fit(avviso, allDay); }
+
+    private int avvisoMinutes() { return Avvisi.minutes(avvisoCode(), startMillis(), allDay, allDay ? day : dayStart(startMillis())); }
+
+    /** Dopo il salvataggio: scrive l'avviso se è nuovo o se l'hai cambiato. */
+    private void writeAvviso(long eventId, boolean isNew) {
+        if (eventId < 0 || avvisoCode() == null || (!isNew && !avvisoTouched)) return;
+        U.setReminder(this, eventId, avvisoMinutes());
+        Promemoria.schedule(this);
+    }
+
+    private void pickAvviso() {
+        final String[] codes = Avvisi.codes(allDay);
+        String[] names = new String[codes.length];
+        int sel = -1;
+        for (int i = 0; i < codes.length; i++) { names[i] = Avvisi.label(codes[i]); if (codes[i].equals(avvisoCode())) sel = i; }
+        U.dlg(this).setTitle("Avviso")
+                .setSingleChoiceItems(names, sel, new DialogInterface.OnClickListener() {
+                    public void onClick(DialogInterface d, int w) {
+                        d.dismiss();
+                        avviso = codes[w];
+                        avvisoTouched = true;
+                        render();
+                    }
+                })
+                .setNegativeButton("Annulla", null)
+                .show();
     }
 
     private void chip(String label, boolean on, final long value) {
@@ -773,7 +815,9 @@ public class AddActivity extends PageActivity {
         if (!editing()) {
             if (calId < 0) { pickCalendar(); return; }
             long s = startMillis();
-            if (U.insertEvent(this, calId, t, s, endMillis(), allDay, rec.toRule(s), desc) >= 0) {
+            long nid = U.insertEvent(this, calId, t, s, endMillis(), allDay, rec.toRule(s), desc);
+            if (nid >= 0) {
+                writeAvviso(nid, true);
                 U.toast(this, "Impegno aggiunto in " + calName);
                 finish();
             } else U.toast(this, "Impossibile salvare l'impegno");
@@ -783,12 +827,15 @@ public class AddActivity extends PageActivity {
             long s = startMillis();
             if (calId != orig.calId && calId >= 0) {
                 // Android non sposta un impegno tra calendari: lo ricreo nel nuovo e tolgo il vecchio
-                boolean ok = U.insertEvent(this, calId, t, s, endMillis(), allDay, rec.toRule(s), desc) >= 0;
-                if (ok) U.deleteEvent(this, orig.id);
+                long nid = U.insertEvent(this, calId, t, s, endMillis(), allDay, rec.toRule(s), desc);
+                boolean ok = nid >= 0;
+                if (ok) { writeAvviso(nid, true); U.deleteEvent(this, orig.id); }
                 done(ok, "Spostato in " + calName);
                 return;
             }
-            done(U.updateEvent(this, orig.id, t, s, endMillis(), allDay, rec.toRule(s), desc), "Modifiche salvate");
+            boolean ok = U.updateEvent(this, orig.id, t, s, endMillis(), allDay, rec.toRule(s), desc);
+            if (ok) writeAvviso(orig.id, false);
+            done(ok, "Modifiche salvate");
             return;
         }
         askScope("Salva", new Scope() {
@@ -807,8 +854,10 @@ public class AddActivity extends PageActivity {
         if (r.freq == Rec.WEEKLY && Integer.bitCount(r.days) == 1 && r.days == (1 << Rec.dow(instStartLocal())))
             r.days = 1 << Rec.dow(s);
         if (scope == SCOPE_NEXT && !isFirstInstance()) {
+            long nid = -1;
             boolean ok = U.endSeriesBefore(this, orig.id, orig.rrule, instBegin)
-                    && U.insertEvent(this, orig.calId, t, s, e, allDay, r.toRule(s), desc) >= 0;
+                    && (nid = U.insertEvent(this, orig.calId, t, s, e, allDay, r.toRule(s), desc)) >= 0;
+            if (ok) writeAvviso(nid, true);
             done(ok, "Modificati questo e i successivi");
             return;
         }
@@ -817,7 +866,9 @@ public class AddActivity extends PageActivity {
         long masterLocal = (orig.allDay ? localDayOfUtc(orig.start) : orig.start) + delta;
         if (allDay) masterLocal = dayStart(masterLocal + 12 * 3600000L);
         long dur = e - s;
-        done(U.updateEvent(this, orig.id, t, masterLocal, masterLocal + dur, allDay, r.toRule(masterLocal), desc), "Modificata tutta la serie");
+        boolean ok = U.updateEvent(this, orig.id, t, masterLocal, masterLocal + dur, allDay, r.toRule(masterLocal), desc);
+        if (ok) writeAvviso(orig.id, false);
+        done(ok, "Modificata tutta la serie");
     }
 
     /** Inizio dell'istanza in ora locale (gli impegni "tutto il giorno" sono in UTC). */

@@ -435,6 +435,9 @@ public class MainActivity extends BaseActivity implements Store.Listener {
     @Override
     protected void onResume() {
         super.onResume();
+        // 0.32: promemoria: manda quelli dovuti e prepara il prossimo (fuori dal thread principale: legge il calendario)
+        final android.content.Context app = getApplicationContext();
+        new Thread(new Runnable() { public void run() { Promemoria.schedule(app); } }).start();
         // 0.21: se la sera è cominciata o finita mentre la home non era in vista (schermo spento, un'altra app),
         // la home si ridisegna subito, senza animazione: prima restavano la luna e i colori della sera anche di mattina
         if (Night.evening(this) != evening) { recreate(); return; }
