@@ -387,6 +387,49 @@ public class NrtTest {
         eq("Scopo: di giorno il livello è quello scelto", Scopo.level(Scopo.PAUSE, false, false, true), Scopo.PAUSE);
         eq("Scopo: di notte la pausa diventa pausa e scopo", Scopo.level(Scopo.PAUSE, false, true, true), Scopo.SCOPE);
         eq("Scopo: di notte le app senza pausa restano libere", Scopo.level(Scopo.NONE, false, true, true), Scopo.NONE);
+        eq("Scopo 0.31: senza pausa niente domanda, anche se era nello scopo", Scopo.dayLevel(false, true), Scopo.NONE);
+        eq("Scopo 0.31: in pausa e nello scopo", Scopo.dayLevel(true, true), Scopo.SCOPE);
+        eq("Scopo 0.31: in pausa e basta", Scopo.dayLevel(true, false), Scopo.PAUSE);
+        eq("Scopo 0.31: libera", Scopo.dayLevel(false, false), Scopo.NONE);
+        // 0.31: ordine per uso
+        {
+            long d0 = 1000000000000L, two = Uso.HALF_MS;
+            eq("Uso: due settimane dimezzano", Math.round(Uso.decay(4, d0, d0 + two) * 100), 200L);
+            java.util.List<String> u = Uso.bump(new java.util.ArrayList<String>(), "p:filippo ferro", Uso.OPEN, d0);
+            u = Uso.bump(u, "p:filippo ferro", Uso.OPEN, d0);
+            u = Uso.bump(u, "p:fabio fiore", Uso.MESSAGE, d0);
+            java.util.Map<String, Double> sc = Uso.scores(u, d0);
+            eq("Uso: due aperture, due punti", Math.round(sc.get("p:filippo ferro") * 10), 20L);
+            eq("Uso: un messaggio pesa meno", Math.round(sc.get("p:fabio fiore") * 10), 3L);
+            eq("Uso: righe illeggibili ignorate", Uso.scores(java.util.Arrays.asList("x", "a | b | c"), d0).size(), 0);
+            java.util.List<String> many = new java.util.ArrayList<String>();
+            for (int i = 0; i < Uso.MAX + 5; i++) many = Uso.bump(many, "a:p" + i, 1 + i, d0);
+            eq("Uso: al massimo MAX righe", many.size(), Uso.MAX);
+            check("Uso: esce chi vale meno", !Uso.scores(many, d0).containsKey("a:p0"), "");
+            eq("Uso: un'ora d'uso circa tre punti", Math.round(Uso.minutesPoints(60)), 3L);
+            eq("Uso: nessun uso, zero", Uso.minutesPoints(0), 0.0);
+            eq("Uso: chiave persona normalizzata", Uso.personKey(" Filippò Ferro"), "p:filippo ferro");
+            java.util.List<String> la = Uso.setLastApp(new java.util.ArrayList<String>(), "Filippo Ferro", "TG");
+            la = Uso.setLastApp(la, "filippo ferro", "WA");
+            eq("Uso: l'ultima app sostituisce la precedente", la.size(), 1);
+            eq("Uso: ultima app", Uso.lastApp(la, "Filippo Ferro"), "WA");
+            eq("Uso: ordine fisso delle app", Uso.fixedOrder(java.util.Arrays.asList("SMS", "TEL", "TG", "WA")).toString(), "[WA, TG, TEL, SMS]");
+            eq("Uso: preferito con l'ultima app", Uso.openWith(java.util.Arrays.asList("WA", "TG"), "TG"), "TG");
+            eq("Uso: ultima app non più disponibile", Uso.openWith(java.util.Arrays.asList("TEL", "WA"), "TG"), "WA");
+            eq("Uso: nessuna app", Uso.openWith(new java.util.ArrayList<String>(), null), null);
+            // ordine dei risultati
+            java.util.List<Cerca.Cand> cs = new java.util.ArrayList<Cerca.Cand>();
+            cs.add(new Cerca.Cand("p:fabio fiore", Cerca.PERSONA, "Fabio Fiore", 20));
+            cs.add(new Cerca.Cand("p:filippa bianchi", Cerca.PERSONA, "Filippa Bianchi", 30));
+            cs.add(new Cerca.Cand("p:filippo ferro", Cerca.PERSONA, "Filippo Ferro", 30).use(5));
+            java.util.List<Cerca.Cand> o = Cerca.byUse(cs, new java.util.HashMap<String, Long>());
+            eq("Ordine: prima chi senti di più", o.get(0).label, "Filippo Ferro");
+            eq("Ordine: poi chi inizia con le lettere scritte", o.get(1).label, "Filippa Bianchi");
+            java.util.List<Cerca.Cand> ap = new java.util.ArrayList<Cerca.Cand>();
+            ap.add(new Cerca.Cand("a:ig", Cerca.APP, "Instagram", 30).use(50).sink());
+            ap.add(new Cerca.Cand("a:in", Cerca.APP, "Inps", 30));
+            eq("Ordine: un'app inibita non sale per l'uso", Cerca.byUse(ap, new java.util.HashMap<String, Long>()).get(0).label, "Inps");
+        }
         eq("Scopo: le app scelte solo per la notte hanno lo scopo di notte", Scopo.level(Scopo.NONE, true, true, true), Scopo.SCOPE);
         eq("Scopo: e di giorno restano libere", Scopo.level(Scopo.NONE, true, false, true), Scopo.NONE);
         eq("Scopo: notte senza «pausa e scopo» non cambia nulla", Scopo.level(Scopo.PAUSE, false, true, false), Scopo.PAUSE);
@@ -1698,6 +1741,46 @@ public class NrtTest {
         List<String> inst = new ArrayList<String>(java.util.Arrays.asList("gmail", "maps", "ig", "wa"));
         eq("Solo le A portata installate, nel loro ordine, senza doppioni", Cerca.appRow(por, inst).toString(), "[maps, gmail]");
         eq("Le app aperte (ig, wa) non entrano nella riga", Cerca.appRow(new ArrayList<String>(), inst).size(), 0);
+        // 0.32: promemoria
+        {
+            long H = 3600000L, M = 60000L, day = 1000L * 24 * H; // una mezzanotte qualsiasi
+            long start = day + 10 * H; // impegno alle 10
+            eq("Avviso: 30 minuti prima", Avvisi.minutes("30", start, false, day), 30);
+            eq("Avviso: nessuno = -1", Avvisi.minutes(Avvisi.NO, start, false, day), -1);
+            eq("Avviso: il giorno prima alle 18, impegno alle 10 = 16 ore", Avvisi.minutes(Avvisi.G18, start, false, day), 16 * 60);
+            eq("Avviso: tutto il giorno, il giorno prima alle 18 = 360", Avvisi.minutes(Avvisi.G18, day, true, day), 360);
+            eq("Avviso: dal calendario 960 minuti alle 10 è «il giorno prima»", Avvisi.codeFor(960, start, false, day), Avvisi.G18);
+            eq("Avviso: dal calendario 10 minuti", Avvisi.codeFor(10, start, false, day), "10");
+            eq("Avviso: 15 minuti non è una scelta, resta com'è", Avvisi.codeFor(15, start, false, day), null);
+            eq("Avviso: tutto il giorno, 30 minuti diventa il giorno prima", Avvisi.fit("30", true), Avvisi.G18);
+            eq("Avviso: tutto il giorno, nessuno resta nessuno", Avvisi.fit(Avvisi.NO, true), Avvisi.NO);
+            eq("Avviso: tutto il giorno ha due scelte", Avvisi.codes(true).length, 2);
+            eq("Avviso: riga «30 min prima»", Avvisi.shortLabel("30"), "30 min prima");
+            eq("Avviso: alle 9:30 per un impegno alle 10", Avvisi.at(start, 30), start - 30 * M);
+            check("Avviso: arriva se è appena passato", Avvisi.due(start - 30 * M, start, start - 25 * M), "");
+            check("Avviso: non arriva se è passato da troppo", !Avvisi.due(start - 60 * M, start, start - 30 * M), "");
+            check("Avviso: non arriva prima del tempo", !Avvisi.due(start - 30 * M, start, start - 40 * M), "");
+            eq("Avviso: «tra 30 minuti»", Avvisi.relative(start, start - 30 * M, day), "tra 30 minuti");
+            eq("Avviso: «adesso»", Avvisi.relative(start, start, day), "adesso");
+            eq("Avviso: «tra un'ora»", Avvisi.relative(start, start - 60 * M, day), "tra un'ora");
+            eq("Avviso: «domani»", Avvisi.relative(day + day + 10 * H, day + 18 * H, day), "domani");
+            eq("Giornata: mezz'ora dopo la sveglia delle 6:50", Avvisi.digestAt(day, day + 6 * H + 50 * M), day + 7 * H + 20 * M);
+            eq("Giornata: senza sveglia alle 8", Avvisi.digestAt(day, 0), day + 8 * H);
+            eq("Giornata: sveglia di pomeriggio non conta", Avvisi.digestAt(day, day + 15 * H), day + 8 * H);
+            check("Giornata: dopo mezzogiorno non parte più", !Avvisi.digestStillUseful(day + 13 * H, day), "");
+            eq("Giornata: il titolo", Avvisi.digestTitle(2, 2, 5), "Oggi: 2 impegni, 2 task urgenti");
+            eq("Giornata: un impegno e tre task", Avvisi.digestTitle(1, 0, 3), "Oggi: 1 impegno, 3 task");
+            eq("Giornata: niente in programma = nessun avviso", Avvisi.digestTitle(0, 0, 0), null);
+        }
+        // 0.31: riordino in Ricerca
+        List<String> ord = new ArrayList<String>(java.util.Arrays.asList("maps", "widilo", "gmail", "wallet"));
+        eq("Riordino: Gmail trascinata al primo posto", Cerca.move(ord, 2, 0).toString(), "[gmail, maps, widilo, wallet]");
+        eq("Riordino: verso destra gli altri scorrono", Cerca.move(ord, 0, 2).toString(), "[widilo, gmail, maps, wallet]");
+        eq("Riordino: fuori dai limiti non cambia niente", Cerca.move(ord, 0, 9).toString(), ord.toString());
+        eq("Riordino: l'elenco di partenza non cambia", ord.get(0), "maps");
+        eq("Posto: dentro la seconda cella", Cerca.dropIndex(70f, 60, 4), 1);
+        eq("Posto: oltre l'ultima resta prima di «Modifica»", Cerca.dropIndex(900f, 60, 4), 3);
+        eq("Posto: prima dell'inizio è il primo", Cerca.dropIndex(-20f, 60, 4), 0);
         List<String> qs = new ArrayList<String>();
         qs = Cerca.pushQuery(qs, "insta", "a:ig", 10L);
         eq("Un'app aperta scrivendo entra nelle ultime ricerche", Cerca.suggest(qs, "ins", 3).get(0)[1], "a:ig");

@@ -283,6 +283,7 @@ public class SearchActivity extends BaseActivity {
         // c'è ancora si legge in sottofondo e si disegna appena arriva. Le icone si caricano senza bloccare (iconIo).
         apps = AppCache.peek();
         loadEvents();
+        io.execute(new Runnable() { public void run() { Frequenti.appMinutes(SearchActivity.this); } }); // 0.31: per l'ordine delle app
         if (apps != null) renderNow();
         else io.execute(new Runnable() {
             public void run() {
@@ -412,6 +413,9 @@ public class SearchActivity extends BaseActivity {
         /** 0.26 (Evolutiva 021): un gruppo (badge quadrato con l'icona), le app con cui si apre (codici WA, TG, SMS, TEL) e lo stato «○ fino alle…». */
         boolean isGroup;
         List<String> codes;
+        /** 0.31: le app di una persona come pulsanti sotto il nome (WA, TG, TEL, SMS), l'ultima usata e il numero. */
+        List<String> chips;
+        String chipOn, chipNumber;
         String status;
         Runnable run;
         Runnable statusRun; // 0.28.1 (Evolutiva 028): tocco su «○ fino alle…» o pressione lunga: Preferito / In Per te / In Altro
@@ -420,6 +424,8 @@ public class SearchActivity extends BaseActivity {
     }
 
     /** 0.28 (Evolutiva 027): una tessera delle righe che scorrono di lato: icona o cerchio da 44 dp e l'etichetta sotto. */
+    private TextView lastHead; // 0.31: l'intestazione dell'ultima sezione, per l'avviso durante il riordino
+
     private static final class Tile {
         int kind;
         String label, q, pkg, cls, desc;
@@ -688,6 +694,7 @@ public class SearchActivity extends BaseActivity {
         label.setPadding(U.dp(this, 22), U.dp(this, 18), U.dp(this, 22), U.dp(this, 4));
         U.heading(label);
         results.addView(label, U.full());
+        lastHead = label;
     }
 
     private void addNote(String text) {
@@ -717,84 +724,46 @@ public class SearchActivity extends BaseActivity {
     }
 
     /**
-     * Una riga che scorre di lato: la larghezza di ogni tessera è tale che si vedono 5 elementi interi e il sesto tagliato
-     * a metà, così si capisce che continua (non c'è un numero fisso di elementi).
+     * 0.31: app e preferiti come chip di solo testo, in bianco e nero, che vanno a capo (si vedono tutti). Il chip è
+     * alto 40 dp, il tocco 48. «Modifica» in fondo è un pulsante testo. Niente più icone delle app.
      */
     private void addStrip(List<Tile> tiles) {
-        int pad = U.dp(this, 12);
-        int cell = Math.round((getResources().getDisplayMetrics().widthPixels - pad) / 5.5f);
-        HorizontalScrollView hs = new HorizontalScrollView(this);
-        hs.setHorizontalScrollBarEnabled(false);
-        hs.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        LinearLayout row = U.row(this);
-        row.setPadding(pad, 0, pad, 0);
-        for (Tile t : tiles) row.addView(tileView(t, cell), new LinearLayout.LayoutParams(cell, ViewGroup.LayoutParams.WRAP_CONTENT));
-        hs.addView(row, new HorizontalScrollView.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        results.addView(hs, U.full());
+        ViewGroup flow = new M.Flow(this, U.dp(this, Tokens.SPACE_2));
+        flow.setPadding(U.dp(this, 16), U.dp(this, 2), U.dp(this, 16), U.dp(this, 2));
+        for (final Tile t : tiles) {
+            TextView v;
+            if (t.kind == T_EDIT) {
+                v = M.textButton(this, t.label);
+                v.setTypeface(U.SANS);
+                v.setTextColor(U.MUTED);
+                v.setPaintFlags(v.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
+            } else {
+                v = chipView(t.label, t.first, t.kind == T_GROUP ? 10 : 20);
+            }
+            v.setContentDescription(t.desc != null ? t.desc : t.label);
+            v.setOnClickListener(new View.OnClickListener() { public void onClick(View vw) { if (t.run != null) t.run.run(); } });
+            flow.addView(v, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        results.addView(flow, U.full());
     }
 
-    private View tileView(final Tile t, int cell) {
-        final Context c = this;
-        LinearLayout v = U.col(c);
-        v.setGravity(Gravity.CENTER_HORIZONTAL);
-        v.setPadding(U.dp(c, 2), U.dp(c, 8), U.dp(c, 2), U.dp(c, 6));
-        View icon;
-        if (t.kind == T_APP) {
-            final ImageView iv = new ImageView(c);
-            iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            iv.setOutlineProvider(new ViewOutlineProvider() {
-                @Override public void getOutline(View vw, Outline o) { o.setRoundRect(0, 0, vw.getWidth(), vw.getHeight(), U.dp(c, 12)); }
-            });
-            iv.setClipToOutline(true);
-            iv.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            Drawable d = AppCache.peekIcon(c, t.pkg, t.cls);
-            if (d != null) iv.setImageDrawable(d);
-            else { // senza bloccare: un riquadro grigio, l'icona arriva da sola
-                iv.setBackground(U.box(c, U.CHIP, 0, 12));
-                final String pkg = t.pkg, cls = t.cls;
-                iv.setTag(pkg);
-                iconIo.execute(new Runnable() {
-                    public void run() {
-                        final Drawable ic = AppCache.icon(c, pkg, cls);
-                        if (ic == null) return;
-                        runOnUiThread(new Runnable() { public void run() { if (!isFinishing() && pkg.equals(iv.getTag())) { iv.setImageDrawable(ic); iv.setBackground(null); } } });
-                    }
-                });
-            }
-            icon = iv;
-        } else if (t.kind == T_GROUP) icon = U.groupBadge(c, 44);
-        else if (t.kind == T_PERSON) icon = U.initial(c, t.label, false, 44);
-        else { // «Modifica»: un cerchio con la matita
-            FrameLayout f = new FrameLayout(c);
-            GradientDrawable g = new GradientDrawable();
-            g.setShape(GradientDrawable.OVAL);
-            g.setColor(android.graphics.Color.TRANSPARENT);
-            g.setStroke(Math.max(1, U.dp(c, 1)), U.INK);
-            f.setBackground(g);
-            ImageView pen = Ic.view(c, "ic_matita", U.INK, 22);
-            if (pen != null) f.addView(pen, new FrameLayout.LayoutParams(U.dp(c, 22), U.dp(c, 22), Gravity.CENTER));
-            f.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            icon = f;
-        }
-        v.addView(icon, new LinearLayout.LayoutParams(U.dp(c, 44), U.dp(c, 44)));
-        TextView lab = U.text(c, "", 13, U.INK, false);
-        SpannableString s = new SpannableString(t.label);
-        int[] m = t.q == null ? null : Cerca.match(t.label, t.q);
-        if (m != null) s.setSpan(new Bold(), m[0], m[1], Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        lab.setText(s);
-        lab.setSingleLine(true);
-        lab.setEllipsize(TextUtils.TruncateAt.END);
-        lab.setGravity(Gravity.CENTER);
-        lab.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        llp.topMargin = U.dp(c, 5);
-        v.addView(lab, llp);
+    /** Un chip di solo testo: contorno, 15 sp; scelto (l'ultima app, il primo risultato) tonale e in grassetto. */
+    private TextView chipView(String label, boolean on, float radius) {
+        TextView v = U.text(this, label, 15, U.INK, false);
+        v.setSingleLine(true);
+        v.setEllipsize(TextUtils.TruncateAt.END);
+        v.setGravity(Gravity.CENTER);
+        v.setMinHeight(U.dp(this, Tokens.TOUCH_MIN));
+        v.setPadding(U.dp(this, 16), 0, U.dp(this, 16), 0);
+        if (on) M.chipOn(v, radius); else Press.chip(v, U.BG, U.BORDER, radius);
+        // il disegno resta alto 40 dp, il tocco 48
+        int inset = U.dp(this, (Tokens.TOUCH_MIN - 40) / 2);
+        if (v.getBackground() != null) v.setBackground(new android.graphics.drawable.InsetDrawable(v.getBackground(), 0, inset, 0, inset));
+        if (v.getForeground() != null) v.setForeground(new android.graphics.drawable.InsetDrawable(v.getForeground(), 0, inset, 0, inset));
+        // setBackground prende i margini interni dello sfondo (0 ai lati): il testo toccava il bordo. Si rimettono dopo.
+        v.setPadding(U.dp(this, 16), 0, U.dp(this, 16), 0);
         v.setClickable(true);
         v.setFocusable(true);
-        v.setContentDescription(t.desc != null ? t.desc : t.label);
-        if (t.first) Press.rowBest(v).ring(12, MotionLogic.ALONE_PICCOLO_DP); // 0.28.1: sfondo grigio arrotondato
-        else Press.ringOnly(v, 12, MotionLogic.ALONE_PICCOLO_DP);
-        v.setOnClickListener(new View.OnClickListener() { public void onClick(View vw) { if (t.run != null) t.run.run(); } });
         return v;
     }
 
@@ -1103,28 +1072,52 @@ public class SearchActivity extends BaseActivity {
                 people.add(r);
                 seen.add(k);
             }
+            Map<String, Hit> rub = new HashMap<String, Hit>();
+            for (Hit r : rubricaHits) rub.put(Cerca.norm(r.name), r);
+            Map<String, Double> use = Frequenti.scores(this);
             for (final Hit h : people) {
                 String key = "p:" + Cerca.norm(h.name);
                 Item it = personItem(key, h.name, null, new Runnable() { public void run() { openHit(h); } });
-                channels(it, h.group, h.codes);
+                Hit r = h.contactId >= 0 ? h : rub.get(Cerca.norm(h.name));
+                final List<String> chips = h.group ? null : chipsFor(h, r);
+                if (chips != null && chips.size() > 1) {
+                    // 0.31: una persona è un risultato solo, con tutte le sue app come pulsanti; il tocco sulla riga apre l'ultima usata
+                    final String number = r != null && r.number != null ? r.number : h.person != null ? h.person.target : null;
+                    final String last = Frequenti.lastApp(this, h.name);
+                    it.chips = chips;
+                    it.chipOn = last != null && chips.contains(last) ? last : null;
+                    it.chipNumber = number;
+                    it.run = new Runnable() { public void run() { openWith(h.name, Uso.openWith(chips, last), number); } };
+                    it.isGroup = false;
+                } else {
+                    channels(it, h.group, h.codes);
+                }
                 if (h.until > now && !h.fav) it.status = openStatus(h.until); // 0.26 (Evolutiva 021): «○ fino alle…», non più «aperta fino alle…» sotto il nome
                 it.q = q;
                 it.dupSub = h.contactId >= 0 ? "in rubrica" : it.codes == null ? h.apps : null;
                 ent.put(key, it);
-                cands.add(new Cerca.Cand(key, Cerca.PERSONA, h.name, h.rank).recent(h.last));
+                Double u = use.get(key);
+                cands.add(new Cerca.Cand(key, Cerca.PERSONA, h.name, h.rank).recent(h.last).use((u == null ? 0 : u) + (h.fav ? 2 : 0)));
             }
         }
         // app
         Set<String> paused = U.pausedPkgs(this);
         Set<String> pref = new HashSet<String>();
         for (String[] a : portata(this)) pref.add(a[0]);
+        Map<String, Double> useA = Frequenti.scores(this);
+        Map<String, Long> mins = Frequenti.peekMinutes();
         for (U.AppInfo a : apps) {
             int s = Cerca.rank(a.label, q, pref.contains(a.pkg));
             if (s == 0) continue;
             Item it = appItem(a, paused, false);
             it.q = q;
             ent.put(it.key, it);
-            cands.add(new Cerca.Cand(it.key, Cerca.APP, a.label, s));
+            // 0.31: prima le app che usi di più (aperte da −minus e, con i dati di utilizzo, anche da altrove); le inibite mai
+            Double u = useA.get(Uso.appKey(a.pkg));
+            Long m = mins.get(a.pkg);
+            Cerca.Cand cd = new Cerca.Cand(it.key, Cerca.APP, a.label, s).use((u == null ? 0 : u) + Uso.minutesPoints(m == null ? 0 : m) + (pref.contains(a.pkg) ? 1 : 0));
+            if (paused.contains(a.pkg)) cd.sink();
+            cands.add(cd);
         }
         // impegni dei prossimi 30 giorni
         if (events != null && q.length() >= 2) {
@@ -1225,7 +1218,11 @@ public class SearchActivity extends BaseActivity {
             if (g.isEmpty()) continue;
             addHead(Cerca.TITOLI[k]);
             LinearLayout card = groupCard();
-            for (Cerca.Cand cd : g) card.addView(new RowView(ent.get(cd.key)), U.full());
+            for (Cerca.Cand cd : g) {
+                Item it = ent.get(cd.key);
+                card.addView(new RowView(it), U.full());
+                if (it.chips != null) card.addView(chipRow(it), U.full());
+            }
         }
         List<Cerca.Cand> az = plan.groups.get(Cerca.AZIONE), ch = plan.groups.get(Cerca.CHIEDI);
         if (az.isEmpty() && ch.isEmpty()) return;
@@ -1233,6 +1230,44 @@ public class SearchActivity extends BaseActivity {
         LinearLayout card = groupCard();
         for (Cerca.Cand cd : az) card.addView(new RowView(ent.get(cd.key)), U.full());
         for (Cerca.Cand cd : ch) card.addView(new RowView(ent.get(cd.key)), U.full());
+    }
+
+    /** 0.31: i pulsanti delle app di una persona, sotto il nome, in ordine fisso; l'ultima usata tonale e in grassetto. */
+    private View chipRow(final Item it) {
+        ViewGroup flow = new M.Flow(this, U.dp(this, Tokens.SPACE_2));
+        flow.setPadding(U.dp(this, 66), 0, U.dp(this, 12), U.dp(this, 6));
+        for (final String code : it.chips) {
+            boolean on = code.equals(it.chipOn);
+            TextView v = chipView(chipLabel(code), on, 20);
+            v.setContentDescription(chipLabel(code) + ", " + it.title + (on ? ", l'ultima volta" : ""));
+            v.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View x) {
+                    if (it.q != null) picked(it.q, it.key);
+                    openWith(it.title, code, it.chipNumber);
+                }
+            });
+            flow.addView(v, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        return flow;
+    }
+
+    static String chipLabel(String code) {
+        if ("TEL".equals(code)) return "Chiama";
+        if ("SMS".equals(code)) return "SMS";
+        if ("MAIL".equals(code)) return "Mail";
+        return Rules.appName(code);
+    }
+
+    /** Le app di una persona: quelle con cui è in rubrica (con chiamata e SMS se ha un numero), più quella della conversazione vista. */
+    private static List<String> chipsFor(Hit h, Hit r) {
+        List<String> c = new ArrayList<String>();
+        if (r != null && r.codes != null) c.addAll(r.codes);
+        if (h.person != null) {
+            for (String x : h.person.apps) if (!c.contains(x)) c.add(x);
+            if (h.person.target != null && h.person.target.replaceAll("[^0-9]", "").length() >= 6) { if (!c.contains("TEL")) c.add("TEL"); if (!c.contains("SMS")) c.add("SMS"); }
+        }
+        if (h.code != null && h.contactId < 0 && !c.contains(h.code)) c.add(h.code);
+        return c.isEmpty() ? null : Uso.fixedOrder(c);
     }
 
     /** 0.29: ogni gruppo di risultati in una scheda di superficie (raggio lg), come le Impostazioni. */
@@ -1329,27 +1364,57 @@ public class SearchActivity extends BaseActivity {
     }
 
     /** La rubrica per nome (fino a 12). Si chiama fuori dal thread principale, tranne che da un recente. */
+    /**
+     * La rubrica per nome. 0.31: fino a 60 (l'ordine per uso decide chi si vede), e per ognuno le app con cui è in
+     * rubrica (WhatsApp, Telegram) più chiamata e SMS se ha un numero: una sola lettura in più per tutti.
+     */
     private List<Hit> rubrica(String q) {
         List<Hit> out = new ArrayList<Hit>();
         if (!Onboarding.hasContacts(this) || Cerca.norm(q).length() < 2) return out;
+        Map<Long, Hit> byId = new HashMap<Long, Hit>();
         Cursor cur = null;
         try {
             cur = getContentResolver().query(ContactsContract.Contacts.CONTENT_URI,
                     new String[]{ContactsContract.Contacts._ID, ContactsContract.Contacts.DISPLAY_NAME},
                     ContactsContract.Contacts.DISPLAY_NAME + " LIKE ?", new String[]{"%" + q + "%"}, ContactsContract.Contacts.DISPLAY_NAME + " ASC");
             Set<String> seen = new HashSet<String>();
-            while (cur != null && cur.moveToNext() && out.size() < 12) {
+            while (cur != null && cur.moveToNext() && out.size() < 60) {
                 String name = cur.getString(1);
                 if (name == null || !seen.add(Cerca.norm(name))) continue;
                 Hit h = new Hit();
                 h.rank = Math.max(1, Cerca.rank(name, q, false));
                 h.name = name; h.contactId = cur.getLong(0);
+                h.codes = new ArrayList<String>();
                 out.add(h);
+                byId.put(h.contactId, h);
             }
         } catch (Exception ignored) {
         } finally {
             if (cur != null) cur.close();
         }
+        if (byId.isEmpty()) return out;
+        StringBuilder in = new StringBuilder();
+        for (Long id : byId.keySet()) { if (in.length() > 0) in.append(','); in.append(id); }
+        try {
+            cur = getContentResolver().query(ContactsContract.Data.CONTENT_URI,
+                    new String[]{ContactsContract.Data.CONTACT_ID, ContactsContract.Data.MIMETYPE, ContactsContract.Data.DATA1},
+                    ContactsContract.Data.CONTACT_ID + " IN (" + in + ")", null, null);
+            while (cur != null && cur.moveToNext()) {
+                Hit h = byId.get(cur.getLong(0));
+                String m = cur.getString(1);
+                if (h == null || m == null) continue;
+                if (m.contains("com.whatsapp") && !h.codes.contains("WA")) h.codes.add("WA");
+                else if (m.contains("org.telegram") && !h.codes.contains("TG")) h.codes.add("TG");
+                else if (ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE.equals(m)) {
+                    if (h.number == null) h.number = cur.getString(2);
+                    if (!h.codes.contains("TEL")) { h.codes.add("TEL"); h.codes.add("SMS"); }
+                }
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (cur != null) cur.close();
+        }
+        for (Hit h : out) h.codes = Uso.fixedOrder(h.codes);
         return out;
     }
 
@@ -1406,37 +1471,35 @@ public class SearchActivity extends BaseActivity {
             ok = U.launchPkg(this, U.chatPkg(this, h.code));
             if (ok && h.group) U.toast(this, "Cerca «" + h.name + "» nell'app: −minus apre il gruppo direttamente dal prossimo messaggio");
         }
-        if (ok) { Motion.scatto(query); Convs.started(this, h.code, h.name, h.group); remember("person", h.name, h.name); }
+        if (ok) {
+            Motion.scatto(query); Convs.started(this, h.code, h.name, h.group); remember("person", h.name, h.name);
+            Frequenti.person(this, h.name, Uso.OPEN); // 0.31: conta per l'ordine
+            if (!h.group) Frequenti.setLastApp(this, h.name, h.code);
+        }
         else U.toast(this, "Non riesco ad aprire questa conversazione");
     }
 
-    /** 0.29: l'app non si sceglie più una volta per tutte: ogni volta la scelta tra le app di chat che ha in rubrica, la chiamata e l'SMS. */
+    /**
+     * 0.31: un preferito si apre subito con l'ultima app usata con lui (la prima volta: WhatsApp, poi Telegram, chiamata,
+     * SMS). Per un'altra app si scrive il nome in Ricerca e si tocca il suo pulsante.
+     */
     private void openPerson(final Rules.Person p) {
         String num = p.target;
         if (num == null || num.replaceAll("[^0-9]", "").length() < 6) { String b = numberByName(p.name); if (b != null) num = b; }
-        final String target = num;
         final List<String> codes = U.detectedChatApps(this, p.name);
-        if (target != null && target.replaceAll("[^0-9]", "").length() >= 6) { if (!codes.contains("TEL")) codes.add("TEL"); if (!codes.contains("SMS")) codes.add("SMS"); }
-        if (codes.isEmpty()) codes.addAll(p.apps.isEmpty() ? java.util.Collections.singletonList("WA") : p.apps);
-        if (codes.size() == 1) { openWith(p.name, codes.get(0), target); return; }
-        final String[] names = new String[codes.size()];
-        for (int i = 0; i < names.length; i++) names[i] = Rules.appName(codes.get(i));
-        U.dlg(this).setTitle(p.name).setItems(names, new DialogInterface.OnClickListener() {
-            public void onClick(DialogInterface d, int w) { openWith(p.name, codes.get(w), target); }
-        }).show();
+        for (String x : p.apps) if (!codes.contains(x)) codes.add(x);
+        if (num != null && num.replaceAll("[^0-9]", "").length() >= 6) { if (!codes.contains("TEL")) codes.add("TEL"); if (!codes.contains("SMS")) codes.add("SMS"); }
+        if (codes.isEmpty()) codes.add("WA");
+        openWith(p.name, Uso.openWith(codes, Frequenti.lastApp(this, p.name)), num);
     }
 
-    /** Una persona trovata in rubrica: le app con cui è registrata, più la chiamata. */
+    /** Una persona trovata in rubrica, toccata sulla riga: l'ultima app usata con lei, o la prima che ha. */
     private void openContact(final String name, long id) {
         final String num = numberOf(id);
         final List<String> codes = U.detectedChatApps(this, name);
         if (num != null && num.length() > 0) { if (!codes.contains("TEL")) codes.add("TEL"); if (!codes.contains("SMS")) codes.add("SMS"); }
         if (codes.isEmpty()) { U.toast(this, "Nessun numero o app di chat per " + name); return; }
-        final String[] labels = new String[codes.size()];
-        for (int i = 0; i < labels.length; i++) labels[i] = Rules.appName(codes.get(i));
-        U.dlg(this).setTitle(name).setItems(labels, new DialogInterface.OnClickListener() {
-            public void onClick(DialogInterface d, int w) { openWith(name, codes.get(w), num); }
-        }).show();
+        openWith(name, Uso.openWith(codes, Frequenti.lastApp(this, name)), num);
     }
 
     private void openWith(String name, String app, String target) {
@@ -1451,6 +1514,8 @@ public class SearchActivity extends BaseActivity {
             Motion.scatto(query);
             if (!"TEL".equals(app) && !"MAIL".equals(app)) Convs.started(this, app, name, false);
             remember("person", name, name);
+            Frequenti.person(this, name, Uso.OPEN); // 0.31: conta per l'ordine, e la prossima volta il preferito si apre così
+            Frequenti.setLastApp(this, name, app);
         }
     }
 

@@ -20,8 +20,8 @@ android {
         applicationId = 'it.essenziale.launcher'
         minSdk = 23
         targetSdk = 24 // da alzare nella 0.32: il Play Store chiede una versione recente
-        versionCode = 58
-        versionName = '0.31'
+        versionCode = 59
+        versionName = '0.32'
     }
 
     sourceSets {

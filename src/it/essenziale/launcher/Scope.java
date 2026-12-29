@@ -34,15 +34,16 @@ final class Scope {
 
     // ---------- Livelli ----------
 
+    /** Le app con «pausa e scopo»: solo quelle ancora in pausa (0.31: un'app tolta dalla pausa altrove non resta qui). */
     static Set<String> scopePkgs(Context c) {
         Set<String> out = new java.util.HashSet<String>();
-        for (String[] r : U.rows(U.prefs(c).getString(K_LEVEL, ""))) if (r.length > 0) out.add(r[0]);
+        Set<String> paused = U.pausedPkgs(c);
+        for (String[] r : U.rows(U.prefs(c).getString(K_LEVEL, ""))) if (r.length > 0 && paused.contains(r[0])) out.add(r[0]);
         return out;
     }
 
     static int dayLevel(Context c, String pkg) {
-        if (scopePkgs(c).contains(pkg)) return Scopo.SCOPE;
-        return U.isPaused(c, pkg) ? Scopo.PAUSE : Scopo.NONE;
+        return Scopo.dayLevel(U.isPaused(c, pkg), scopePkgs(c).contains(pkg));
     }
 
     /** Il livello che vale adesso: di notte la pausa diventa «pausa e scopo». */

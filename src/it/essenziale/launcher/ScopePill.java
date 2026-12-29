@@ -199,7 +199,7 @@ final class ScopePill {
         pill.setContentDescription(null);
     }
 
-    private static TextView chip(Context a, String s, boolean filled, final Runnable r) {
+    static TextView chip(Context a, String s, boolean filled, final Runnable r) {
         TextView t = U.text(a, s, 13, filled ? U.INK : U.BG, filled);
         t.setGravity(Gravity.CENTER);
         t.setMinHeight(U.dp(a, 36));

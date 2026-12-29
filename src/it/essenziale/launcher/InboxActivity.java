@@ -78,6 +78,7 @@ public class InboxActivity extends BaseActivity implements Store.Listener {
         TextView t = U.text(this, s, 14, U.INK, true);
         t.setGravity(Gravity.CENTER);
         t.setPadding(U.dp(this, 16), 0, U.dp(this, 16), 0);
+        t.setSingleLine(true);
         t.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { level = lvl; render(); }
         });
@@ -182,6 +183,13 @@ public class InboxActivity extends BaseActivity implements Store.Listener {
         t.getBackground().invalidateSelf();
         t.setTextColor(U.INK);
         t.setTypeface(on ? U.SANS_B : U.SANS);
+        // 0.31: la larghezza si misura sempre col grassetto (il più largo): «Altro» non viene più tagliato
+        // e i chip non cambiano misura quando passi da uno all'altro
+        android.graphics.Paint p = new android.graphics.Paint(t.getPaint());
+        p.setTypeface(U.SANS_B);
+        int w = (int) Math.ceil(p.measureText(t.getText().toString())) + t.getPaddingLeft() + t.getPaddingRight() + U.dp(this, 2);
+        if (t.getMinWidth() != w) t.setMinWidth(w);
+        t.requestLayout();
     }
 
     /** 0.15: «Nuova app: le sue notifiche?» con le tre scelte. */

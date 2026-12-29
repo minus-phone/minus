@@ -584,6 +584,22 @@ public class OnboardingActivity extends PageActivity {
      */
     private void header() {
         if (onlyGoal == null && !onlyStep) { header029(); return; }
+        // 0.31: dalle Impostazioni la freccia sta in alto, come in tutte le pagine di Impostazioni (non più ‹ nel piede)
+        android.widget.ImageView up = Ic.view(this, "ic_indietro", U.INK, 24);
+        if (up != null) {
+            int bp = U.dp(this, (Tokens.TOUCH_MIN - 24) / 2f);
+            up.setPadding(bp, bp, bp, bp);
+            up.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+            up.setContentDescription(idx == 0 ? "Torna a Impostazioni" : "Indietro");
+            up.setClickable(true);
+            up.setFocusable(true);
+            Press.icon(up, null);
+            up.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { back(); } });
+            LinearLayout.LayoutParams ulp = new LinearLayout.LayoutParams(U.dp(this, Tokens.TOUCH_MIN), U.dp(this, Tokens.TOUCH_MIN));
+            ulp.leftMargin = -U.dp(this, 12);
+            ulp.bottomMargin = U.dp(this, 4);
+            body.addView(up, ulp);
+        }
         int s = step();
         String group = Flusso.group(path, s);
         LinearLayout h = U.row(this);
@@ -718,7 +734,7 @@ public class OnboardingActivity extends PageActivity {
      * (circa tre quarti) a destra. Altezze di 52 dp; il piede ha il fondo della pagina e un filo in alto.
      */
     private void primary(String s, final Runnable r, boolean withBack) {
-        if (withBack) footRow("‹", "Indietro", new Runnable() { public void run() { back(); } }, 26, 1f, s, r, true);
+        if (withBack && onlyGoal == null && !onlyStep) footRow("‹", "Indietro", new Runnable() { public void run() { back(); } }, 26, 1f, s, r, true);
         else footRow(null, null, null, 0, 0, s, r, true);
     }
 

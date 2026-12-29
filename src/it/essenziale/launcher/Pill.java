@@ -24,13 +24,21 @@ import java.util.List;
 
 /**
  * La pillola del tempo sopra le altre app (0.9, wireframe 113–116). Si vede solo oltre la soglia,
- * mai sopra Essenziale; un tocco la riduce a un puntino per 10 minuti. Spenta finché non la accendi.
+ * mai sopra Essenziale; un tocco la riduce a un puntino finché resti nell'app (0.31: e in home fino al prossimo blocco). Spenta finché non la accendi.
  * La decisione è in Tempo (pura); qui solo la finestra e i dati di Android.
  */
 final class Pill {
     private Pill() {}
 
-    static final String K_ON = "pill_on", K_DOT = "pill_dot_until";
+    static final String K_ON = "pill_on", K_DOT = "pill_dot_until", K_HOME_DOT = "pill_home_dot_session";
+
+    /** 0.31: ridotta in home (o sopra un'app) resta un puntino in home fino al prossimo blocco: ridurla una volta basta. */
+    static void reduceHome(Context c) { U.prefs(c).edit().putLong(K_HOME_DOT, Session.start(c)).apply(); }
+
+    static boolean reducedHome(Context c) {
+        long s = Session.start(c);
+        return s > 0 && U.prefs(c).getLong(K_HOME_DOT, 0) == s;
+    }
     private static final Handler H = new Handler(Looper.getMainLooper());
     private static FrameLayout view;    // la pillola (o il puntino) sopra le altre app
     private static RollText roll;        // 0.20 (Evolutiva 016): il testo scorre quando cambia
@@ -191,10 +199,12 @@ final class Pill {
                 roll = new RollText(a, 13, U.BG);
                 view.addView(roll, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
                 dotView = new View(a);
+                dotView.setBackground(U.box(a, U.INK, 0, 6));
                 view.addView(dotView, new FrameLayout.LayoutParams(U.dp(a, 12), U.dp(a, 12), Gravity.CENTER));
                 view.setOnClickListener(new View.OnClickListener() {
                     public void onClick(View v) {
                         U.prefs(a).edit().putLong(K_DOT, System.currentTimeMillis() + Tempo.DOT_MS).apply();
+                        if (!viewDot) reduceHome(a); // 0.31: ridotta qui, resta ridotta anche in home
                         update(a);
                     }
                 });
@@ -204,15 +214,18 @@ final class Pill {
                         WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                         PixelFormat.TRANSLUCENT);
                 lp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-                lp.y = U.dp(a, 34);
+                lp.y = U.dp(a, dot ? 34 - (Tokens.TOUCH_MIN - 12) / 2 : 34); // 0.31: il puntino resta allo stesso posto
                 wm.addView(view, lp);
             }
             if (dot) {
                 roll.setVisibility(View.GONE);
                 dotView.setVisibility(View.VISIBLE);
                 view.setPadding(0, 0, 0, 0);
-                view.setMinimumHeight(0);
-                view.setBackground(U.box(a, U.INK, 0, 6));
+                // 0.31: il puntino resta da 12 dp, ma l'area di tocco è da 48 (accessibilità)
+                view.setMinimumHeight(U.dp(a, Tokens.TOUCH_MIN));
+                view.setMinimumWidth(U.dp(a, Tokens.TOUCH_MIN));
+                view.setBackground(null);
+                view.setElevation(0);
                 view.setContentDescription("Tempo al telefono, ridotto");
             } else {
                 dotView.setVisibility(View.GONE);
@@ -224,7 +237,7 @@ final class Pill {
                 // 0.20: se la pillola c'era già, i minuti scorrono in su invece di saltare
                 roll.set(text.startsWith("◷") || pre ? U.brand(text) : "●  " + text, existed);
                 view.setBackground(U.box(a, U.INK, 0, 18));
-                view.setContentDescription(pre ? text + ". Tocca per ridurlo per 10 minuti." : "Al telefono da " + text + ". Tocca per ridurlo per 10 minuti.");
+                view.setContentDescription(pre ? text + ". Tocca per ridurlo." : "Al telefono da " + text + ". Tocca per ridurlo.");
             }
             view.requestLayout();
         } catch (Exception ignored) {
