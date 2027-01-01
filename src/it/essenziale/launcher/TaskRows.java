@@ -42,6 +42,21 @@ final class TaskRows {
         row.setContentDescription((d == null ? t.title : d) + noteSpoken());
     }
 
+    /** 0.33: l'ora dell'avviso accanto al task da fare, in piccolo («15:00»); TalkBack: «, avviso alle 15:00». */
+    static void addRemind(LinearLayout row, Tasks.Task t) {
+        if (t == null || t.done || t.remind < 0 || t.due <= 0) return;
+        Context c = row.getContext();
+        String h = Avvisi.taskLabel(t.remind).substring(5); // «Alle 15:00» → «15:00»
+        android.widget.TextView tv = U.text(c, h, 13, U.MUTED, false);
+        tv.setPadding(U.dp(c, 10), 0, 0, 0);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.gravity = android.view.Gravity.CENTER_VERTICAL;
+        row.addView(tv, lp);
+        tv.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        CharSequence d = row.getContentDescription();
+        row.setContentDescription((d == null ? t.title : d) + ", avviso alle " + h);
+    }
+
     static boolean hasNote(Tasks.Task t) { return t != null && Urgenti.hasNote(t.note); }
 
     static String noteSpoken() { return ", ha una nota"; }

@@ -29,6 +29,11 @@ public final class Pass {
         personSheet(a, code, name, always, false, refresh);
     }
 
+    /** 0.33: una chat messa in Altro (i canali di Telegram arrivano come persone: non si sa che sono canali). */
+    static boolean isOther(Activity a, String name) {
+        return "altro".equals(U.groupRules(a).get(Rules.groupName(name).toLowerCase(Locale.ITALY)));
+    }
+
     /**
      * 0.28.1 (Evolutiva 028): lo stesso dialogo delle Notifiche per una conversazione aperta della ricerca (tocco su
      * «○ fino alle…» o pressione lunga): un gruppo Preferito / In Per te / In Altro, una persona Preferito / In Per te.
@@ -40,19 +45,26 @@ public final class Pass {
         else personSheet(a, code, name, isAlways(a, name), true, refresh);
     }
 
+    /**
+     * 0.33: anche per una persona tre scelte, come per i gruppi: «In Altro» la toglie da Per te. Serve ai canali di
+     * Telegram, che Android non segna come gruppi, e a chi scrive solo offerte.
+     */
     private static void personSheet(final Activity a, final String code, final String name, final boolean always, final boolean closeOnFav, final Runnable refresh) {
-        String[] items = new String[]{always ? "Preferito ✓" : "Preferito", always ? "In Per te" : "In Per te ✓"};
+        final int now = always ? 0 : isOther(a, name) ? 2 : 1;
+        String[] items = {"Preferito", "In Per te", "In Altro"};
+        items[now] += " ✓";
         U.dlg(a)
                 .setTitle(name)
                 .setItems(items, new DialogInterface.OnClickListener() {
-                    public void onClick(DialogInterface d, int w) {
-                        final boolean on = w == 0;
-                        if (on == always) return;
-                        Changes.track(a, name + (on ? ": preferito" : ": in Per te"),
-                                new String[]{U.K_CONTACTS, Convs.KEY}, new Runnable() {
+                    public void onClick(DialogInterface d, final int w) {
+                        if (w == now) return;
+                        String[] what = {": preferito", ": in Per te", ": in Altro"};
+                        Changes.track(a, name + what[w],
+                                new String[]{U.K_CONTACTS, U.K_GROUPS, Convs.KEY}, new Runnable() {
                                     public void run() {
-                                        setAlways(a, name, code, on);
-                                        if (on && closeOnFav && code != null) Convs.close(a, code, name);
+                                        setAlways(a, name, code, w == 0);
+                                        U.setGroupRule(a, name, w == 2 ? "altro" : null);
+                                        if ((w == 2 || (w == 0 && closeOnFav)) && code != null) Convs.close(a, code, name);
                                     }
                                 }, refresh);
                     }

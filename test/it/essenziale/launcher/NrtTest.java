@@ -185,6 +185,11 @@ public class NrtTest {
         gc.groups.put("genitori 2a", "notifiche");
         gc.groupDest.put("WA", Rules.DEST_OTHER);
         eq("Gruppi 0.15: in silenzio, in Per te, anche se per WhatsApp vanno in Altro", Rules.decide(gn, gc), Rules.WAITING);
+        Rules.Note ch = new Rules.Note();
+        ch.pkg = "org.telegram.messenger"; ch.ownPkg = OWN; ch.title = "ScontiShark | Offerte e Codici Sconto"; ch.text = "Nuova offerta"; ch.appLabel = "Telegram";
+        eq("Canali 0.33: senza scelta, in Per te come le persone", Rules.decide(ch, gc), Rules.WAITING);
+        gc.groups.put(Rules.groupName(ch.title).toLowerCase(java.util.Locale.ITALY), "altro");
+        eq("Canali 0.33: un canale di Telegram (arriva come persona) messo in Altro va in Altro", Rules.decide(ch, gc), Rules.OTHER);
         eq("Servizi 0.15: un'app di autenticazione passa per intero", lvl(sv, "com.twofasapp", "Nuovo dispositivo collegato", "2FAS", false), Rules.PASS);
         eq("Servizi 0.15: il calendario passa", lvl(sv, "com.google.android.calendar", "Pediatra alle 9:30", "Calendar", false), Rules.PASS);
         sv.services.add("!pkg:com.google.android.calendar");
@@ -1771,6 +1776,23 @@ public class NrtTest {
             eq("Giornata: il titolo", Avvisi.digestTitle(2, 2, 5), "Oggi: 2 impegni, 2 task urgenti");
             eq("Giornata: un impegno e tre task", Avvisi.digestTitle(1, 0, 3), "Oggi: 1 impegno, 3 task");
             eq("Giornata: niente in programma = nessun avviso", Avvisi.digestTitle(0, 0, 0), null);
+            // 0.33: avviso dei task e impegni di più giorni
+            eq("Task: nessun avviso", Avvisi.taskLabel(-1), "Nessuno");
+            eq("Task: alle 9", Avvisi.taskLabel(9 * 60), "Alle 9:00");
+            eq("Task: alle 15:05", Avvisi.taskLabel(15 * 60 + 5), "Alle 15:05");
+            eq("Task: quattro ore rapide", Avvisi.TASK_HOURS.length, 4);
+            java.util.Calendar lk = java.util.Calendar.getInstance();
+            lk.clear(); lk.set(2027, 0, 8);
+            long local = lk.getTimeInMillis();
+            eq("Task: l'ora nel giorno", Avvisi.taskAt(local, 15 * 60), local + 15 * H);
+            check("Task: all'ora arriva", Avvisi.taskDue(day + 15 * H, day + 15 * H), "");
+            check("Task: prima no", !Avvisi.taskDue(day + 15 * H, day + 14 * H), "");
+            check("Task: perso da un'ora arriva lo stesso", Avvisi.taskDue(day + 15 * H, day + 16 * H), "");
+            check("Task: perso da tre ore no", !Avvisi.taskDue(day + 15 * H, day + 18 * H), "");
+            eq("Più giorni: stesso giorno", Avvisi.spanLabel(0), "Stesso giorno");
+            eq("Più giorni: da giovedì a domenica", Avvisi.spanLabel(3), "4 giorni");
+            eq("Più giorni: giorni tra due date", Avvisi.daysBetween(day, day + 3 * 24 * H), 3);
+            eq("Più giorni: anche con un'ora in meno", Avvisi.daysBetween(day, day + 3 * 24 * H - H), 3);
         }
         // 0.31: riordino in Ricerca
         List<String> ord = new ArrayList<String>(java.util.Arrays.asList("maps", "widilo", "gmail", "wallet"));
