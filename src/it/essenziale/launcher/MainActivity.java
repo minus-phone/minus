@@ -295,6 +295,7 @@ public class MainActivity extends BaseActivity implements Store.Listener {
         alp.rightMargin = U.dp(this, 16);
         alp.gravity = Gravity.END;
         root.addView(add, alp);
+        newBtn = add; // 0.33: resta solo la sera; di giorno si aggiunge dalla giornata
 
         // Barra in basso
         LinearLayout bar = U.row(this);
@@ -692,6 +693,55 @@ public class MainActivity extends BaseActivity implements Store.Listener {
     private boolean doneOpen; // 0.15: l'elenco «n task completati» aperto
     private boolean evening; // 0.14 (195): modalità sera, dall'ora di staccare alla sveglia
 
+    private View newBtn;
+
+    /** 0.33: «+ Impegno» / «+ Task», l'ultima riga di ogni elenco della giornata: aggiunge a oggi (dalle 18 a domani). */
+    private View addRow(final boolean task) {
+        LinearLayout r = U.row(this);
+        r.setMinimumHeight(U.dp(this, Tokens.TOUCH_MIN));
+        LinearLayout slot = U.row(this);
+        slot.setMinimumWidth(U.dp(this, task ? 30 : 56));
+        android.widget.ImageView plus = Ic.view(this, "ic_aggiungi", U.MUTED, 20);
+        if (plus != null) slot.addView(plus, new LinearLayout.LayoutParams(U.dp(this, 20), U.dp(this, 20)));
+        r.addView(slot);
+        r.addView(U.text(this, task ? "Task" : "Impegno", 16, U.MUTED, false));
+        r.setContentDescription(task ? "Nuovo task" : "Nuovo impegno");
+        PressB.row(r);
+        r.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openAdd(task ? "task" : null); } });
+        return r;
+    }
+
+    private void openAdd(String kind) {
+        Intent i = new Intent(this, AddActivity.class);
+        if (kind != null) i.putExtra("kind", kind);
+        i.putExtra("day", U.startOfDay(Quando.addDayOffset(U.hourNow()))); // dalle 18 propone domani
+        startActivity(i);
+    }
+
+    /** 0.33: giornata vuota: una riga sola, «Niente in programma oggi» e «Nuovo +» a destra. */
+    private View emptyDay(String text) {
+        LinearLayout c = dayCard();
+        c.setOrientation(LinearLayout.HORIZONTAL);
+        c.setGravity(Gravity.CENTER_VERTICAL);
+        c.setPadding(U.dp(this, Tokens.SPACE_4), U.dp(this, 4), U.dp(this, 4), U.dp(this, 4));
+        c.addView(U.text(this, text, 16, U.MUTED, false), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout b = U.row(this);
+        b.setMinimumHeight(U.dp(this, Tokens.TOUCH_MIN));
+        b.setPadding(U.dp(this, 12), 0, U.dp(this, 12), 0);
+        b.addView(U.text(this, "Nuovo", 16, U.INK, false));
+        android.widget.ImageView plus = Ic.view(this, "ic_aggiungi", U.INK, 20);
+        if (plus != null) {
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(U.dp(this, 20), U.dp(this, 20));
+            lp.leftMargin = U.dp(this, 6);
+            b.addView(plus, lp);
+        }
+        b.setContentDescription("Nuovo task o impegno");
+        Press.box(b, 0, 0, 24, Press.strato());
+        b.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openAdd(null); } });
+        c.addView(b);
+        return c;
+    }
+
     private void buildToday() {
         if (busyRows > 0) { dirty = true; return; } // una riga si sta chiudendo: si rifà alla fine
         // 0.6: sotto la data solo il tempo dall'ultimo sblocco; la sveglia sta in Domani
@@ -748,6 +798,7 @@ public class MainActivity extends BaseActivity implements Store.Listener {
         dateChips.removeAllViews();
         View chips = U.allDayChips(this, U.events(this, U.startOfDay(0), U.startOfDay(1)));
         if (chips != null) dateChips.addView(chips, U.full());
+        if (newBtn != null) newBtn.setVisibility(evening && U.hourNow() >= 12 ? View.VISIBLE : View.GONE);
         if (evening && U.hourNow() >= 12) { // 0.21: «evening» cambia solo con la home ridisegnata (onResume, tick)
             // 195: la sera domani prende il posto di oggi. E002: al posto di «Invece di scorrere» l'avviso
             // dell'ora di staccare (se il telefono era bloccato) e il consiglio della settimana
@@ -787,7 +838,7 @@ public class MainActivity extends BaseActivity implements Store.Listener {
             if (isNext) nextMarked = true;
             evCard.addView(eventRow(e, isNext, false, 16));
         }
-        if (!ev.isEmpty()) today.addView(evCard);
+        int evIndex = today.getChildCount(); // 0.33: la scheda degli impegni si aggiunge alla fine, se la giornata non è vuota
         // 0.15: prima i task da fare, nell'ordine scelto; i completati sbiaditi fino allo sblocco successivo,
         // oppure, da 3 in su, tutti in un elenco chiuso «n task completati» che resta
         // E001: «TASK» in ordine di scadenza: urgenti di oggi, oggi, urgenti della settimana, scaduti, senza scadenza
@@ -866,8 +917,24 @@ public class MainActivity extends BaseActivity implements Store.Listener {
         } else for (Tasks.Task t : doneToday)
             if (Ordine.doneVisibleInHome(t.doneAt, lastUnlock, midnight, doneToday.size())) { taskCard.addView(taskRow(t, 16, false, null)); doneShown++; }
         todayEmpty = ev.isEmpty() && todo.isEmpty() && doneShown == 0;
-        if (todayEmpty && U.hasCalendar(this))
-            today.addView(U.text(this, all.isEmpty() ? "Niente in programma oggi" : "Niente più in programma oggi", 16, U.MUTED, false));
+        if (todayEmpty) {
+            // 0.33: la giornata vuota è una riga sola con «Nuovo +»
+            if (taskCard.getParent() != null) today.removeView(taskCard);
+            if (taskHead != null) { today.removeView(taskHead); taskHead = null; }
+            today.addView(emptyDay(all.isEmpty() ? "Niente in programma oggi" : "Niente più in programma oggi"), U.full());
+            return;
+        }
+        // 0.33: ogni elenco finisce con la sua riga per aggiungere
+        if (U.hasCalendar(this)) {
+            evCard.addView(addRow(false));
+            today.addView(evCard, evIndex);
+        }
+        if (taskCard.getParent() == null) {
+            LinearLayout.LayoutParams tlp = (LinearLayout.LayoutParams) taskCard.getLayoutParams();
+            tlp.topMargin = U.dp(this, Tokens.SPACE_4);
+            today.addView(taskCard);
+        }
+        taskCard.addView(addRow(true));
     }
 
     /** 0.29 (design system): la scheda della giornata, surface-1 con raggio radius-lg; i bordi della pagina restano 20 dp. */
