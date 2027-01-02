@@ -23,6 +23,7 @@ public final class Tasks {
         public long order;    // 0.15: ordine scelto nella giornata (0 = non scelto: per scadenza)
         public boolean urgent; // E001: urgente, sempre con una scadenza
         public String note = ""; // 0.27 (Evolutiva 023): note del task; mancante nei task salvati prima = vuota
+        public int remind = -1; // 0.33: l'ora dell'avviso nel giorno del task, in minuti; -1 = nessuno
     }
 
     /** 0.15: i completati restano per la vista settimana, nel giorno in cui sono stati spuntati. */
@@ -55,6 +56,7 @@ public final class Tasks {
                 t.order = o.optLong("order");
                 t.urgent = o.optBoolean("urgent");
                 t.note = o.optString("note", ""); // 0.27 (Evolutiva 023)
+                t.remind = o.optInt("remind", -1); // 0.33
                 // 0.15: i completati restano 35 giorni, per la vista settimana
                 if (t.done && t.doneAt < System.currentTimeMillis() - KEEP_DONE_MS) continue;
                 out.add(t);
@@ -88,6 +90,7 @@ public final class Tasks {
                 if (t.order != 0) o.put("order", t.order);
                 if (t.urgent) o.put("urgent", true);
                 if (t.note != null && t.note.length() > 0) o.put("note", t.note); // 0.27 (Evolutiva 023)
+                if (t.remind >= 0 && t.due > 0) o.put("remind", t.remind); // 0.33: senza scadenza non c'è avviso
                 a.put(o);
             }
         } catch (Exception ignored) {}
@@ -103,6 +106,11 @@ public final class Tasks {
 
     /** 0.27 (Evolutiva 023): con le note. */
     public static synchronized void add(Context c, String title, long due, String app, boolean urgent, String note) {
+        add(c, title, due, app, urgent, note, -1);
+    }
+
+    /** 0.33: con l'ora dell'avviso (-1 = nessuno). */
+    public static synchronized void add(Context c, String title, long due, String app, boolean urgent, String note, int remind) {
         List<Task> list = all(c);
         Task t = new Task();
         t.app = app;
@@ -112,6 +120,7 @@ public final class Tasks {
         t.id = String.valueOf(System.currentTimeMillis());
         t.title = title;
         t.due = due;
+        t.remind = remind;
         list.add(t);
         save(c, list);
     }
@@ -129,9 +138,15 @@ public final class Tasks {
 
     /** 0.27 (Evolutiva 023): con le note (null = lasciale come sono). */
     public static synchronized void update(Context c, String id, String title, long due, String app, boolean urgent, String note) {
+        update(c, id, title, due, app, urgent, note, -2);
+    }
+
+    /** 0.33: {@code remind} -2 = lascia l'avviso com'è. */
+    public static synchronized void update(Context c, String id, String title, long due, String app, boolean urgent, String note, int remind) {
         List<Task> list = all(c);
         for (Task t : list) if (t.id.equals(id)) {
             t.title = title; t.app = app; t.urgent = urgent;
+            if (remind != -2) t.remind = remind;
             if (note != null) t.note = note;
             t.due = urgent ? Urgenti.dueWhenUrgent(due, U.startOfDay(0)) : due;
         }

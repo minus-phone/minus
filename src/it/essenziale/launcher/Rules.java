@@ -409,6 +409,9 @@ public final class Rules {
             if (!waits) return PASS;
         }
 
+        // 0.33: una chat (non un gruppo) messa in Altro: i canali di Telegram arrivano come persone
+        if (!n.group && cfg.groups != null && "altro".equals(cfg.groups.get(groupName(title).toLowerCase(Locale.ITALY))) && !(sms || service)) return OTHER;
+
         // Chiamate perse
         for (String d : DIALERS) if (d.equals(pkg)) return WAITING;
         // 0.12.2: SMS e app di servizio non finiscono mai in Altro

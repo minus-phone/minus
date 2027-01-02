@@ -67,6 +67,19 @@ final class Promemoria {
             }
         }
 
+        // 0.33: i task con un avviso, all'ora scelta del loro giorno (spostato il task, si sposta l'avviso)
+        for (Tasks.Task t : Tasks.all(a)) {
+            if (t.done || t.remind < 0 || t.due <= 0) continue;
+            long at = Avvisi.taskAt(t.due, t.remind);
+            String key = "t" + t.id + ":" + at;
+            if (sent.contains(key)) continue;
+            if (Avvisi.taskDue(at, now)) {
+                postTask(a, t);
+                sent.add(key);
+                changed = true;
+            } else if (at > now && at < next) { next = at; exact = true; }
+        }
+
         // La giornata, al mattino
         if (giornata(a)) {
             long today = U.startOfDay(0);
@@ -114,7 +127,7 @@ final class Promemoria {
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationManager nm = (NotificationManager) a.getSystemService(Context.NOTIFICATION_SERVICE);
             android.app.NotificationChannel ch = new android.app.NotificationChannel(CH, "Promemoria", NotificationManager.IMPORTANCE_HIGH);
-            ch.setDescription("Impegni senza avviso e la tua giornata, al mattino");
+            ch.setDescription("Impegni senza avviso, avvisi dei task e la tua giornata, al mattino");
             nm.createNotificationChannel(ch);
             b = new Notification.Builder(a, CH);
         } else b = new Notification.Builder(a);
@@ -138,6 +151,18 @@ final class Promemoria {
                 .setWhen(e.begin)
                 .build();
         notify(a, (int) (e.eventId * 31 + (e.begin / 60000L)), n);
+    }
+
+    /** 0.33: l'avviso di un task: «! Chiamare la scuola» · «Da fare oggi». Passa anche in sera, come gli impegni. */
+    private static void postTask(Context a, Tasks.Task t) {
+        Notification n = builder(a)
+                .setContentTitle((t.urgent ? "! " : "") + t.title)
+                .setContentText(t.note != null && t.note.length() > 0 ? "Da fare oggi · " + t.note : "Da fare oggi")
+                .setCategory(Notification.CATEGORY_EVENT)
+                .setPriority(Notification.PRIORITY_HIGH)
+                .setDefaults(Notification.DEFAULT_ALL)
+                .build();
+        notify(a, 7000 + (t.id.hashCode() & 0xfffff), n);
     }
 
     /** La giornata: «Oggi: 2 impegni, 2 task urgenti», sotto le righe. Senza suono: è il mattino, la vedi quando vuoi. */

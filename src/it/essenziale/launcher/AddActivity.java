@@ -51,6 +51,12 @@ public class AddActivity extends PageActivity {
     private TextView tabEvent, tabTask, whenLabel, fromBtn, toBtn, calBtn, repeatBtn, avvisoBtn;
     private String avviso = Promemoria.DEFAULT_CODE; // 0.32: il codice dell'avviso (Avvisi); null = come nel calendario
     private boolean avvisoTouched;
+    private int extraDays; // 0.33: i giorni dopo il primo (0 = stesso giorno): l'impegno copre day … day + extraDays
+    private TextView untilBtn;
+    private LinearLayout untilRow;
+    private int taskRemind = -1; // 0.33: l'avviso del task, minuti nel giorno; -1 = nessuno
+    private TextView taskAvvisoBtn;
+    private LinearLayout taskAvvisoRow;
     private LinearLayout allDayWrap, urgentWrap;
     private boolean urgent;
     private Tasks.Task editTask;
@@ -89,6 +95,7 @@ public class AddActivity extends PageActivity {
             urgent = editTask.urgent;
             taskApp = editTask.app;
             appChosen = true;
+            taskRemind = editTask.remind;
         }
         avviso = Promemoria.defaultCode(this); // 0.32: l'anticipo scelto in Impostazioni
         long eventId = in.getLongExtra("event_id", -1);
@@ -101,13 +108,19 @@ public class AddActivity extends PageActivity {
             allDay = orig.allDay;
             if (allDay) {
                 day = localDayOfUtc(instBegin);
+                // 0.33: la fine di un «tutto il giorno» è la mezzanotte dopo l'ultimo giorno
+                extraDays = Math.max(0, Avvisi.daysBetween(day, localDayOfUtc(instEnd)) - 1);
             } else {
                 Calendar k = Calendar.getInstance();
                 k.setTimeInMillis(instBegin);
                 day = dayStart(instBegin);
                 fromMin = k.get(Calendar.HOUR_OF_DAY) * 60 + k.get(Calendar.MINUTE);
-                long dur = Math.max(5 * 60000L, instEnd - instBegin);
-                toMin = Math.min(23 * 60 + 59, fromMin + (int) (dur / 60000L));
+                long end = Math.max(instBegin + 5 * 60000L, instEnd);
+                extraDays = Math.max(0, Avvisi.daysBetween(day, dayStart(end)));
+                Calendar e = Calendar.getInstance();
+                e.setTimeInMillis(end);
+                toMin = e.get(Calendar.HOUR_OF_DAY) * 60 + e.get(Calendar.MINUTE);
+                if (extraDays > 0 && toMin == 0) { extraDays--; toMin = 23 * 60 + 59; } // finisce a mezzanotte
             }
             calId = orig.calId;
             calName = orig.calName;
@@ -189,6 +202,11 @@ public class AddActivity extends PageActivity {
         // E001: «! Urgente» sotto la scadenza, solo per i task
         urgentWrap = U.col(this);
         c.addView(urgentWrap, U.full());
+        // 0.33: l'avviso del task, un'ora del suo giorno; lo manda −minus (i task non sono nel calendario)
+        taskAvvisoBtn = field();
+        taskAvvisoRow = compact("Avviso", taskAvvisoBtn);
+        c.addView(taskAvvisoRow, U.full());
+        taskAvvisoBtn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { pickTaskAvviso(); } });
 
         eventOnly = U.col(this);
 
@@ -204,6 +222,11 @@ public class AddActivity extends PageActivity {
         times.addView(dash);
         times.addView(toBtn);
         eventOnly.addView(times, U.full());
+        // 0.33: un impegno su più giorni consecutivi: di base lo stesso giorno
+        untilBtn = field();
+        untilRow = compact("Fino al", untilBtn);
+        eventOnly.addView(untilRow, U.full());
+        untilBtn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { pickUntil(); } });
 
         repeatBtn = field();
         eventOnly.addView(compact("Ripeti", repeatBtn), U.full());
@@ -363,7 +386,62 @@ public class AddActivity extends PageActivity {
 
     private long startMillis() { return allDay ? day : day + fromMin * 60000L; }
 
-    private long endMillis() { return allDay ? day + 86400000L : day + toMin * 60000L; }
+    /** 0.33: la fine, anche dopo più giorni (con il cambio d'ora i giorni restano giorni di calendario). */
+    private long endMillis() {
+        Calendar k = Calendar.getInstance();
+        k.setTimeInMillis(day);
+        k.add(Calendar.DAY_OF_MONTH, extraDays + (allDay ? 1 : 0));
+        return k.getTimeInMillis() + (allDay ? 0 : toMin * 60000L);
+    }
+
+    private long lastDay() {
+        Calendar k = Calendar.getInstance();
+        k.setTimeInMillis(day);
+        k.add(Calendar.DAY_OF_MONTH, extraDays);
+        return k.getTimeInMillis();
+    }
+
+    private void pickUntil() {
+        Calendar k = Calendar.getInstance();
+        k.setTimeInMillis(lastDay());
+        DatePickerDialog d = new DatePickerDialog(this, new DatePickerDialog.OnDateSetListener() {
+            public void onDateSet(DatePicker v, int y, int m, int dd) {
+                Calendar s = Calendar.getInstance();
+                s.clear();
+                s.set(y, m, dd);
+                extraDays = Math.max(0, Avvisi.daysBetween(day, s.getTimeInMillis()));
+                if (extraDays == 0 && toMin < fromMin + 5) toMin = Math.min(23 * 60 + 59, fromMin + 60);
+                render();
+            }
+        }, k.get(Calendar.YEAR), k.get(Calendar.MONTH), k.get(Calendar.DAY_OF_MONTH));
+        d.getDatePicker().setMinDate(day); // la fine prima dell'inizio non si sceglie
+        d.show();
+    }
+
+    /** 0.33: Nessuno, le ore rapide, l'ora scelta se è un'altra, «Scegli l'ora…». */
+    private void pickTaskAvviso() {
+        final List<Integer> mins = new ArrayList<Integer>();
+        mins.add(-1);
+        for (int h : Avvisi.TASK_HOURS) mins.add(h);
+        if (taskRemind >= 0 && !mins.contains(taskRemind)) mins.add(taskRemind);
+        String[] names = new String[mins.size() + 1];
+        int sel = -1;
+        for (int i = 0; i < mins.size(); i++) { names[i] = Avvisi.taskLabel(mins.get(i)); if (mins.get(i) == taskRemind) sel = i; }
+        names[mins.size()] = "Scegli l'ora…";
+        U.dlg(this).setTitle("Avviso")
+                .setSingleChoiceItems(names, sel, new DialogInterface.OnClickListener() {
+                    public void onClick(DialogInterface d, int w) {
+                        d.dismiss();
+                        if (w < mins.size()) { taskRemind = mins.get(w); render(); return; }
+                        int m = taskRemind >= 0 ? taskRemind : 9 * 60;
+                        new TimePickerDialog(AddActivity.this, new TimePickerDialog.OnTimeSetListener() {
+                            public void onTimeSet(TimePicker v, int h, int mi) { taskRemind = h * 60 + mi; render(); }
+                        }, m / 60, m % 60, true).show();
+                    }
+                })
+                .setNegativeButton("Annulla", null)
+                .show();
+    }
 
     private TextView tab(String s, final boolean event) {
         TextView t = U.text(this, s, 15, U.INK, true);
@@ -414,6 +492,11 @@ public class AddActivity extends PageActivity {
             appClear.setVisibility(appField.getText().length() > 0 ? View.VISIBLE : View.GONE);
         }
         times.setVisibility(allDay ? View.GONE : View.VISIBLE);
+        untilBtn.setText(extraDays == 0 ? Avvisi.spanLabel(0) : U.dayLabel(lastDay()) + " · " + Avvisi.spanLabel(extraDays));
+        untilBtn.setContentDescription("Fino al: " + untilBtn.getText() + ". Cambia");
+        taskAvvisoRow.setVisibility(!isEvent && day != 0 ? View.VISIBLE : View.GONE);
+        taskAvvisoBtn.setText(Avvisi.taskLabel(taskRemind));
+        taskAvvisoBtn.setContentDescription("Avviso: " + Avvisi.taskLabel(taskRemind) + ". Cambia");
         allDayWrap.removeAllViews();
         allDayWrap.addView(U.switchRow(this, "Tutto il giorno", "Tutto il giorno", allDay, new View.OnClickListener() {
             public void onClick(View v) { allDay = !allDay; render(); }
@@ -524,8 +607,8 @@ public class AddActivity extends PageActivity {
                 if (from) {
                     int dur = Math.max(15, toMin - fromMin);
                     fromMin = val;
-                    toMin = Math.min(23 * 60 + 59, val + dur);
-                } else toMin = Math.max(val, fromMin + 5);
+                    if (extraDays == 0) toMin = Math.min(23 * 60 + 59, val + dur);
+                } else toMin = extraDays > 0 ? val : Math.max(val, fromMin + 5); // su più giorni la fine può essere prima
                 render();
             }
         }, m / 60, m % 60, true).show();
@@ -797,12 +880,14 @@ public class AddActivity extends PageActivity {
             String b = Urgenti.bang(t);
             if (editTask != null) {
                 Changes.record(this, "Task modificato: " + t, new String[]{"tasks"});
-                Tasks.update(this, editTask.id, b != null ? b : t, day, taskApp, urgent || b != null, taskNote.getText().toString().trim());
+                Tasks.update(this, editTask.id, b != null ? b : t, day, taskApp, urgent || b != null, taskNote.getText().toString().trim(), day == 0 ? -1 : taskRemind);
+                Promemoria.schedule(this);
                 U.toast(this, "Task modificato");
                 finish();
                 return;
             }
-            Tasks.add(this, b != null ? b : t, day, taskApp, urgent || b != null, taskNote.getText().toString().trim());
+            Tasks.add(this, b != null ? b : t, day, taskApp, urgent || b != null, taskNote.getText().toString().trim(), day == 0 ? -1 : taskRemind);
+            Promemoria.schedule(this);
             U.toast(this, "Task aggiunto");
             finish();
             return;

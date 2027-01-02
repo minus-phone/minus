@@ -43,6 +43,26 @@ final class Riordina {
             private int from, slot;
             private int[] tops, hs;
             private Runnable arm;
+            /** 0.33: i contenitori a cui si toglie il ritaglio durante il trascinamento, con i valori di prima. */
+            private final java.util.List<ViewGroup> unclipped = new java.util.ArrayList<ViewGroup>();
+            private final java.util.List<boolean[]> was = new java.util.ArrayList<boolean[]>();
+
+            private void unclip(ViewGroup g) {
+                unclipped.add(g);
+                was.add(new boolean[]{g.getClipChildren(), g.getClipToPadding()});
+                g.setClipChildren(false);
+                g.setClipToPadding(false);
+            }
+
+            /** Rimette il ritaglio: senza, scorrendo, le righe passavano sopra il titolo e il campo di ricerca. */
+            private void reclip() {
+                for (int i = 0; i < unclipped.size(); i++) {
+                    unclipped.get(i).setClipChildren(was.get(i)[0]);
+                    unclipped.get(i).setClipToPadding(was.get(i)[1]);
+                }
+                unclipped.clear();
+                was.clear();
+            }
 
             private void begin() {
                 int n = container.getChildCount();
@@ -53,11 +73,14 @@ final class Riordina {
                 for (int i = 0; i < n; i++) { View ch = container.getChildAt(i); tops[i] = ch.getTop(); hs[i] = ch.getHeight(); }
                 slot = from;
                 dragging = true;
+                reclip();
+                boolean inside = true; // fino alla pagina che scorre, esclusa: la riga sollevata resta dentro la lista
                 for (android.view.ViewParent p = container.getParent(); p != null; p = p.getParent()) {
                     p.requestDisallowInterceptTouchEvent(true);
-                    if (p instanceof ViewGroup) { ((ViewGroup) p).setClipChildren(false); ((ViewGroup) p).setClipToPadding(false); }
+                    if (p instanceof android.widget.ScrollView) inside = false;
+                    if (inside && p instanceof ViewGroup) unclip((ViewGroup) p);
                 }
-                container.setClipChildren(false);
+                unclip(container);
                 handle.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
                 lift(box, true);
             }
@@ -85,6 +108,7 @@ final class Riordina {
                 box.animate().translationY(landing - tops[f]).setDuration(Motion.dur(c, 120)).withEndAction(new Runnable() {
                     public void run() {
                         lift(box, false);
+                        reclip();
                         for (int i = 0; i < container.getChildCount(); i++) { View ch = container.getChildAt(i); ch.animate().cancel(); ch.setTranslationY(0); }
                         if (to != f) cb.moved(f, to);
                     }

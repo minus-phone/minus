@@ -108,4 +108,37 @@ public final class Avvisi {
         }
         return b.length() == 0 ? null : "Oggi: " + b;
     }
+
+    // ---------- 0.33: l'avviso dei task ----------
+
+    /** Le ore rapide dell'avviso di un task, in minuti dal mattino: 9, 13, 15 e 18. */
+    public static final int[] TASK_HOURS = {9 * 60, 13 * 60, 15 * 60, 18 * 60};
+
+    /** «Nessuno» o «Alle 9:00». {@code min} < 0 = nessun avviso. */
+    public static String taskLabel(int min) {
+        if (min < 0) return "Nessuno";
+        return "Alle " + (min / 60) + ":" + (min % 60 < 10 ? "0" : "") + (min % 60);
+    }
+
+    /** L'ora dell'avviso nel giorno del task (anche nei giorni del cambio d'ora). Il task spostato porta con sé l'avviso. */
+    public static long taskAt(long dayStart, int min) {
+        java.util.Calendar k = java.util.Calendar.getInstance();
+        k.setTimeInMillis(dayStart);
+        k.set(java.util.Calendar.HOUR_OF_DAY, min / 60);
+        k.set(java.util.Calendar.MINUTE, min % 60);
+        k.set(java.util.Calendar.SECOND, 0);
+        k.set(java.util.Calendar.MILLISECOND, 0);
+        return k.getTimeInMillis();
+    }
+
+    /** Un avviso di task perso arriva lo stesso entro due ore; dopo, il task è già nella giornata. */
+    public static boolean taskDue(long at, long now) { return at <= now && now - at <= 2 * HOUR; }
+
+    // ---------- 0.33: impegni di più giorni ----------
+
+    /** I giorni di calendario tra due inizi di giorno (regge il cambio d'ora). */
+    public static int daysBetween(long fromDay, long toDay) { return (int) Math.round((toDay - fromDay) / (double) DAY); }
+
+    /** «Stesso giorno» o «4 giorni» (i giorni coperti, contando il primo). */
+    public static String spanLabel(int extraDays) { return extraDays <= 0 ? "Stesso giorno" : (extraDays + 1) + " giorni"; }
 }
